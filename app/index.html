@@ -285,6 +285,10 @@ button.ghost .i { width: 18px; height: 18px; }
 .codes button b { color: var(--muted); font-variant-numeric: tabular-nums; } .codes button b.eigen { color: var(--gold); }
 .toast { position: fixed; left: 16px; right: 16px; bottom: 96px; background: var(--surface-high); padding: 12px 16px; border-radius: 8px; z-index: 80; }
 .viewer ~ .toast { top: 72px; bottom: auto; text-align: center; }
+.sleeplaag { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); pointer-events: none; }
+.sleeplaag.aan { display: flex; }
+.sleeplaag div { border: 3px dashed var(--gold); border-radius: 18px; padding: 36px 44px; background: var(--surface-high); font-size: 20px; font-weight: 600; text-align: center; }
+.sleeplaag small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); margin-top: 6px; }
 .toast { pointer-events: none; } .toast button { pointer-events: auto; }
 /* foto full-screen */
 .viewer { position: fixed; inset: 0; background: #000; z-index: 40; display: flex; flex-direction: column; }
@@ -805,7 +809,7 @@ function koppelHerinnering(m) {
 function renderLijst(m) {
   const n = projecten.length;
   m.innerHTML = `<div class="lijstkop"><div class="count">${n} ${n === 1 ? 'project' : 'projecten'}</div>
-    <span style="display:flex;gap:6px"><button class="ghost" id="haalP" style="color:var(--gold)" aria-label="Project ontvangen uit bestand">${ic('terugzet')} Project ontvangen</button><button class="nieuwknop" id="nieuwP">${ic('plus')} Nieuw project</button></span></div>` + (n === 0
+    <span style="display:flex;gap:6px"><button class="ghost" id="haalP" style="color:var(--gold)" aria-label="${Native ? 'Project ontvangen uit bestand' : 'Project importeren uit bestand'}">${ic('terugzet')} ${Native ? 'Project ontvangen' : 'Project importeren'}</button><button class="nieuwknop" id="nieuwP">${ic('plus')} Nieuw project</button></span></div>` + (n === 0
     ? `<div class="empty"><div class="big">${ic('folderPlus')}</div><h3>Nog geen projecten</h3>Tik op "Nieuw project" en vul adres, werknummer en klant in.</div><div class="pad"></div>`
     : backupHerinnering() + `<div class="pad" style="padding-top:4px">` + projecten.map(p => {
         const a = p.submappen.length;
@@ -1004,7 +1008,7 @@ function projectMenu(p) {
       try { await download(await maakRapportPdf(p), bestandsnaam(p, 'pdf')); } catch (e) { toast('PDF maken mislukt: ' + e.message); } }],
     ['gallery', "Foto's opslaan (zip)", () => fotosZip(p)],
     ['check', 'Project afronden (alles in één zip)', () => projectAfronden(p)],
-    ['edit', 'Project wijzigen', () => projectForm(p)], ['huis', 'Adressenlijst van een complex', () => adressenSheet(p)], ['terugzet', 'Naar kantoor of telefoon sturen', () => projectVersturen(p)], ['opslaan', 'Back-up van dit project', () => backupMaken(p)],
+    ['edit', 'Project wijzigen', () => projectForm(p)], ['huis', 'Adressenlijst van een complex', () => adressenSheet(p)], ...(Native ? [['stuur', 'Stuur naar laptop', () => stuurNaarLaptop(p)]] : []), ['terugzet', 'Naar kantoor of telefoon sturen', () => projectVersturen(p)], ['opslaan', 'Back-up van dit project', () => backupMaken(p)],
     ['trash', 'Project verwijderen', async () => {
       if (!await bevestig('Project verwijderen?', `"${p.adres}" en alle mappen en foto's worden verwijderd.`)) return;
       projecten = projecten.filter(x => x !== p); bewaar();
@@ -1080,13 +1084,14 @@ function renderSimpelProject(m, p) {
   const losKnop = groepen.length && !los.length ? `<button class="ghost" id="nieuwS" style="width:100%;margin-top:8px;color:var(--a2)">＋ Losse map (niet bij een straat)</button>` : '';
   const locatie = `${inmMapKeuzeHtml(p)}${losBlok}
     ${groepen.length ? `<div class="label" style="margin-top:${losBlok ? 16 : 0}px">STRATEN</div>` : ''}${groepen.map(g => straatKaart(g, rijLoc, true)).join('')}${nieuweStraat}${losKnop}${gmSteenProjectHtml(p)}${adresRijHtml(p, true)}
-    <button class="primary" id="klaarLoc" style="margin-top:16px">✓ Klaar op locatie</button>`;
+    <button class="primary" id="klaarLoc" style="margin-top:16px">✓ Klaar op locatie</button>${Native ? `<button class="outline" data-laptop style="margin-top:10px;color:var(--gold)">${ic('stuur')} Stuur naar laptop</button>` : ''}`;
   const kantoor = `<div class="label">MAPPEN${open ? ` · NOG ${open} UITWERKEN` : ' · ALLES UITGEWERKT ✓'}</div>${los.length || !groepen.length ? `<div class="card">${los.map(rijKan).join('')}</div>` : ''}
     ${groepen.map(g => straatKaart(g, rijKan, false)).join('')}${gmSteenProjectHtml(p)}${adresRijHtml(p)}
     ${nmAlle.length ? `<div class="label">CONTROLE</div>${nietMeeHtml(nmAlle, x => `data-foto-open="${x.s.id}:${x.fi}"`)}` : ''}
     <div class="label">KLAAR VOOR</div><div class="card">
       <button class="srij" id="sRapport"><span class="sico">${ic('pdf')}</span><span class="t"><b>Rapport</b><small>Met foto's en maten per map</small></span></button>
       ${Native ? '' : `<button class="srij" id="sTopcalc"><span class="sico">${ic('table')}</span><span class="t"><b>Topcalc-lijst</b><small>Alle berekeningen, klaar om in te voeren</small></span></button>`}
+      ${Native ? `<button class="srij" data-laptop><span class="sico" style="color:var(--gold)">${ic('stuur')}</span><span class="t"><b>Stuur naar laptop</b><small>Met Quick Share naar je laptop, alles erin</small></span></button>` : ''}
       <button class="srij" id="sDelen"><span class="sico">${ic('terugzet')}</span><span class="t"><b>Delen met collega</b><small>Hij kan verder werken en het terugsturen</small></span></button></div>`;
   m.innerHTML = `<div class="sub"><button class="iconbtn" id="terug" aria-label="Terug">${ic('back')}</button>
       <div class="t"><b>${esc(p.adres)}</b>${p.werknummer || p.klant ? `<small>${esc([p.werknummer, p.klant].filter(Boolean).join(' · '))}</small>` : ''}</div><button class="iconbtn" id="pmenu" aria-label="Menu">${ic('more')}</button></div>
@@ -1109,6 +1114,7 @@ function renderSimpelProject(m, p) {
   if ($('#klaarLoc')) $('#klaarLoc').onclick = () => { p.modus = 'kantoor'; delete p.kiesMappen; bewaar(); render(); toast(open ? `Opgeslagen. Op kantoor werk je ${open === 1 ? '1 foto' : open + " foto's"} verder uit.` : 'Opgeslagen. Alles is al uitgewerkt.'); };
   if ($('#sRapport')) $('#sRapport').onclick = () => openPagina('rapport', p);
   if ($('#sTopcalc')) $('#sTopcalc').onclick = () => openPagina('topcalc', p);
+  m.querySelectorAll('[data-laptop]').forEach(b => b.onclick = () => stuurNaarLaptop(p));
   if ($('#sDelen')) $('#sDelen').onclick = () => {
     const d = sheet(`<h2>Delen met collega</h2>
       <div style="line-height:1.5">Je collega krijgt het hele project: mappen, foto's, lijnen en maten.</div>
@@ -5238,7 +5244,7 @@ const termWeergave = x => (x.aantal != null ? `${x.aantal}x ` : '') + x.naam;
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Spraak, Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.11.28-3';
+const APP_VERSIE = '2026.11.28-4';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -6764,52 +6770,134 @@ async function projectVersturen(p) {
     }
   } catch (e) { toast('Versturen mislukt: ' + e.message); }
 }
-// Op de pc: eerst Google Drive openen om het bestand te downloaden, daarna het bestand kiezen.
+// Op de pc: het bestand van de telefoon (Quick Share zet het in Downloads) hier kiezen of op het venster slepen.
 function ophalenPc() {
-  const s = sheet(`<h2>Project ontvangen</h2>
-    <ol style="padding-left:20px;line-height:1.7;margin:0 0 14px"><li>Open je Drive en ga naar de map <b>BuildCalc</b>.</li>
-    <li>Klik met rechts op het projectbestand en kies <b>Downloaden</b>.</li><li>Kies het hier, het staat in Downloads.</li></ol>
-    <a class="outline" href="https://drive.google.com/drive/search?q=BuildCalc" target="_blank" rel="noopener" style="text-decoration:none;color:var(--a2)">${ic('opslaan')} Google Drive openen</a>
-    <button class="primary" id="opKies" style="margin-top:10px">Bestand kiezen</button>
-    <div style="color:var(--muted);font-size:12px;margin-top:10px">Heb je Google Drive op de pc geïnstalleerd? Dan kun je bij Bestand kiezen ook meteen de map Google Drive kiezen.</div>`);
+  const s = sheet(`<h2>Project importeren</h2>
+    <div style="line-height:1.6;margin-bottom:12px">Kreeg je het project met <b>Stuur naar laptop</b>? Dan staat het bestand in je map <b>Downloads</b>.
+    Sleep het op dit venster, of kies het hieronder.</div>
+    <button class="primary" id="opKies">${ic('terugzet')} Bestand kiezen</button>
+    <details style="margin-top:14px;color:var(--muted);font-size:13px"><summary style="cursor:pointer">Staat het bestand op Google Drive?</summary>
+    <ol style="padding-left:20px;line-height:1.7;margin:8px 0 10px"><li>Open je Drive en ga naar de map <b>BuildCalc</b>.</li>
+    <li>Klik met rechts op het projectbestand en kies <b>Downloaden</b>.</li><li>Kies het hier met Bestand kiezen, het staat in Downloads.</li></ol>
+    <a class="outline" href="https://drive.google.com/drive/search?q=BuildCalc" target="_blank" rel="noopener" style="text-decoration:none;color:var(--a2)">${ic('opslaan')} Google Drive openen</a></details>`);
   $('#opKies', s).onclick = () => { sluit(s); projectOphalen(); };
 }
-// Project ophalen uit een bestand (van de telefoon of van kantoor). Bestaat het al, dan samenvoegen.
+// Project ophalen uit een bestand (van de telefoon of van kantoor): kiezen, of op de pc op het venster slepen.
 function projectOphalen() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
-  inp.onchange = async () => {
-    const f = inp.files[0]; if (!f) return;
-    let d; try { d = leesBackup(await f.text()); } catch (e) { return toast(e.message); }
-    if (d.projecten.length !== 1) return terugzettenVan(d); // een volledige back-up: zoals altijd
-    const R = d.projecten[0], L = vind(R.id);
-    if (!L) {
-      for (const [id, b64] of Object.entries(d.fotos || {})) await fotoBewaar(id, uitBase64(b64));
-      zetSimpel(R); projecten.unshift(R); basisZet(R); bewaar(); stapel = [R.id]; render();
-      return toast(`Project opgehaald: ${R.adres} (${fotoTal(Object.keys(d.fotos || {}).length)})`);
-    }
-    const B = basisLees(R.id), rNieuwer = (R.gewijzigd || R.verstuurdNaar || '') >= (L.gewijzigd || '');
-    const M = voegSamen(B ?? undefined, L, R, rNieuwer);
-    (M.submappen || []).forEach(s => { s.fotos ??= []; s.notities ??= []; s.notities.sort((a, b) => String(b.gemaakt || '').localeCompare(String(a.gemaakt || ''))); });
-    const erbij = syncVerschil(L, M), tijd = d.gemaakt ? new Date(d.gemaakt) : null;
-    const dlg = dialoog(`<h2>${esc(L.adres)}</h2>
-      <div>Dit project staat al op dit toestel. De andere versie is van ${tijd ? esc(datumNL(tijd)) + ' ' + tijd.toTimeString().slice(0, 5) : 'onbekend'}.</div>
-      <div style="margin-top:10px">${erbij.length ? `Erbij van de andere kant:<br><b>${erbij.map(esc).join('<br>')}</b>` : 'Er komt niets nieuws bij; wel bijgewerkte gegevens als die er zijn.'}</div>
-      <div style="color:var(--muted);font-size:13px;margin-top:10px"><b>Samenvoegen</b> houdt alles van allebei. Is precies hetzelfde aan beide kanten anders, dan wint de nieuwste.</div>
-      <div class="actions"><button id="soA">Annuleren</button><button id="soV">Alleen die versie</button><button id="soS" class="primary">Samenvoegen</button></div>`);
-    $('#soA', dlg).onclick = () => sluit(dlg);
-    const zet = async (nieuw, tekst) => {
-      sluit(dlg);
-      try {
-        for (const [id, b64] of Object.entries(d.fotos || {})) await fotoBewaar(id, uitBase64(b64));
-        const hou = new Set(nieuw.submappen.flatMap(s => s.fotos.map(x => x.id)));
-        await fotoWeg(L.submappen.flatMap(s => s.fotos.map(x => x.id)).filter(id => !hou.has(id)));
-        projecten[projecten.indexOf(L)] = nieuw; basisZet(R); bewaar(); stapel = [nieuw.id]; render(); toast(tekst);
-      } catch (e) { toast('Ophalen mislukt: ' + e.message); }
-    };
-    $('#soS', dlg).onclick = () => zet(M, erbij.length ? `Samengevoegd: ${erbij.join(', ')}` : 'Samengevoegd');
-    $('#soV', dlg).onclick = async () => { if (await bevestig('Alleen de andere versie?', 'Wat je hier na het versturen hebt veranderd, gaat verloren.', { ja: 'Toch vervangen' })) zet(R, 'Vervangen door de andere versie'); };
-  };
+  inp.onchange = () => { const f = inp.files[0]; if (f) importeerBestand(f); };
   inp.click();
+}
+// Zelfde project op naam: zelfde adres, en zelfde werknummer als ze er allebei een hebben.
+const naamSchoon = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+const zelfdeNaam = (a, b) => naamSchoon(a.adres) === naamSchoon(b.adres) && (!a.werknummer || !b.werknummer || naamSchoon(a.werknummer) === naamSchoon(b.werknummer));
+// Als kopie: nieuw project-id en nieuwe foto-id's (de foto's staan los opgeslagen op id), zodat het origineel er niets van merkt.
+function alsKopie(R, fotos) {
+  const ids = new Set([R.id, ...R.submappen.flatMap(s => s.fotos.map(f => f.id)), ...Object.keys(fotos || {})]);
+  let t = JSON.stringify(R); const nf = {}, nieuw = {};
+  for (const id of ids) { nieuw[id] = nieuwId(); t = t.split(JSON.stringify(id)).join(JSON.stringify(nieuw[id])); }
+  for (const [id, b64] of Object.entries(fotos || {})) nf[nieuw[id]] = b64;
+  const K = JSON.parse(t), namen = new Set(projecten.map(p => naamSchoon(p.adres)));
+  let naam = `${R.adres} (kopie)`, n = 2; while (namen.has(naamSchoon(naam))) naam = `${R.adres} (kopie ${n++})`;
+  K.adres = naam; K.gewijzigd = new Date().toISOString(); delete K.verstuurdNaar;
+  return { K, fotos: nf };
+}
+async function importeerBestand(f) {
+  let d; try { d = leesBackup(await f.text()); } catch (e) { return toast(/\.json$/i.test(f.name) ? e.message : 'Dit is geen BuildCalc-projectbestand. Kies het .json-bestand van je telefoon.'); }
+  if (d.projecten.length !== 1) return terugzettenVan(d); // een volledige back-up: zoals altijd
+  const R = d.projecten[0], L = vind(R.id), N = L ? null : projecten.find(x => zelfdeNaam(x, R)), nf = Object.keys(d.fotos || {}).length;
+  const zetFotos = async fotos => { for (const [id, b64] of Object.entries(fotos || {})) await fotoBewaar(id, uitBase64(b64)); };
+  const nieuwErbij = async (P, fotos, tekst) => {
+    try { await zetFotos(fotos); zetSimpel(P); projecten.unshift(P); basisZet(P); bewaar(); stapel = [P.id]; render(); toast(tekst); }
+    catch (e) { toast('Importeren mislukt: ' + e.message); }
+  };
+  const kopie = () => { const { K, fotos } = alsKopie(R, d.fotos); return nieuwErbij(K, fotos, `Geopend als kopie: ${K.adres} (${fotoTal(nf)})`); };
+  if (!L && !N) return nieuwErbij(R, d.fotos, `Project geïmporteerd: ${R.adres} (${fotoTal(nf)})`);
+  const tijd = d.gemaakt ? new Date(d.gemaakt) : null, wanneer = tijd ? esc(datumNL(tijd)) + ' ' + tijd.toTimeString().slice(0, 5) : 'onbekend';
+  // Vervangen door de binnengekomen versie; foto's die daarna nergens meer bij horen gaan weg.
+  const vervang = async (oud, nieuw, tekst) => {
+    try {
+      await zetFotos(d.fotos);
+      const hou = new Set(nieuw.submappen.flatMap(s => s.fotos.map(x => x.id)));
+      await fotoWeg(oud.submappen.flatMap(s => s.fotos.map(x => x.id)).filter(id => !hou.has(id)));
+      zetSimpel(nieuw); projecten[projecten.indexOf(oud)] = nieuw; basisZet(R); bewaar(); stapel = [nieuw.id]; render(); toast(tekst);
+    } catch (e) { toast('Importeren mislukt: ' + e.message); }
+  };
+  if (N) {
+    // Andere herkomst, zelfde naam: bijwerken = die van de telefoon in de plaats van die op de laptop.
+    const dlg = dialoog(`<h2>Projectnaam bestaat al</h2>
+      <div><b>${esc(N.adres)}</b>${N.werknummer ? ` (werknr. ${esc(N.werknummer)})` : ''} staat al in de app. Het binnengekomen project is van ${wanneer} en heeft ${fotoTal(nf)}.</div>
+      <div style="color:var(--muted);font-size:13px;margin-top:10px"><b>Bijwerken</b> zet het binnengekomen project in de plaats van het project dat er nu staat.
+      <b>Als kopie openen</b> laat het bestaande project staan en zet het binnengekomen project ernaast.</div>
+      <div class="actions"><button id="imA">Annuleren</button><button id="imK" style="white-space:nowrap">Als kopie openen</button><button id="imB" class="primary">Bijwerken</button></div>`);
+    $('#imA', dlg).onclick = () => sluit(dlg);
+    $('#imK', dlg).onclick = () => { sluit(dlg); kopie(); };
+    $('#imB', dlg).onclick = async () => { sluit(dlg);
+      if (await bevestig('Bestaand project vervangen?', `Wat er nu in "${N.adres}" staat, wordt vervangen door het binnengekomen project. Twijfel je, kies dan Als kopie openen.`, { ja: 'Bijwerken' })) vervang(N, R, `Bijgewerkt: ${R.adres}`); };
+    return;
+  }
+  // Hetzelfde project (eerder heen en weer gestuurd): bijwerken = samenvoegen, niets gaat verloren.
+  const B = basisLees(R.id), rNieuwer = (R.gewijzigd || R.verstuurdNaar || '') >= (L.gewijzigd || '');
+  const M = voegSamen(B ?? undefined, L, R, rNieuwer);
+  (M.submappen || []).forEach(s => { s.fotos ??= []; s.notities ??= []; s.notities.sort((a, b) => String(b.gemaakt || '').localeCompare(String(a.gemaakt || ''))); });
+  const erbij = syncVerschil(L, M);
+  const dlg = dialoog(`<h2>Projectnaam bestaat al</h2>
+    <div><b>${esc(L.adres)}</b> staat al in de app. Het binnengekomen project is van ${wanneer}.</div>
+    <div style="margin-top:10px">${erbij.length ? `Erbij van de andere kant:<br><b>${erbij.map(esc).join('<br>')}</b>` : 'Er komt niets nieuws bij; wel bijgewerkte gegevens als die er zijn.'}</div>
+    <div style="color:var(--muted);font-size:13px;margin-top:10px"><b>Bijwerken</b> voegt samen en houdt alles van allebei. Is precies hetzelfde aan beide kanten anders, dan wint de nieuwste.
+    <b>Als kopie openen</b> laat het bestaande project ongemoeid en zet het binnengekomen project ernaast.</div>
+    <div class="actions"><button id="soA">Annuleren</button><button id="soK" style="white-space:nowrap">Als kopie openen</button><button id="soS" class="primary">Bijwerken</button></div>
+    <button class="ghost" id="soV" style="width:100%;margin-top:6px;font-size:13px;color:var(--muted)">Alleen de binnengekomen versie gebruiken</button>`);
+  $('#soA', dlg).onclick = () => sluit(dlg);
+  $('#soK', dlg).onclick = () => { sluit(dlg); kopie(); };
+  $('#soS', dlg).onclick = () => { sluit(dlg); vervang(L, M, erbij.length ? `Bijgewerkt: ${erbij.join(', ')}` : 'Bijgewerkt'); };
+  $('#soV', dlg).onclick = async () => { sluit(dlg); if (await bevestig('Alleen de andere versie?', 'Wat je hier na het versturen hebt veranderd, gaat verloren.', { ja: 'Toch vervangen' })) vervang(L, R, 'Vervangen door de andere versie'); };
+}
+// Op de pc: een projectbestand op het venster slepen = importeren.
+if (!Native) {
+  let diep = 0, laag = null;
+  const metBestand = e => [...(e.dataTransfer?.types || [])].includes('Files');
+  const toon = aan => {
+    if (!laag) { laag = document.createElement('div'); laag.className = 'sleeplaag'; laag.innerHTML = '<div>Laat los om het project te importeren<small>Het .json-bestand van je telefoon</small></div>'; document.body.appendChild(laag); }
+    laag.classList.toggle('aan', aan);
+  };
+  addEventListener('dragenter', e => { if (!metBestand(e)) return; e.preventDefault(); diep++; toon(true); });
+  addEventListener('dragover', e => { if (!metBestand(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  addEventListener('dragleave', e => { if (!metBestand(e)) return; if (--diep <= 0) { diep = 0; toon(false); } });
+  addEventListener('drop', e => {
+    if (!metBestand(e)) return; e.preventDefault(); diep = 0; toon(false);
+    const lijst = [...e.dataTransfer.files], f = lijst.find(x => /\.json$/i.test(x.name)) || lijst[0];
+    if (f) importeerBestand(f);
+  });
+}
+
+// ---------- Stuur naar laptop: één project in één bestand, en meteen het deelmenu van Android (Quick Share) ----------
+// Alles van het project gaat mee (mappen, woningtypes, afwijkingen, foto's, lijnen, 4 hoeken, raster, onderdelen),
+// precies zoals bij "Project ontvangen" op de laptop verwacht wordt. Het bestand wordt per foto in de cache-map
+// van de app geschreven, zodat een groot project niet in één keer in het geheugen hoeft.
+// Een foto die groter is dan normaal gaat verkleind mee (net als "Foto's verkleinen"); op de telefoon blijft alles zoals het is.
+async function stuurNaarLaptop(p) {
+  if (!Native) return projectVersturen(p);
+  const fs = plugin('Filesystem'), naam = syncNaam(p), ids = [...new Set(p.submappen.flatMap(s => s.fotos.map(f => f.id)))];
+  const schrijf = (data, eerst) => fs[eerst ? 'writeFile' : 'appendFile']({ path: naam, data, directory: 'CACHE', encoding: 'utf8' });
+  toast('Project inpakken…', 120000);
+  try {
+    p.verstuurdNaar = new Date().toISOString();
+    const kop = JSON.stringify({ app: 'BuildCalc', soort: 'back-up', versie: 1, gemaakt: new Date().toISOString(), sync: true, projecten: [p], geleerd, topcalcCodes: eigenCodes });
+    const { uri } = await schrijf(kop.slice(0, -1) + ',"fotos":{', true);
+    let n = 0, i = 0;
+    for (const id of ids) {
+      toast(`Project inpakken… foto ${++i} van ${ids.length}`, 120000);
+      let d = await fotoData(id); if (!d) continue;
+      if (d.length > 1.2e6) try { const b = dataUrlNaarBlob(d); if (await isGroteFoto(b)) { const k = await verklein(b, FOTO_MAX); if (k.size < b.size) d = await naarDataUrl(k); } } catch {}
+      await schrijf((n++ ? ',' : '') + JSON.stringify(id) + ':"' + d.slice(d.indexOf(',') + 1) + '"');
+    }
+    await schrijf('}}');
+    basisZet(p); bewaar();
+    toast('Kies Quick Share en dan je laptop.', 6000);
+    await plugin('Share').share({ title: naam, files: [uri], dialogTitle: 'Stuur naar laptop: kies Quick Share' })
+      .catch(e => { if (!/cancel/i.test(e?.message || '')) throw e; });
+  } catch (e) { toast('Inpakken mislukt: ' + e.message); }
 }
 
 // PDF delen zonder op te slaan. true = gedeeld, false = geannuleerd.
