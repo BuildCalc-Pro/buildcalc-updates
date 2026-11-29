@@ -2370,6 +2370,7 @@ function mpNieuwOnd(x) {
 let MP = null;
 async function mpOpen(p, s, fi) {
   if (!s.fotos[fi]) return;
+  if (MP) mpSluit();   // nooit twee Maatpijlen-schermen over elkaar
   mpVan(s);
   const el = document.createElement('div'); el.className = 'gmed mped';
   el.innerHTML = `<div class="gmbar"><button class="iconbtn" id="mpsluit" aria-label="Sluiten">${ic('close')}</button><div class="t" id="mptitel"></div>
@@ -2421,9 +2422,10 @@ function mpZetRecht(aan, stil) {
 function mpKnoppen() {
   const z = $('.gmzoom', MP.el), r = MP.s.mp.raster?.[MP.f.id];
   let k = $('#mpknop', z); if (!k) { k = document.createElement('div'); k.id = 'mpknop'; k.style.cssText = 'display:flex;flex-direction:column;gap:6px'; z.prepend(k); }
-  const html = `<button id="mpalles" title="${MP.alles ? 'Rustig: alleen waar je mee bezig bent' : 'Alle lijnen en maten volledig tonen'}" class="${MP.alles ? 'aan' : ''}" style="font-size:11px;font-weight:700">Alle</button><button id="mphd" title="${MP.f.scherp ? 'Scherpe foto staat klaar: dubbeltik op een kozijn' : 'Scherpe foto (origineel) erbij zetten'}" class="${MP.f.scherp ? 'aan' : ''}" style="font-size:12px;font-weight:700">HD</button><button id="mprecht" title="Gevel rechttrekken" class="${MP.R ? 'aan' : ''}"${r ? '' : ' hidden'}>⊡</button><button id="mpraster" title="${!r ? 'Gevelraster zetten' : mpRasterZien() ? 'Raster verbergen' : 'Raster tonen'}" class="${r && mpRasterZien() ? 'aan' : ''}">${!r ? '▦' : mpRasterZien() ? '▦' : '◌'}</button>`;
+  const html = `<button id="mpalles" title="${MP.alles ? 'Rustig: alleen waar je mee bezig bent' : 'Alle lijnen en maten volledig tonen'}" class="${MP.alles ? 'aan' : ''}" style="font-size:11px;font-weight:700">Alle</button><button id="mphd" title="${MP.f.scherp ? 'Scherpe foto staat klaar: dubbeltik op een kozijn' : 'Scherpe foto (origineel) erbij zetten'}" class="${MP.f.scherp ? 'aan' : ''}" style="font-size:12px;font-weight:700">HD</button><button id="mprecht" title="${r ? 'Gevel rechttrekken' : 'Gevel rechttrekken: eerst de 4 hoeken van de gevel zetten'}" class="${MP.R ? 'aan' : ''}" style="font-size:10px;font-weight:700">Recht</button><button id="mpraster" title="${!r ? 'Gevelraster zetten' : mpRasterZien() ? 'Raster verbergen' : 'Raster tonen'}" class="${r && mpRasterZien() ? 'aan' : ''}">${!r ? '▦' : mpRasterZien() ? '▦' : '◌'}</button>`;
   if (k.dataset.h === html) return; k.dataset.h = html; k.innerHTML = html;
-  $('#mprecht', k).onclick = () => mpZetRecht(!MP.R);
+  $('#mprecht', k).onclick = () => { if (MP.R || MP.s.mp.raster?.[MP.f.id]) return mpZetRecht(!MP.R);
+    mpNieuwRaster(); setTimeout(() => toast('Rechttrekken: sleep eerst de 4 hoeken van het raster op de hoeken van de gevel. Tik daarna op Recht.', 7000), 50); };
   $('#mpalles', k).onclick = () => { MP.alles = !MP.alles; mpTeken(); toast(MP.alles ? 'Alle lijnen en maten volledig.' : 'Rustig: alleen het onderdeel waar je mee bezig bent. De rest staat er vaag en blijft bewaard.', 4000); };
   $('#mphd', k).onclick = () => MP.f.scherp ? toast('Deze foto heeft een scherpe kopie. Dubbeltik op een kozijn: hij komt groot en scherp in beeld.', 5000) : mpScherpKiezen();
   $('#mpraster', k).onclick = () => {
@@ -3531,6 +3533,8 @@ function openViewer(p, s, i) {
   koppelZoom($('#stage', el));
   window.addEventListener('resize', schik);
   naarFoto(i);
+  // Laptop (muis): meteen in Maatpijlen, met HD, raster en 4 hoeken. ✕ daar brengt je terug naar Bekijken en Opmerking.
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) setTimeout(() => { if (V && !V.los && !MP && V.s === s) mpOpen(V.p, V.s, V.i); }, 250);
 }
 // Een meting van de lasermeter komt direct op de geselecteerde lijn (of de eerste open lijn).
 // Daarna springt de selectie naar de volgende lijn zonder maat, bij voorkeur de andere richting,
@@ -5513,7 +5517,7 @@ const termWeergave = x => (x.aantal != null ? `${x.aantal}x ` : '') + x.naam;
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Spraak, Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.11.29-2';
+const APP_VERSIE = '2026.11.29-3';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
