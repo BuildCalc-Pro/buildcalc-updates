@@ -2267,9 +2267,13 @@ function mpFamilie() {
   const L = sel?.ond || (typeof V !== 'undefined' && V?.s === MP.s ? V.telDeel : null) || MP.ond || null; if (!L) return null;
   return mpOndOp(MP.f, L)?.in || L;
 }
+// Rustig (Alle uit): alleen het onderdeel (of deel, A1) waar je nu mee bezig bent; de rest helemaal weg, ook niet vaag.
+// Knop Alle of het onderdeel aantikken in de lijst: weer zichtbaar.
 function mpRustig(x, fam) {
   if (MP.alles || !x.ond || x.id === MP.sel || !mpOndOp(MP.f, x.ond)) return false;
-  return (mpOndOp(MP.f, x.ond).in || x.ond) !== fam;
+  if ((mpOndOp(MP.f, x.ond).in || x.ond) !== fam) return 'weg';
+  const sel = MP.sel && MP.sel !== 'raster' ? mpLijnenOp(MP.s, MP.f.id).find(y => y.id === MP.sel) : null, nu = sel?.ond || MP.ond;
+  return nu && x.ond !== nu ? 'weg' : false;
 }
 const mpAchter = x => !MP.alles && x.id !== MP.sel && !x.ond && (x.soort === MP_REF || mpIsLaser(x));
 // In de gewone fotoweergave: alle lijnen van deze foto, alleen om te zien.
@@ -2467,7 +2471,7 @@ function mpKnoppen() {
     if (MP.lijnAan) toast('Trek nu een lijn. In een kozijn telt hij op bij de maat (kort stuk horizontaal of verticaal).', 5000); };
   $('#mprecht', k).onclick = () => { if (MP.R) return mpZetRecht(false); if (mpRasterGezet(MP.s, MP.f.id)) return mpZetRecht(true);
     mpVierStart(true, true); };
-  $('#mpalles', k).onclick = () => { MP.alles = !MP.alles; mpTeken(); toast(MP.alles ? 'Alle lijnen en maten, ook je lasermaten.' : 'Rustig: lasermaten verborgen, andere onderdelen vaag. Alles blijft bewaard en rekent gewoon mee.', 4000); };
+  $('#mpalles', k).onclick = () => { MP.alles = !MP.alles; mpTeken(); toast(MP.alles ? 'Alle lijnen en maten, ook je lasermaten.' : 'Rustig: alleen het onderdeel waar je mee bezig bent. Lasermaten en andere onderdelen verborgen; tik een onderdeel in de lijst om het te zien. Alles blijft bewaard.', 4000); };
   $('#mphd', k).onclick = () => MP.f.scherp ? toast('Deze foto heeft een scherpe kopie. Dubbeltik op een kozijn: hij komt groot en scherp in beeld.', 5000) : mpScherpKiezen();
   $('#mpraster', k).onclick = () => {
     if (!mpRasterGezet(MP.s, MP.f.id)) return mpVierStart(true, true);
@@ -2599,7 +2603,8 @@ function mpTeken() {
   svg.innerHTML = mpRasterSvg(W, H, zs) + mpLijnenOp(s, MP.f.id).filter(x => !x.vier).sort((a, b) => (a.id === MP.sel) - (b.id === MP.sel)).map(x => {
     const nu = x.id === MP.sel, d = mpBeeldLijn(x), x1 = d.a[0] * W, y1 = d.a[1] * H, x2 = d.b[0] * W, y2 = d.b[1] * H;
     const romp = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(0,0,0,0)" stroke-width="${hit}" data-romp="${x.id}"/>`;
-    if (mpRustig(x, fam)) return `<g><g opacity=".7" data-vaag="1" pointer-events="none"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="${3 / zs}" opacity=".5"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${MP_KL}" stroke-width="${1.4 / zs}" stroke-dasharray="${5 / zs} ${3 / zs}"/></g>${romp}</g>`;
+    const rus = mpRustig(x, fam); if (rus === 'weg') return '';
+    if (rus) return `<g><g opacity=".7" data-vaag="1" pointer-events="none"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="${3 / zs}" opacity=".5"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${MP_KL}" stroke-width="${1.4 / zs}" stroke-dasharray="${5 / zs} ${3 / zs}"/></g>${romp}</g>`;
     if (mpAchter(x)) return '';   // lasermaten (referentie) weg; knop Alle laat ze weer zien
     if (!mpZichtbaar(x)) return '';
     { const t = mpTekst(s, x), fs = 14 / zs, w = t.length * fs * .58, mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - 6 / zs - fs * .35; vakken.push([mx - w / 2, my - fs / 2, mx + w / 2, my + fs / 2]); }
@@ -3025,7 +3030,8 @@ function mpVierSvg(W, H, zs, vakken) {
   for (const q of mpVierOp(s, MP.f.id)) {
     const L = mpVierLijnen(s, q), b = L.find(x => x.vk === 'b'), h = L.find(x => x.vk === 'h'); if (!b || !h) continue;
     const nu = MP.sel === b.id || MP.sel === h.id, kl = nu ? MP_NU : MP_KL, hk = hoekVolgorde(q.p, q.iw, q.ih).map(P), [tl, tr, br, bl] = hk;
-    if (!nu && mpRustig(b, fam)) { uit += `<g opacity=".7" data-vaag="1" pointer-events="none"><polygon points="${hk.map(a => a.join(',')).join(' ')}" fill="none" stroke="#000" stroke-width="${3 / zs}" opacity=".5"/><polygon points="${hk.map(a => a.join(',')).join(' ')}" fill="none" stroke="${MP_KL}" stroke-width="${1.4 / zs}" stroke-dasharray="${5 / zs} ${3 / zs}"/></g>`;
+    const rus = !nu && mpRustig(b, fam); if (rus === 'weg') continue;
+    if (rus) { uit += `<g opacity=".7" data-vaag="1" pointer-events="none"><polygon points="${hk.map(a => a.join(',')).join(' ')}" fill="none" stroke="#000" stroke-width="${3 / zs}" opacity=".5"/><polygon points="${hk.map(a => a.join(',')).join(' ')}" fill="none" stroke="${MP_KL}" stroke-width="${1.4 / zs}" stroke-dasharray="${5 / zs} ${3 / zs}"/></g>`;
       for (const [a, c, id] of [[tl, tr, b.id], [bl, br, b.id], [tl, bl, h.id], [tr, br, h.id]]) uit += `<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" stroke="rgba(0,0,0,0)" stroke-width="${18 / zs}" data-romp="${id}"/>`;
       continue; }
     const m = (a, c) => [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], d = 9 / zs + fs / 2;
@@ -3088,7 +3094,7 @@ function mpBalk() {
     return; }
   const vierKnop = `<button class="mptc" id="mpvierknop" title="Tik de 4 hoeken aan in plaats van 2 lijnen te trekken">⬚ 4 hoeken</button>`;
   if (!x && typeof V !== 'undefined' && V?.s === s && V.telDeel && mpOndOp(f, V.telDeel)) { bk.innerHTML = `<div class="mphint">Delen in ${esc(V.telDeel)}: trek de breedte en de hoogte van het raam.</div>${vierKnop}<button class="mptc" id="mpdeelklaar">Klaar</button>`; $('#mpvierknop', bk).onclick = () => mpVierStart(true);
-    $('#mpdeelklaar', bk).onclick = () => { V.telDeel = null; V.telNu = null; tekenUI(); mpTeken(); }; return; }
+    $('#mpdeelklaar', bk).onclick = () => { V.telDeel = null; V.telNu = null; V.ond = null; MP.ond = null; MP.ondV = null; MP.sel = null; tekenUI(); mpTeken(); }; return; }
   if (!x && mpKoppelNodig(s, f)) { bk.innerHTML = `<div class="mphint">Deze foto heeft nog geen maat. Koppel hem aan een kozijn van de overzichtsfoto.</div><button class="mptc" id="mpkoppel">Koppel</button>${vierKnop}`;
     $('#mpkoppel', bk).onclick = () => mpKoppelStart(); $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
   if (!x) { bk.innerHTML = `<div class="mphint">${matchMedia('(hover: hover) and (pointer: fine)').matches ? (MP.lijnAan ? 'Trek nu de lijn.' : 'Slepen = foto schuiven. Kozijn: ⬚ 4 hoeken. Zelf een lijn: knop Lijn.') : mpLijnenOp(s, f.id).length ? 'Tik op een lijn, of trek een nieuwe.' : (mpRaster(s, f.id) ? 'Trek een lijn op het kozijn, de deur of het draairaam.' : 'Trek een lijn op het kozijn. ▦ rechtsonder = gevelraster.')}</div>${vierKnop}`; $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
@@ -5670,7 +5676,7 @@ const termWeergave = x => (x.aantal != null ? `${x.aantal}x ` : '') + x.naam;
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Spraak, Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.11.29-13';
+const APP_VERSIE = '2026.11.29-14';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -8252,6 +8258,18 @@ async function fotoMetLijnen(foto, maxB = PDF_FOTO_MAX, zonderLetters = false) {
   // Onderdelen met een letter (ONB enz.): geen lijnen en maten op de foto, die staan in de lijst. Alleen de letter.
   for (const l of schoneFoto(foto) ? [] : telLijnen(foto))
     canvasPijl(g, l.x1 * w, l.y1 * h, l.x2 * w, l.y2 * h, zonderLetters ? lijnLabel({ ...l, kozijn: null }) : lijnLabel(l, foto), l.maat == null ? '#FFA726' : '#FFFFFF', s);
+  // Overzichtelijk: om elk kozijn een gouden kader met zijn letter, om een deel (raam in het kozijn) een dun wit kader
+  // met A1, A2… De maten staan in de tabel eronder.
+  const vak = L => { const ls = foto.lijnen.filter(l => !l.ref && l.kozijn === L && [l.x1, l.y1, l.x2, l.y2].every(isFinite)); if (!ls.length) return null;
+    const xs = ls.flatMap(l => [l.x1, l.x2]), ys = ls.flatMap(l => [l.y1, l.y2]); return [Math.min(...xs) * w, Math.min(...ys) * h, Math.max(...xs) * w, Math.max(...ys) * h]; };
+  const kader = (v, kl, dik, streep) => { const [x0, y0, x1, y1] = v; if (x1 - x0 < 2 || y1 - y0 < 2) return; g.save(); g.lineJoin = 'round';
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = dik + 2 * s; g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    g.strokeStyle = kl; g.lineWidth = dik; if (streep) g.setLineDash([6 * s, 4 * s]); g.strokeRect(x0, y0, x1 - x0, y1 - y0); g.restore(); };
+  try { if (schoneFoto(foto)) {
+    for (const o of ondVan(foto).filter(o => !o.kader && !o.in && !isWand(o))) { const v = vak(o.letter); if (v) kader(v, '#D4AF37', 2.4 * s); }
+    for (const o of ondVan(foto).filter(o => o.in)) { const v = vak(o.letter); if (!v) continue; kader(v, '#FFFFFF', 1.3 * s, true);
+      const t = o.letter, fs = 9 * s; g.save(); g.font = `700 ${fs}px Helvetica, Arial, sans-serif`; const tw = g.measureText(t).width + 6 * s;
+      g.fillStyle = 'rgba(0,0,0,.7)'; const lx = (v[0] + v[2] - tw) / 2, ly = (v[1] + v[3] - fs - 5 * s) / 2; g.fillRect(lx, ly, tw, fs + 5 * s); g.fillStyle = '#FFFFFF'; g.textBaseline = 'middle'; g.fillText(t, lx + 3 * s, ly + (fs + 5 * s) / 2); g.restore(); } } } catch (e) { console.warn(e); }
   try { for (const o of ondVan(foto).filter(o => !o.kader && !o.in && !isWand(o))) { const pl = ondLetterPlek(foto, o); if (!pl) continue;
     const r = 11 * s, cx = pl[0] * w, cy = pl[1] * h; g.save(); g.fillStyle = '#D4AF37'; g.strokeStyle = '#000'; g.lineWidth = 1.5 * s; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.stroke();
     g.fillStyle = '#000'; g.font = `700 ${13 * s}px Helvetica, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.letter, cx, cy + .5 * s); g.restore(); } } catch (e) { console.warn(e); }
@@ -8432,7 +8450,7 @@ async function maakRapportPdf(p, voortgang) {
         if (vorige !== r.st) {
           // Kopje per onderdeel: de naam, grijs. Gevel: met de letter van de foto. Een deel van een kozijn (raam, luik) ingesprongen eronder.
           const titel = r.st.naam || (r.f ? `Foto ${r.fi + 1}` : r.titel);
-          if (kind) regel('- ' + titel, '', '', { vet: true, inspring: 12 });
+          if (kind) regel('- ' + bo.o.letter + '   ' + titel, '', '', { vet: true, inspring: 12 });
           else regel(((bo ? bo.o.letter + '   ' : '') + titel).toUpperCase(), '', '', { vet: true, grijs: true });
           const h = bo && ondHerkomst(bo.f, bo.o);
           if (h) pdf.tekst(xm, y - 5, h.tekst, 8.5, { vet: true, rechts: true, kleur: h.kleur });
