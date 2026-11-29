@@ -2093,7 +2093,7 @@ function mpRaster0(s, fid, diep = 0) {
       const e = mpRaster(s, g.id, 1); if (!e || e.bron.B === 'vorm' || e.bron.H === 'vorm') continue;
       if (!B && !H) { B = e.B; H = e.H; bron.B = bron.H = 'foto'; } else if (B) { H = B * e.H / e.B; bron.H = 'foto'; } else { B = H * e.B / e.H; bron.B = 'foto'; }
       bron.foto = gi + 1; break; }
-    const asp = (B && !H) || (H && !B) ? mpRasterVorm(r) : 0;
+    const asp = (B && !H) || (H && !B) ? mpRasterAsp(r) : 0;
     if (B && !H) { H = B / asp; bron.H = 'vorm'; } else if (H && !B) { B = H * asp; bron.B = 'vorm'; }
   }
   if (!(B > 0 && H > 0 && isFinite(B) && isFinite(H))) return null;
@@ -2125,7 +2125,9 @@ function kozijnVerstopt(f, letter) {
 // Zoveel cm komt er bij deze lijn bij (0 als niet).
 const verstoptBij = (f, l) => { if (!f || !l?.kozijn) return 0; const k = kozijnVerstopt(f, l.kozijn); return !k || k.uit ? 0 : l === k.hor ? k.b : l === k.ver ? k.h : 0; };
 // Voor de weergave (rechttrekken, rasterlijnen): met maten als die er zijn, anders alleen de vorm.
-const mpRasterBeeld = (s, fid) => { const r = mpRaster(s, fid); if (r) return r; const q = mpRasterRuw(s, fid); return q ? { p: q.p, iw: q.iw, ih: q.ih, B: 1000 * mpRasterVorm(q), H: 1000, bron: {} } : null; };
+// Verhouding breedte/hoogte: van de knop Stijlen (zolang de hoeken niet verschoven zijn), anders uit de 4 hoeken.
+const mpRasterAsp = r => r.asp > 0 && r.aspP === JSON.stringify(r.p) ? r.asp : mpRasterVorm(r);
+const mpRasterBeeld = (s, fid) => { const r = mpRaster(s, fid); if (r) return r; const q = mpRasterRuw(s, fid); return q ? { p: q.p, iw: q.iw, ih: q.ih, B: 1000 * mpRasterAsp(q), H: 1000, bron: {} } : null; };
 const MP_HC = new Map();
 function mpRasterH(r) {
   const key = JSON.stringify([r.p, r.iw, r.ih, r.B, r.H]); if (MP_HC.has(key)) return MP_HC.get(key);
@@ -2240,14 +2242,14 @@ const MP_REF_KL = '#57E0D2', MP_KL = '#FFD54F', MP_NU = '#FF8A50';
 // Project met onderdelen (lijst "Op deze foto"): alles gaat via de onderdelen naar Topcalc, niet ook nog los per lijn.
 const mpEenWeg = () => typeof V !== 'undefined' && !!V?.p?.simpel && V.s === MP?.s;
 function mpTekst(s, x) {
-  const v = mpWaarde(s, x);
+  const v = mpWaarde(s, x), oz = mpIsLaser(x) ? '' : '≈';   // ≈ = maat uit de foto, niet gelaserd
   if (x.soort === MP_REF) return `R ${v != null ? v + ' cm' : '? cm'}`;
   // Losse lijn met lasermaat = referentie: geen naam (geen K1), alleen de maat. Herkenbaar aan de andere kleur.
   if (mpLosRef(x)) return `${v} cm`;
   if (mpOndVan(x)) { const f = mpFotoVan(s, x), o = v != null && f ? verstoptBij(f, (f.lijnen || []).find(l => l.mp === x.id)) : 0;
-    return `${mpIsLaser(x) ? '◉ ' : ''}${x.ond} ${v != null ? (v + o) + ' cm' + (o ? ` (+${o})` : '') : 'ref?'}`; }
-  if (mpEenWeg()) return `${mpIsLaser(x) ? '◉ ' : ''}${v != null ? v + ' cm' : 'ref?'}`;
-  return `${mpIsLaser(x) ? '◉ ' : ''}${x.soort === 'Kozijn' ? 'K' : x.soort === 'Draairaam' ? 'DR' : x.soort === 'Deur' ? 'D' : 'BD'}${x.nr || 1} ${v != null ? v + ' cm' : 'ref?'}`;
+    return `${mpIsLaser(x) ? '◉ ' : ''}${x.ond} ${v != null ? oz + (v + o) + ' cm' + (o ? ` (+${o})` : '') : 'ref?'}`; }
+  if (mpEenWeg()) return `${mpIsLaser(x) ? '◉ ' : ''}${v != null ? oz + v + ' cm' : 'ref?'}`;
+  return `${mpIsLaser(x) ? '◉ ' : ''}${x.soort === 'Kozijn' ? 'K' : x.soort === 'Draairaam' ? 'DR' : x.soort === 'Deur' ? 'D' : 'BD'}${x.nr || 1} ${v != null ? oz + v + ' cm' : 'ref?'}`;
 }
 // Referentie (losse lijn met lasermaat, niet bij een onderdeel): eigen kleur in plaats van een naam.
 const mpLosRef = x => mpIsLaser(x) && !mpOndVan(x);
@@ -2455,8 +2457,11 @@ function mpZetRecht(aan, stil) {
 function mpKnoppen() {
   const z = $('.gmzoom', MP.el), r = MP.s.mp.raster?.[MP.f.id];
   let k = $('#mpknop', z); if (!k) { k = document.createElement('div'); k.id = 'mpknop'; k.style.cssText = 'display:flex;flex-direction:column;gap:6px'; z.prepend(k); }
-  const html = `<button id="mpalles" title="${MP.alles ? 'Rustig: alleen waar je mee bezig bent' : 'Alle lijnen en maten volledig tonen'}" class="${MP.alles ? 'aan' : ''}" style="font-size:11px;font-weight:700">Alle</button><button id="mphd" title="${MP.f.scherp ? 'Scherpe foto staat klaar: dubbeltik op een kozijn' : 'Scherpe foto (origineel) erbij zetten'}" class="${MP.f.scherp ? 'aan' : ''}" style="font-size:12px;font-weight:700">HD</button><button id="mprecht" title="${r ? 'Gevel rechttrekken' : 'Gevel rechttrekken: eerst de 4 hoeken van de gevel zetten'}" class="${MP.R ? 'aan' : ''}" style="font-size:10px;font-weight:700">Recht</button><button id="mpraster" title="${!r ? 'Gevelraster zetten' : mpRasterZien() ? 'Raster verbergen' : 'Raster tonen'}" class="${r && mpRasterZien() ? 'aan' : ''}">${!r ? '▦' : mpRasterZien() ? '▦' : '◌'}</button>`;
+  const html = `<button id="mpalles" title="${MP.alles ? 'Rustig: alleen waar je mee bezig bent' : 'Alle lijnen en maten volledig tonen'}" class="${MP.alles ? 'aan' : ''}" style="font-size:11px;font-weight:700">Alle</button><button id="mphd" title="${MP.f.scherp ? 'Scherpe foto staat klaar: dubbeltik op een kozijn' : 'Scherpe foto (origineel) erbij zetten'}" class="${MP.f.scherp ? 'aan' : ''}" style="font-size:12px;font-weight:700">HD</button>${matchMedia('(hover: hover) and (pointer: fine)').matches ? `<button id="mplijn" title="Zelf een lijn trekken. In een kozijn telt hij op bij de maat." class="${MP.lijnAan ? 'aan' : ''}" style="font-size:11px;font-weight:700">Lijn</button>` : ''}<button id="mpstijl" title="Gevel automatisch rechttrekken uit de rechte stijlen en lijnen op de foto" style="font-size:9px;font-weight:700">Stijlen</button><button id="mprecht" title="${r ? 'Gevel rechttrekken' : 'Gevel rechttrekken: eerst de 4 hoeken van de gevel zetten'}" class="${MP.R ? 'aan' : ''}" style="font-size:10px;font-weight:700">Recht</button><button id="mpraster" title="${!r ? 'Gevelraster zetten' : mpRasterZien() ? 'Raster verbergen' : 'Raster tonen'}" class="${r && mpRasterZien() ? 'aan' : ''}">${!r ? '▦' : mpRasterZien() ? '▦' : '◌'}</button>`;
   if (k.dataset.h === html) return; k.dataset.h = html; k.innerHTML = html;
+  $('#mpstijl', k).onclick = () => mpStijlen();
+  const lk = $('#mplijn', k); if (lk) lk.onclick = () => { MP.lijnAan = !MP.lijnAan; if (MP.lijnAan) MP.vier = null; mpTeken();
+    if (MP.lijnAan) toast('Trek nu een lijn. In een kozijn telt hij op bij de maat (kort stuk horizontaal of verticaal).', 5000); };
   $('#mprecht', k).onclick = () => { if (MP.R) return mpZetRecht(false); if (mpRasterGezet(MP.s, MP.f.id)) return mpZetRecht(true);
     mpVierStart(true, true); };
   $('#mpalles', k).onclick = () => { MP.alles = !MP.alles; mpTeken(); toast(MP.alles ? 'Alle lijnen en maten volledig.' : 'Rustig: alleen het onderdeel waar je mee bezig bent. De rest staat er vaag en blijft bewaard.', 4000); };
@@ -2770,7 +2775,8 @@ function mpGebaren(stage) {
       if (sleep?.soort === 'vtik') MP.vierNu = null;
       const [a, b] = [...vingers.values()]; knijp = { d: Math.hypot(b[0] - a[0], b[1] - a[1]), s: MP.z.s, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], tx: MP.z.tx, ty: MP.z.ty };
       sleep = null; $('#mploep', MP.el).hidden = true; mpTeken(); return; }
-    const punt = e.target.closest('[data-punt]'), romp = e.target.closest('[data-romp]'), rh = e.target.closest('[data-rhoek]'), vh = !MP.vier && e.target.closest('[data-vhoek]');
+    // Knop Lijn aan: altijd een nieuwe lijn, ook als je op een andere lijn begint.
+    const vrij = !MP.lijnAan, punt = vrij && e.target.closest('[data-punt]'), romp = vrij && e.target.closest('[data-romp]'), rh = vrij && e.target.closest('[data-rhoek]'), vh = vrij && !MP.vier && e.target.closest('[data-vhoek]');
     const lijn = id => mpLijnenOp(MP.s, MP.f.id).find(y => y.id === id);
     // Alles in weergavepunten; bij loslaten/slepen terug naar de echte foto.
     // 4 hoeken aantikken: elke tik is een hoek (vasthouden en schuiven = precies zetten, met de loep).
@@ -2788,7 +2794,7 @@ function mpGebaren(stage) {
       // Slepen schuift dan de foto.
       // Laptop (muis): slepen schuift altijd de foto, een lijn trekken alleen met Shift ingedrukt (4 hoeken tikken gaat beter).
       const muis = e.pointerType === 'mouse' && matchMedia('(hover: hover) and (pointer: fine)').matches;
-      const geenLijn = MP.sel === 'raster' || (muis && !e.shiftKey) || st[0] < 0 || st[0] > 1 || st[1] < 0 || st[1] > 1;
+      const geenLijn = MP.sel === 'raster' || (muis && !e.shiftKey && !MP.lijnAan) || st[0] < 0 || st[0] > 1 || st[1] < 0 || st[1] > 1;
       sleep = { soort: 'nieuw', start: st, cx: e.clientX, cy: e.clientY, oudSel: MP.sel, ...(geenLijn ? { schuif: [MP.z.tx, MP.z.ty] } : {}) }; }
     e.preventDefault();
   });
@@ -2852,7 +2858,7 @@ function mpKortStukIn(f, x) {
 // Nieuwe lijn klaar: nog geen referentie in deze richting op deze foto? Dan wordt het de referentie (typ de lasermaat).
 // Anders hoort hij bij hetzelfde soort onderdeel als de vorige lijn.
 function mpNieuweLijnKlaar(x) {
-  mpRasterVergeet();
+  mpRasterVergeet(); MP.lijnAan = false;
   const s = MP.s, r = mpRicht(x);
   if (mpPx(x) < 10) { s.mp.lijn = s.mp.lijn.filter(y => y !== x); MP.sel = null; return mpTeken(); }
   mpZetSoort(s, x, MP.laatste);
@@ -2891,11 +2897,70 @@ function mpVierZet(s, q) {
 function mpVierAlles(s, fid) { for (const q of mpVierOp(s, fid)) mpVierZet(s, q); }
 function mpVierStart(aan, gevel = false) {
   if (aan && gevel && MP.R) mpZetRecht(false, true);
-  MP.vier = aan ? [] : null; MP.vierGevel = !!(aan && gevel); MP.vierNu = null; if (aan) MP.sel = null;
+  MP.vier = aan ? [] : null; MP.vierGevel = !!(aan && gevel); MP.vierNu = null; if (aan) MP.sel = null; if (!aan || gevel) MP.koppel = null;
   if (aan && gevel) mpZoom(1, null, true);   // hele foto in beeld, zodat je alle 4 gevelhoeken ziet
   mpTeken();
   if (aan) toast(gevel ? 'Gevel rechttrekken: tik de 4 hoeken van de gevel aan (bij de dakgoot en bij de stoep). Daarna trekt de app hem meteen recht.'
     : 'Tik de 4 hoeken van het kozijn, de deur of het raam aan. Houd vast en schuif voor een precieze hoek.', 5000);
+}
+// Knop Stijlen: de app zoekt alle rechte stijlen en lijnen op de foto (kozijnranden, voegen, goten) en rekent daarmee
+// het vlak van de gevel recht, met de lens uit de foto. Dat wordt het gevelraster (met de juiste verhouding breedte/hoogte),
+// daarna rechttrekken zoals altijd. Eén lasermaat beneden geeft dan de schaal voor de hele gevel.
+async function mpStijlen() {
+  const s = MP.s, f = MP.f, img = MP.orig; if (!img?.naturalWidth) return;
+  if (MP.R) mpZetRecht(false, true);
+  toast('Rechte stijlen zoeken…', 2500); await pauze(60); if (!MP || MP.f !== f) return;
+  const k = Math.min(1, 1600 / Math.max(MP.ow, MP.oh)), W = Math.round(MP.ow * k), H = Math.round(MP.oh * k);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
+  const r = muurVlak(g.getImageData(0, 0, W, H).data, W, H, f.f35); c.width = c.height = 0;
+  if (!MP || MP.f !== f) return;
+  if (!r.ok || r.staand < 8 || r.liggend < 8 || r.kantel > 70) return toast('Te weinig rechte stijlen gevonden op deze foto. Gebruik Recht en tik de 4 hoeken van de gevel aan.', 6000);
+  // Rechthoek op de gevel die binnen de foto valt, en terug naar de foto: dat zijn de 4 hoeken van het raster.
+  const bron = [[.04, .04], [.96, .04], [.96, .96], [.04, .96]], vlak = bron.map(([x, y]) => r.punt(x, y));
+  if (vlak.some(q => !q || !isFinite(q[0]) || !isFinite(q[1]))) return toast('Rechttrekken met de stijlen lukt niet bij deze foto. Gebruik Recht met 4 hoeken.', 6000);
+  const terug = homografie(vlak, bron); if (!terug) return toast('Rechttrekken met de stijlen lukt niet bij deze foto.', 5000);
+  const us = vlak.map(q => q[0]).sort((a, b) => a - b), vs = vlak.map(q => q[1]).sort((a, b) => a - b);
+  const u0 = us[1], u1 = us[2], v0 = vs[1], v1 = vs[2]; if (!(u1 > u0 && v1 > v0)) return toast('Rechttrekken met de stijlen lukt niet bij deze foto.', 5000);
+  const p = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => hPunt(terug, u, v).map(z => Math.round(z * 1e5) / 1e5));
+  s.mp.raster ??= {}; const oud = s.mp.raster[f.id];
+  const nieuw = { p, iw: MP.ow, ih: MP.oh, B: null, H: null, asp: (u1 - u0) / (v1 - v0), stijlen: r.staand + r.liggend }; nieuw.aspP = JSON.stringify(nieuw.p);
+  s.mp.raster[f.id] = nieuw; s.mp.rasterZien = true; MP.sel = null; mpRasterVergeet(); mpSpiegelAlles(s, f.id); bewaar();
+  if (typeof V !== 'undefined' && V?.s === s) { gmLijnenVullen(f); tekenUI(); }
+  mpZetRecht(true, true);
+  ongedaanToast(`Recht uit ${r.staand + r.liggend} stijlen en lijnen. Eén lasermaat beneden geeft de schaal.`, () => { if (oud) s.mp.raster[f.id] = oud; else delete s.mp.raster[f.id]; mpRasterVergeet(); mpSpiegelAlles(s, f.id); bewaar(); if (MP?.R) mpZetRecht(false, true); if (MP) mpTeken(); });
+}
+// ---------- Detailfoto koppelen aan de overzichtsfoto ----------
+// Op de detailfoto tik je de 4 hoeken aan van een kozijn dat op een andere foto van deze gevel al maten heeft.
+// Die 4 hoeken met de breedte en hoogte van dat kozijn worden het raster van de detailfoto: alles op deze foto
+// rekent dan mee (met perspectief), zonder eigen lasermaat. "ref?" verdwijnt; de maten krijgen ≈ (uit de foto).
+function mpKoppelKeuze(s, f) {
+  const uit = [];
+  (s.fotos || []).forEach((g, gi) => { if (g === f) return;
+    for (const o of ondVan(g)) { if (o.in || isLengte(o) || (typeof isWand === 'function' && isWand(o))) continue;
+      const k = kozijnMaten(g, o.letter); if (!k || !(k.B > 0 && k.H > 0)) continue;
+      const vk = k.verstopt && !k.verstopt.uit ? k.verstopt : null;   // zonder het deel achter de muur: je tikt aan wat je ziet
+      uit.push({ gi, letter: o.letter, naam: ondTonen(o), B: Math.round((k.B - (vk ? vk.b / 100 : 0)) * 1000) / 10, H: Math.round((k.H - (vk ? vk.h / 100 : 0)) * 1000) / 10 }); } });
+  return uit;
+}
+const mpKoppelNodig = (s, f) => !mpHeeftSchaal(s, f.id, 'h') && !mpHeeftSchaal(s, f.id, 'v') && mpKoppelKeuze(s, f).length > 0;
+function mpKoppelStart(k) {
+  const keuze = mpKoppelKeuze(MP.s, MP.f);
+  if (!k && keuze.length !== 1) { MP.koppelKies = keuze; MP.sel = null; return mpTeken(); }
+  k ||= keuze[0]; MP.koppelKies = null;
+  if (MP.R) mpZetRecht(false, true);
+  MP.vier = []; MP.vierGevel = false; MP.vierNu = null; MP.koppel = k; MP.sel = null; mpZoom(1, null, true); mpTeken();
+  toast(`Tik de 4 hoeken van ${k.naam} aan, net zoals op foto ${k.gi + 1} (${k.B} × ${k.H} cm).`, 6000);
+}
+function mpKoppelKlaar(pts) {
+  const s = MP.s, f = MP.f, k = MP.koppel; MP.koppel = null; MP.vier = null; MP.vierNu = null;
+  const [tl, tr, br, bl] = hoekVolgorde(pts, MP.ow, MP.oh), opp = Math.abs((tr[0] - tl[0]) * (bl[1] - tl[1]) - (tr[1] - tl[1]) * (bl[0] - tl[0]));
+  if (opp < .005) { mpTeken(); return toast('Dat vlak is te klein. Tik de 4 hoeken van het kozijn opnieuw aan.', 5000); }
+  s.mp.raster ??= {}; const oud = s.mp.raster[f.id];
+  s.mp.raster[f.id] = { p: [tl, tr, br, bl].map(q => [...q]), iw: MP.ow, ih: MP.oh, B: k.B, H: k.H, koppel: { foto: k.gi + 1, ond: k.letter } };
+  MP.sel = null; mpRasterVergeet(); mpSpiegelAlles(s, f.id); bewaar();
+  if (typeof V !== 'undefined' && V?.s === s) { gmLijnenVullen(f); tekenUI(); }
+  mpTeken();
+  ongedaanToast(`Gekoppeld aan ${k.naam} van foto ${k.gi + 1}. De maten op deze foto komen uit de overzichtsfoto (≈).`, () => { if (oud) s.mp.raster[f.id] = oud; else delete s.mp.raster[f.id]; mpRasterVergeet(); mpSpiegelAlles(s, f.id); bewaar(); if (MP) mpTeken(); });
 }
 // De 4 aangetikte hoeken worden het gevelraster; daarna meteen rechttrekken.
 function mpVierGevelKlaar(pts) {
@@ -2919,6 +2984,7 @@ function mpVierde(p3) {
 }
 function mpVierKlaar(pts) {
   if (MP.vierGevel) return mpVierGevelKlaar(pts);
+  if (MP.koppel) return mpKoppelKlaar(pts);
   mpRasterVergeet();
   const s = MP.s, f = MP.f; s.mp.vier ??= [];
   const q = { id: nieuwId(), fotoId: f.id, iw: MP.ow, ih: MP.oh, p: pts };
@@ -2995,11 +3061,11 @@ function mpStijlHtml(f, x) {
   const zelfde = mpLijnenOp(MP.s, f.id).filter(y => y.ond === x.ond && mpRicht(y) === mpRicht(x)), hoofd = zelfde.find(y => y.vier) || zelfde[0];
   if (!x.vier && hoofd && hoofd !== x) {
     const l = (f.lijnen || []).find(y => y.mp === x.id) || { richting: mpRicht(x) === 'h' ? 'horizontaal' : 'verticaal' }, sd = stukSoort(l), ander = sd === 'dorpel' ? 'stijl' : 'dorpel';
-    return `<span class="mpst" title="Deze lijn telt als ${stukNaam(l)} in ${esc(x.ond)}, met de lengte van de lijn"><small><b>${sd === 'dorpel' ? 'Kort stuk dorpel' : 'Korte stijl'}</b> in ${esc(x.ond)}</small><button class="mptc" data-mpstuk="-1" aria-label="Minder">−</button><b>${stukAantal(l)}</b><button class="mptc" data-mpstuk="1" aria-label="Meer">+</button><button class="mptc" data-mpstukw="${ander}" title="Is het een ${ander}?">↻ ${ander}</button></span>`;
+    return `<span class="mpst" title="Deze lijn telt als ${stukNaam(l)} in ${esc(x.ond)}, met de lengte van de lijn"><small><b>${sd === 'dorpel' ? '↔ Kort stuk horizontaal' : '↕ Kort stuk verticaal'}</b> in ${esc(x.ond)}</small><button class="mptc" data-mpstuk="-1" aria-label="Minder">−</button><b>${stukAantal(l)}</b><button class="mptc" data-mpstuk="1" aria-label="Meer">+</button><button class="mptc" data-mpstukw="${ander}" title="Is het een ${ander}?">↻ ${ander}</button></span>`;
   }
   const tel = (r, naam) => { const l = mpKozijnLijn(f, x.ond, r); if (!l) return '';
     return `<span class="mpst" title="${naam} van boven tot onder (stijlen) of van links tot rechts (dorpels), zonder de buitenkant van het kozijn"><small>${naam}</small><button class="mptc" data-mpst="${r}:-1" aria-label="Minder">−</button><b>${lijnAantal(l)}</b><button class="mptc" data-mpst="${r}:1" aria-label="Meer">+</button>${lijnAantal(l) < 0 ? `<small style="color:#FF8A50;font-weight:700">geen ${r === 'horizontaal' ? 'onderdorpel' : 'stijl'}</small>` : ''}</span>`; };
-  return tel('verticaal', 'Tussenstijlen') + tel('horizontaal', 'Tussendorpels');
+  return tel('verticaal', '↕ Verticaal') + tel('horizontaal', '↔ Horizontaal');
 }
 function mpBalk() {
   const bk = $('#mpbalk', MP.el), { s, f, fi } = MP, x = mpNu();
@@ -3007,8 +3073,10 @@ function mpBalk() {
   $('#mptitel', MP.el).textContent = `${s.naam} · foto ${fi + 1}/${s.fotos.length}`;
   $('#mpvorige', MP.el).disabled = fi <= 0; $('#mpvolgende', MP.el).disabled = fi >= s.fotos.length - 1;
   if (MP.sel === 'raster' && s.mp.raster?.[f.id]) return mpRasterBalk(bk);
+  if (MP.koppelKies && !MP.vier) { bk.innerHTML = `<div class="mphint">Welk kozijn staat ook op deze foto?</div>${MP.koppelKies.map((k, i) => `<button class="mptc" data-kop="${i}">${esc(k.naam)} · foto ${k.gi + 1}</button>`).join('')}<button class="mptc" id="mpkopstop">Stop</button>`;
+    bk.querySelectorAll('[data-kop]').forEach(b => b.onclick = () => mpKoppelStart(MP.koppelKies[+b.dataset.kop])); $('#mpkopstop', bk).onclick = () => { MP.koppelKies = null; mpTeken(); }; return; }
   if (MP.vier) { const drie = MP.vier.length === 3;
-    bk.innerHTML = `<div class="mphint">${drie ? 'Tik hoek <b>4</b> aan. Zit hij verstopt (boom, hek)? Tik op <b>4e hoek invullen</b>.' : `${typeof V !== 'undefined' && V?.telDeel && !MP.vier.length ? `Delen in ${esc(V.telDeel)}: tik` : 'Tik'} hoek <b>${MP.vier.length + 1}</b> van 4 ${MP.vierGevel ? 'van de <b>gevel</b>' : ''} aan.`}</div>${drie ? '<button class="mptc" id="mpvier4">4e hoek invullen</button>' : ''}<button class="mptc" id="mpvierstop">Stop</button>`;
+    bk.innerHTML = `<div class="mphint">${drie ? 'Tik hoek <b>4</b> aan. Zit hij verstopt (boom, hek)? Tik op <b>4e hoek invullen</b>.' : `${typeof V !== 'undefined' && V?.telDeel && !MP.vier.length ? `Delen in ${esc(V.telDeel)}: tik` : 'Tik'} hoek <b>${MP.vier.length + 1}</b> van 4 ${MP.vierGevel ? 'van de <b>gevel</b>' : MP.koppel ? `van <b>${esc(MP.koppel.naam)}</b>` : ''} aan.`}</div>${drie ? '<button class="mptc" id="mpvier4">4e hoek invullen</button>' : ''}<button class="mptc" id="mpvierstop">Stop</button>`;
     $('#mpvierstop', bk).onclick = () => mpVierStart(false);
     if (drie) $('#mpvier4', bk).onclick = () => { MP.vier.push(mpVierde(MP.vier)); mpVierKlaar(MP.vier);
       toast(mpRaster(MP.s, MP.f.id) ? '4e hoek ingevuld met het gevelraster. Klopt hij niet precies? Sleep hem nog op zijn plek.'
@@ -3017,7 +3085,9 @@ function mpBalk() {
   const vierKnop = `<button class="mptc" id="mpvierknop" title="Tik de 4 hoeken aan in plaats van 2 lijnen te trekken">⬚ 4 hoeken</button>`;
   if (!x && typeof V !== 'undefined' && V?.s === s && V.telDeel && mpOndOp(f, V.telDeel)) { bk.innerHTML = `<div class="mphint">Delen in ${esc(V.telDeel)}: trek de breedte en de hoogte van het raam.</div>${vierKnop}<button class="mptc" id="mpdeelklaar">Klaar</button>`; $('#mpvierknop', bk).onclick = () => mpVierStart(true);
     $('#mpdeelklaar', bk).onclick = () => { V.telDeel = null; V.telNu = null; tekenUI(); mpTeken(); }; return; }
-  if (!x) { bk.innerHTML = `<div class="mphint">${matchMedia('(hover: hover) and (pointer: fine)').matches ? 'Slepen = foto schuiven. Kozijn: ⬚ 4 hoeken. Lijn trekken: Shift + slepen.' : mpLijnenOp(s, f.id).length ? 'Tik op een lijn, of trek een nieuwe.' : (mpRaster(s, f.id) ? 'Trek een lijn op het kozijn, de deur of het draairaam.' : 'Trek een lijn op het kozijn. ▦ rechtsonder = gevelraster.')}</div>${vierKnop}`; $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
+  if (!x && mpKoppelNodig(s, f)) { bk.innerHTML = `<div class="mphint">Deze foto heeft nog geen maat. Koppel hem aan een kozijn van de overzichtsfoto.</div><button class="mptc" id="mpkoppel">Koppel</button>${vierKnop}`;
+    $('#mpkoppel', bk).onclick = () => mpKoppelStart(); $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
+  if (!x) { bk.innerHTML = `<div class="mphint">${matchMedia('(hover: hover) and (pointer: fine)').matches ? (MP.lijnAan ? 'Trek nu de lijn.' : 'Slepen = foto schuiven. Kozijn: ⬚ 4 hoeken. Zelf een lijn: knop Lijn.') : mpLijnenOp(s, f.id).length ? 'Tik op een lijn, of trek een nieuwe.' : (mpRaster(s, f.id) ? 'Trek een lijn op het kozijn, de deur of het draairaam.' : 'Trek een lijn op het kozijn. ▦ rechtsonder = gevelraster.')}</div>${vierKnop}`; $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
   const een = mpEenWeg(), ond = mpOndVan(x), ref = x.soort === MP_REF, v = mpWaarde(s, x), calc = mpCalc(s, x), hand = !ref && x.hand != null;
   const rij = !ref && mpGroep(s, x).map(y => mpTcRij(s, y)).find(Boolean), w = !ref && mpTcWaarden(s, x);
   const zelfde = rij && ['oms', 'b', 'h', 'st', 'n'].every(k => String(rij[k] ?? '') === w[k]);
@@ -3975,7 +4045,8 @@ const STEEN_CM = l => ligtLijn(l) ? STEEN_LANG : laagVoor(V && foto()).cm;
 const stenenTekst = l => ligtLijn(l)
   ? `${String(Math.floor(l.stenen)).replace(/^0$/, '')}${l.stenen % 1 ? '½' : ''} ${l.stenen === 1 ? 'steen' : 'stenen'}` : `${l.stenen} ${l.stenen === 1 ? 'laag' : 'lagen'}`;
 // Maat met het verstopte deel erbij (kozijn boven): "161 cm (+3)".
-const verstoptLabel = (f, l) => { const o = l.maat != null ? verstoptBij(f, l) : 0; return o ? `${maatLabel(Math.round((l.maat + o / 100) * 1000) / 1000)} (+${o})` : maatLabel(l.maat); };
+const verstoptLabel = (f, l) => { const o = l.maat != null ? verstoptBij(f, l) : 0, oz = l.uitRef && l.maat != null ? '≈' : '';
+  return o ? `${oz}${maatLabel(Math.round((l.maat + o / 100) * 1000) / 1000)} (+${o})` : oz + maatLabel(l.maat); };
 const lijnLabel = (l, fo = V && foto()) => l.lagen10 ? `10 lagen ${maatLabel(l.maat)}` : l.vlakRef ? `vlak ${maatLabel(l.maat)}` : l.hoek ? `◣ ${l.hoekB ? `≈${Math.round(l.hoekB * 100)}×${Math.round(l.hoekD * 100)}` : 'hoek'}` : (V && afwijking(foto(), l) != null ? '⚠ ' : '') + (l.aftrek ? '− ' : '') + (l.kozijn ? fotoLetter(l.kozijn) + ' ' : '') + (l.uitRef && l.maat == null ? 'foto' : l.maat === 0 && l.bron === 'geen' ? 'geen' : verstoptLabel(fo, l)) + (lijnAantal(l) >= 1 ? ` (x${lijnAantal(l)})` : '');
 // "4 stijlen", "vier stijlen", "2 tussendorpels" uit een ingesproken of getypte tekst.
 function splitsAantal(tekst) {
@@ -4722,7 +4793,7 @@ const matenOpen = () => { try { return localStorage.getItem('bc_matenOpen') === 
 function maatOverzicht(f, alleenInhoud = false) {
   const tl = telLijnen(f); if (!tl.length) return alleenInhoud ? null : '';
   const groepen = [...new Set(tl.map(l => l.kozijn || null))];
-  const rij = l => `<button class="ghost" data-lsel="${l.id}" style="display:flex;justify-content:space-between;width:100%;padding:4px 6px;font-size:13px;color:var(--text)"><span>${f.lijnen.find(x => (x.kozijn || null) === (l.kozijn || null) && x.richting === l.richting && (x.maat != null || x === l)) !== l ? isWand(ondVan(f).find(o => o.letter === l.kozijn)) ? (l.hoek ? `<span style="color:#FF8A50">◣ schuine hoek eraf</span>` : l.aftrek ? `<span style="color:#FF8A50">− eraf ${l.richting === 'horizontaal' ? '(breedte)' : '(hoogte)'}</span>` : l.richting === 'horizontaal' ? '↔ breedte' : '↕ hoogte 2') : `${stukSoort(l) === 'dorpel' ? '↔' : '↕'} ${stukNaam(l)}${stukAantal(l) !== 1 ? ` <small style="color:var(--muted)">(${stukAantal(l)}x)</small>` : ''}` : l.richting === 'horizontaal' ? (isLengte(ondVan(f).find(o => o.letter === l.kozijn)) ? '↔ lengte' : '↔ breedte') : '↕ hoogte'}${lijnAantal(l) ? ` <small style="color:var(--muted)">(${lijnAantal(l) < 0 ? 'geen ' + (l.richting === 'horizontaal' ? 'onderdorpel' : 'stijl') : '+' + lijnAantal(l) + ' ' + (l.richting === 'horizontaal' ? 'dorpels' : 'stijlen')})</small>` : ''}${l.stenen ? ` <small style="color:var(--muted)">${stenenTekst(l)}</small>` : ''}</span><b style="color:${l.maat == null ? 'var(--open)' : 'var(--text)'}">${verstoptLabel(f, l)}</b></button>`;
+  const rij = l => `<button class="ghost" data-lsel="${l.id}" style="display:flex;justify-content:space-between;width:100%;padding:4px 6px;font-size:13px;color:var(--text)"><span>${f.lijnen.find(x => (x.kozijn || null) === (l.kozijn || null) && x.richting === l.richting && (x.maat != null || x === l)) !== l ? isWand(ondVan(f).find(o => o.letter === l.kozijn)) ? (l.hoek ? `<span style="color:#FF8A50">◣ schuine hoek eraf</span>` : l.aftrek ? `<span style="color:#FF8A50">− eraf ${l.richting === 'horizontaal' ? '(breedte)' : '(hoogte)'}</span>` : l.richting === 'horizontaal' ? '↔ breedte' : '↕ hoogte 2') : `${stukSoort(l) === 'dorpel' ? '↔' : '↕'} ${stukNaam(l)}${stukAantal(l) !== 1 ? ` <small style="color:var(--muted)">(${stukAantal(l)}x)</small>` : ''}` : l.richting === 'horizontaal' ? (isLengte(ondVan(f).find(o => o.letter === l.kozijn)) ? '↔ lengte' : '↔ breedte') : '↕ hoogte'}${lijnAantal(l) ? ` <small style="color:var(--muted)">(${lijnAantal(l) < 0 ? 'geen ' + (l.richting === 'horizontaal' ? 'onderdorpel' : 'stijl') : '+' + lijnAantal(l) + ' ' + (l.richting === 'horizontaal' ? 'horizontaal' : 'verticaal')})</small>` : ''}${l.stenen ? ` <small style="color:var(--muted)">${stenenTekst(l)}</small>` : ''}</span><b style="color:${l.maat == null ? 'var(--open)' : 'var(--text)'}">${verstoptLabel(f, l)}</b></button>`;
   // Ingeklapt: de foto blijft groot. Tik op de kop om de lijst te openen (schuift binnen het onderste deel).
   const inhoud = () => groepen.map(L => {
     const o = ondVan(f).find(x => x.letter === L), k = kozijnMaten(f, L);
@@ -5595,7 +5666,7 @@ const termWeergave = x => (x.aantal != null ? `${x.aantal}x ` : '') + x.naam;
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Spraak, Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.11.29-8';
+const APP_VERSIE = '2026.11.29-9';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
