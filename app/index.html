@@ -2524,10 +2524,14 @@ function mpVulGevel() {
   const st = $('#mpstage', MP.el).getBoundingClientRect();
   let [x0, y0, x1, y1] = v; const mx = MP.R ? 0 : Math.max(.06 * (x1 - x0), .03), my = MP.R ? 0 : Math.max(.06 * (y1 - y0), .03);
   x0 = Math.max(0, x0 - mx); x1 = Math.min(1, x1 + mx); y0 = Math.max(0, y0 - my); y1 = Math.min(1, y1 + my);
-  const sc = Math.max(1, Math.min(6, (st.width - 16) / ((x1 - x0) * MP.w), (st.height - 16) / ((y1 - y0) * MP.h)));
+  // Laptop (breed scherm) met een staande gevel: de breedte vullen, niet de hoogte. Dan geen zwarte helft naast de foto;
+  // je ziet eerst de bovenkant en sleept of scrolt omlaag. Bij een kozijn blijft het hele kozijn in beeld.
+  const sb = (st.width - 16) / ((x1 - x0) * MP.w), sh = (st.height - 16) / ((y1 - y0) * MP.h), breed = muis && !(!MP.alles && mpFamilie()) && sb > sh;
+  const sc = Math.max(1, Math.min(6, breed ? sb : Math.min(sb, sh)));
   if (sc < 1.12 && !MP.R) return false;
   const leg = (vol, maat, mid) => { const t = vol / 2 - mid * maat * sc; return maat * sc <= vol ? (vol - maat * sc) / 2 : Math.min(0, Math.max(vol - maat * sc, t)); };
-  Object.assign(MP.z, { s: sc, tx: leg(st.width, MP.w, (x0 + x1) / 2), ty: leg(st.height, MP.h, (y0 + y1) / 2) });
+  const boven = Math.min(0, Math.max(st.height - MP.h * sc, 8 - y0 * MP.h * sc));
+  Object.assign(MP.z, { s: sc, tx: leg(st.width, MP.w, (x0 + x1) / 2), ty: breed ? boven : leg(st.height, MP.h, (y0 + y1) / 2) });
   mpTransform(); mpTeken(); return true;
 }
 const mpTransform = () => { $('#mpsurf', MP.el).style.transform = `translate(${MP.z.tx}px,${MP.z.ty}px) scale(${MP.z.s})`; mpScherpPlan(); };
@@ -5571,7 +5575,7 @@ const termWeergave = x => (x.aantal != null ? `${x.aantal}x ` : '') + x.naam;
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Spraak, Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.11.29-6';
+const APP_VERSIE = '2026.11.29-7';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
