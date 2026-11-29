@@ -2258,7 +2258,7 @@ function mpTekst(s, x) {
 const mpLosRef = x => mpIsLaser(x) && !mpOndVan(x);
 const mpKleur = x => x.soort === MP_REF || mpLosRef(x) ? MP_REF_KL : MP_KL;
 // Referentielijnen worden niet over de foto getekend (alleen terwijl je er een kiest).
-const mpZichtbaar = x => x.soort !== MP_REF || (MP && MP.sel === x.id);
+const mpZichtbaar = x => x.soort !== MP_REF || (MP && (MP.sel === x.id || MP.alles));
 // Rustig beeld: alleen het onderdeel waar je mee bezig bent (en zijn delen) volledig; afgeronde onderdelen alleen als
 // dunne, vage omtrek (tik erop en ze komen weer helemaal terug). Referenties en raster blijven dun op de achtergrond.
 // Alles blijft bewaard en komt gewoon in het verslag. Knop "Alle" rechts: alles weer volledig tonen.
@@ -2460,14 +2460,14 @@ function mpZetRecht(aan, stil) {
 function mpKnoppen() {
   const z = $('.gmzoom', MP.el), r = MP.s.mp.raster?.[MP.f.id];
   let k = $('#mpknop', z); if (!k) { k = document.createElement('div'); k.id = 'mpknop'; k.style.cssText = 'display:flex;flex-direction:column;gap:6px'; z.prepend(k); }
-  const html = `<button id="mpalles" title="${MP.alles ? 'Rustig: alleen waar je mee bezig bent' : 'Alle lijnen en maten volledig tonen'}" class="${MP.alles ? 'aan' : ''}" style="font-size:11px;font-weight:700">Alle</button><button id="mphd" title="${MP.f.scherp ? 'Scherpe foto staat klaar: dubbeltik op een kozijn' : 'Scherpe foto (origineel) erbij zetten'}" class="${MP.f.scherp ? 'aan' : ''}" style="font-size:12px;font-weight:700">HD</button>${matchMedia('(hover: hover) and (pointer: fine)').matches ? `<button id="mplijn" title="Zelf een lijn trekken. In een kozijn telt hij op bij de maat." class="${MP.lijnAan ? 'aan' : ''}" style="font-size:11px;font-weight:700">Lijn</button>` : ''}<button id="mpstijl" title="Gevel automatisch rechttrekken uit de rechte stijlen en lijnen op de foto" style="font-size:9px;font-weight:700">Stijlen</button><button id="mprecht" title="${r ? 'Gevel rechttrekken' : 'Gevel rechttrekken: eerst de 4 hoeken van de gevel zetten'}" class="${MP.R ? 'aan' : ''}" style="font-size:10px;font-weight:700">Recht</button><button id="mpraster" title="${!r ? 'Gevelraster zetten' : mpRasterZien() ? 'Raster verbergen' : 'Raster tonen'}" class="${r && mpRasterZien() ? 'aan' : ''}">${!r ? '▦' : mpRasterZien() ? '▦' : '◌'}</button>`;
+  const html = `<button id="mpalles" title="${MP.alles ? 'Rustig: lasermaten verbergen' : 'Alle lijnen en maten tonen, ook de lasermaten'}" class="${MP.alles ? 'aan' : ''}" style="font-size:11px;font-weight:700">Alle</button><button id="mphd" title="${MP.f.scherp ? 'Scherpe foto staat klaar: dubbeltik op een kozijn' : 'Scherpe foto (origineel) erbij zetten'}" class="${MP.f.scherp ? 'aan' : ''}" style="font-size:12px;font-weight:700">HD</button>${matchMedia('(hover: hover) and (pointer: fine)').matches ? `<button id="mplijn" title="Zelf een lijn trekken. In een kozijn telt hij op bij de maat." class="${MP.lijnAan ? 'aan' : ''}" style="font-size:11px;font-weight:700">Lijn</button>` : ''}<button id="mpstijl" title="Gevel automatisch rechttrekken uit de rechte stijlen en lijnen op de foto" style="font-size:9px;font-weight:700">Stijlen</button><button id="mprecht" title="${r ? 'Gevel rechttrekken' : 'Gevel rechttrekken: eerst de 4 hoeken van de gevel zetten'}" class="${MP.R ? 'aan' : ''}" style="font-size:10px;font-weight:700">Recht</button><button id="mpraster" title="${!r ? 'Gevelraster zetten' : mpRasterZien() ? 'Raster verbergen' : 'Raster tonen'}" class="${r && mpRasterZien() ? 'aan' : ''}">${!r ? '▦' : mpRasterZien() ? '▦' : '◌'}</button>`;
   if (k.dataset.h === html) return; k.dataset.h = html; k.innerHTML = html;
   $('#mpstijl', k).onclick = () => mpStijlen();
   const lk = $('#mplijn', k); if (lk) lk.onclick = () => { MP.lijnAan = !MP.lijnAan; if (MP.lijnAan) MP.vier = null; mpTeken();
     if (MP.lijnAan) toast('Trek nu een lijn. In een kozijn telt hij op bij de maat (kort stuk horizontaal of verticaal).', 5000); };
   $('#mprecht', k).onclick = () => { if (MP.R) return mpZetRecht(false); if (mpRasterGezet(MP.s, MP.f.id)) return mpZetRecht(true);
     mpVierStart(true, true); };
-  $('#mpalles', k).onclick = () => { MP.alles = !MP.alles; mpTeken(); toast(MP.alles ? 'Alle lijnen en maten volledig.' : 'Rustig: alleen het onderdeel waar je mee bezig bent. De rest staat er vaag en blijft bewaard.', 4000); };
+  $('#mpalles', k).onclick = () => { MP.alles = !MP.alles; mpTeken(); toast(MP.alles ? 'Alle lijnen en maten, ook je lasermaten.' : 'Rustig: lasermaten verborgen, andere onderdelen vaag. Alles blijft bewaard en rekent gewoon mee.', 4000); };
   $('#mphd', k).onclick = () => MP.f.scherp ? toast('Deze foto heeft een scherpe kopie. Dubbeltik op een kozijn: hij komt groot en scherp in beeld.', 5000) : mpScherpKiezen();
   $('#mpraster', k).onclick = () => {
     if (!mpRasterGezet(MP.s, MP.f.id)) return mpVierStart(true, true);
@@ -2600,7 +2600,7 @@ function mpTeken() {
     const nu = x.id === MP.sel, d = mpBeeldLijn(x), x1 = d.a[0] * W, y1 = d.a[1] * H, x2 = d.b[0] * W, y2 = d.b[1] * H;
     const romp = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(0,0,0,0)" stroke-width="${hit}" data-romp="${x.id}"/>`;
     if (mpRustig(x, fam)) return `<g><g opacity=".7" data-vaag="1" pointer-events="none"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="${3 / zs}" opacity=".5"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${MP_KL}" stroke-width="${1.4 / zs}" stroke-dasharray="${5 / zs} ${3 / zs}"/></g>${romp}</g>`;
-    if (mpAchter(x)) return `<g><g opacity=".45" pointer-events="none">${mpPijlSvg(d, W, H, mpKleur(x), mpTekst(s, x), zs, 1)}</g>${romp}</g>`;
+    if (mpAchter(x)) return '';   // lasermaten (referentie) weg; knop Alle laat ze weer zien
     if (!mpZichtbaar(x)) return '';
     { const t = mpTekst(s, x), fs = 14 / zs, w = t.length * fs * .58, mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - 6 / zs - fs * .35; vakken.push([mx - w / 2, my - fs / 2, mx + w / 2, my + fs / 2]); }
     return `<g>${mpPijlSvg(d, W, H, nu ? MP_NU : mpKleur(x), mpTekst(s, x), zs, nu ? 2.6 : 2)}
@@ -5670,7 +5670,7 @@ const termWeergave = x => (x.aantal != null ? `${x.aantal}x ` : '') + x.naam;
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Spraak, Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.11.29-12';
+const APP_VERSIE = '2026.11.29-13';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
