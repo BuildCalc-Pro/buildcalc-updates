@@ -2468,12 +2468,14 @@ function mpZoom(sc, rond = null, reset = false) {
 // Openen ingezoomd op de gevel: het raster en alle getekende lijnen vullen het scherm (geen grote zwarte vakken
 // naast een staande foto op een liggend laptopscherm). De knop ⤢ wisselt tussen gevel en hele foto.
 function mpGevelVak() {
+  // Rechtgetrokken: de gevel (het raster) zo groot mogelijk in beeld, de rand eromheen erbuiten.
+  if (MP.R) { const k = MP_RAND / (1 + 2 * MP_RAND); return [k - .01, k - .01, 1 - k + .01, 1 - k + .01]; }
   // Bezig met een kozijn (en zijn delen): dat kozijn in beeld houden, niet de hele gevel.
   const fam = !MP.alles && mpFamilie();
   if (fam) { const pts = mpLijnenOp(MP.s, MP.f.id).filter(x => x.ond && (mpOndOp(MP.f, x.ond)?.in || x.ond) === fam).flatMap(x => { const d = mpBeeldLijn(x); return [d.a, d.b]; });
     if (pts.length >= 4) { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); const v = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
       const mx = (v[2] - v[0]) * .5, my = (v[3] - v[1]) * .5; return [v[0] - mx, v[1] - my, v[2] + mx, v[3] + my]; } }
-  const pts = [], r = mpRaster(MP.s, MP.f.id);
+  const pts = [], r = MP.s.mp.raster?.[MP.f.id];
   if (r?.p) pts.push(...r.p.map(mpNaarBeeld));
   for (const x of mpLijnenOp(MP.s, MP.f.id)) { const d = mpBeeldLijn(x); pts.push(d.a, d.b); }
   const ok = pts.filter(p => p[0] > -.5 && p[0] < 1.5 && p[1] > -.5 && p[1] < 1.5);
@@ -2487,10 +2489,10 @@ function mpVulGevel() {
   // Laptop zonder raster of lijnen: foto over de volle breedte (gevels staan meestal in het bovenste deel).
   const v = mpGevelVak() || (muis ? [0, .1, 1, .7] : null); if (!v) return false;
   const st = $('#mpstage', MP.el).getBoundingClientRect();
-  let [x0, y0, x1, y1] = v; const mx = Math.max(.06 * (x1 - x0), .03), my = Math.max(.06 * (y1 - y0), .03);
+  let [x0, y0, x1, y1] = v; const mx = MP.R ? 0 : Math.max(.06 * (x1 - x0), .03), my = MP.R ? 0 : Math.max(.06 * (y1 - y0), .03);
   x0 = Math.max(0, x0 - mx); x1 = Math.min(1, x1 + mx); y0 = Math.max(0, y0 - my); y1 = Math.min(1, y1 + my);
   const sc = Math.max(1, Math.min(6, (st.width - 16) / ((x1 - x0) * MP.w), (st.height - 16) / ((y1 - y0) * MP.h)));
-  if (sc < 1.12) return false;
+  if (sc < 1.12 && !MP.R) return false;
   const leg = (vol, maat, mid) => { const t = vol / 2 - mid * maat * sc; return maat * sc <= vol ? (vol - maat * sc) / 2 : Math.min(0, Math.max(vol - maat * sc, t)); };
   Object.assign(MP.z, { s: sc, tx: leg(st.width, MP.w, (x0 + x1) / 2), ty: leg(st.height, MP.h, (y0 + y1) / 2) });
   mpTransform(); mpTeken(); return true;
@@ -5526,7 +5528,7 @@ const termWeergave = x => (x.aantal != null ? `${x.aantal}x ` : '') + x.naam;
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Spraak, Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.11.29-4';
+const APP_VERSIE = '2026.11.29-5';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
