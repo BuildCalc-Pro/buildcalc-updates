@@ -2615,6 +2615,10 @@ function mpScherpLaad() {
     if (!MP || MP.scherp !== sc) { img.src = ''; return null; }
     // Zelfde verhouding als de gewone foto, anders niet gebruiken (dan klopt de plek niet).
     if (Math.abs(img.naturalWidth / img.naturalHeight - MP.ow / MP.oh) > 0.01) { img.src = ''; return null; }
+    // Ook de inhoud moet precies dezelfde opname zijn (een eerder gekozen andere foto valt hier alsnog af).
+    if (MP.orig && !zelfdeBeeld(img, MP.orig)) { img.src = ''; delete f.scherp; bewaar(); try { await idb('readwrite', st => st.delete('scherp:' + f.id)); } catch {}
+      toast('De scherpe foto hoorde niet bij deze opname (iets ander standpunt of andere lens). Hij is weggehaald, de maten komen weer uit de gewone foto.', 8000);
+      if (MP) mpTeken(); return null; }
     sc.img = img; return img;
   })();
   return sc.laden;
@@ -2700,13 +2704,15 @@ function mpScherpKiezen() {
   };
   inp.click();
 }
-// Twee beelden van dezelfde opname? Vergelijk heel kleine versies (24 × 24).
-function zelfdeBeeld(a, b) {
-  if (!a || !b) return true;
-  const klein = el => { const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(el, 0, 0, 24, 24); return g.getImageData(0, 0, 24, 24).data; };
+// Twee beelden van dezelfde opname? Vergelijk kleine versies (48 × 48). Streng: een andere foto van dezelfde gevel
+// (iets opzij, andere lens of zoom) moet afvallen, anders staat het scherpe beeld verschoven en kloppen de maten niet.
+const ZELFDE_MAX = 8;
+function beeldVerschil(a, b) {
+  const N = 48, klein = el => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(el, 0, 0, N, N); return g.getImageData(0, 0, N, N).data; };
   const x = klein(a), y = klein(b); let som = 0; for (let i = 0; i < x.length; i += 4) som += Math.abs(x[i] - y[i]) + Math.abs(x[i + 1] - y[i + 1]) + Math.abs(x[i + 2] - y[i + 2]);
-  return som / (24 * 24 * 3) < 30;
+  return som / (N * N * 3);
 }
+function zelfdeBeeld(a, b) { return !a || !b || beeldVerschil(a, b) < ZELFDE_MAX; }
 function mpGebaren(stage) {
   const vingers = new Map(); let sleep = null, knijp = null;
   stage.addEventListener('wheel', e => { if (!MP) return; e.preventDefault(); const st = stage.getBoundingClientRect(); mpZoom(MP.z.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2), [e.clientX - st.left, e.clientY - st.top]); }, { passive: false });
@@ -5507,7 +5513,7 @@ const termWeergave = x => (x.aantal != null ? `${x.aantal}x ` : '') + x.naam;
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Spraak, Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.11.29-1';
+const APP_VERSIE = '2026.11.29-2';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
