@@ -2075,11 +2075,17 @@ function mpRaster(s, fid, diep = 0) {
 function mpRaster0(s, fid, diep = 0) {
   const r = mpRasterRuw(s, fid); if (!r) return null;
   let B = r.B > 0 ? r.B : null, H = r.H > 0 ? r.H : null; const bron = { B: B ? 'typ' : null, H: H ? 'typ' : null };
+  // Bekende maten op het raster (d = deel van de gevelbreedte of -hoogte). Een lasermaat van een kozijn of pui (korter dan
+  // 80% van de gevel) meet het hele kozijn, ook wat achter het metselwerk en de waterslag zit. Is er in die richting ook een
+  // gevelmaat, dan telt die kozijnmaat niet mee voor de schaal: het verschil is wat er bij elk kozijn verstopt zit.
+  const u1 = mpRasterH({ ...r, B: 1, H: 1 }), f = (s.fotos || []).find(x => x.id === fid), bek = [];
+  if (u1) for (const k of mpBekend(s, f)) { const p = hPunt(u1.s2d, k.a[0] * r.iw, k.a[1] * r.ih), q = hPunt(u1.s2d, k.b[0] * r.iw, k.b[1] * r.ih);
+    const d = Math.abs(k.r === 'h' ? q[0] - p[0] : q[1] - p[1]); if (d > .01 && isFinite(d)) bek.push({ ...k, d, koz: s.mp?.verstopt !== false && d < MP_KOZ_DEEL }); }
+  for (const ri of ['h', 'v']) if (!(ri === 'h' ? B : H) && !bek.some(k => k.r === ri && !k.koz)) for (const k of bek) if (k.r === ri) k.koz = false;
   if (!B || !H) {
-    const u = mpRasterH({ ...r, B: 1, H: 1 }), f = (s.fotos || []).find(x => x.id === fid);
+    const u = u1;
     if (u) { const som = { h: [0, 0], v: [0, 0] };
-      for (const k of mpBekend(s, f)) { const p = hPunt(u.s2d, k.a[0] * r.iw, k.a[1] * r.ih), q = hPunt(u.s2d, k.b[0] * r.iw, k.b[1] * r.ih);
-        const d = Math.abs(k.r === 'h' ? q[0] - p[0] : q[1] - p[1]); if (d > .01 && isFinite(d)) { som[k.r][0] += k.cm; som[k.r][1] += d; } }
+      for (const k of bek) if (!k.koz) { som[k.r][0] += k.cm; som[k.r][1] += k.d; }
       if (!B && som.h[1]) { B = som.h[0] / som.h[1]; bron.B = 'ref'; }
       if (!H && som.v[1]) { H = som.v[0] / som.v[1]; bron.H = 'ref'; } }
     // Nog niet compleet: een andere foto van dezelfde gevel met een raster en lasermaten geeft de maten (zelfde 4 gevelhoeken).
@@ -2090,8 +2096,34 @@ function mpRaster0(s, fid, diep = 0) {
     const asp = (B && !H) || (H && !B) ? mpRasterVorm(r) : 0;
     if (B && !H) { H = B / asp; bron.H = 'vorm'; } else if (H && !B) { B = H * asp; bron.B = 'vorm'; }
   }
-  return B > 0 && H > 0 && isFinite(B) && isFinite(H) ? { p: r.p, iw: r.iw, ih: r.ih, B, H, bron } : null;
+  if (!(B > 0 && H > 0 && isFinite(B) && isFinite(H))) return null;
+  // Verstopt deel: lasermaat min wat de foto van dat kozijn meet (gemiddeld per richting, hele cm).
+  const vs = { h: [], v: [] };
+  for (const k of bek.filter(k => k.koz)) { const nu = k.d * (k.r === 'h' ? B : H), off = k.cm - nu; if (off > -5 && off < 30) vs[k.r].push({ a: k.a, b: k.b, cm: k.cm, nu, off }); }
+  const gem = l => l.length ? Math.round(l.reduce((t, x) => t + x.off, 0) / l.length) : 0;
+  const verstopt = vs.h.length || vs.v.length ? { h: gem(vs.h), v: gem(vs.v), refs: [...vs.h, ...vs.v] } : null;
+  return { p: r.p, iw: r.iw, ih: r.ih, B, H, bron, verstopt };
 }
+const MP_KOZ_DEEL = .8;
+// Verstopt deel van de kozijnen op deze foto (cm), geleerd uit je lasermaten beneden. Geen eigen: een andere foto van dezelfde gevel.
+function mpVerstopt(s, fid) {
+  if (!s || s.mp?.verstopt === false) return null;
+  const eigen = mpRaster(s, fid)?.verstopt; if (eigen) return { ...eigen, foto: null };
+  for (const [gi, g] of (s.fotos || []).entries()) { if (g.id === fid) continue; const v = mpRaster(s, g.id)?.verstopt; if (v) return { ...v, foto: gi + 1 }; }
+  return null;
+}
+// Kozijn (bovenste onderdeel, geen wand of lengte) met maten uit de foto: zoveel cm erbij (b = breedte, h = hoogte).
+function kozijnVerstopt(f, letter) {
+  const o = letter && ondVan(f).find(x => x.letter === letter); if (!o || o.in || isLengte(o) || (typeof isWand === 'function' && isWand(o))) return null;
+  const s = typeof V !== 'undefined' && V?.s?.fotos?.includes(f) ? V.s : fotoPlek(f)?.s, v = mpVerstopt(s, f.id); if (!v) return null;
+  const eigen = f.lijnen.filter(l => !l.ref && !l.zelfde && (l.kozijn || null) === letter);
+  const hor = eigen.find(l => l.richting === 'horizontaal' && l.maat != null), ver = eigen.find(l => l.richting === 'verticaal' && l.maat != null);
+  const uitFoto = l => !!l?.uitRef && !(l.mp && (s.mp?.lijn || []).find(y => y.id === l.mp)?.soort === MP_REF);
+  const b = uitFoto(hor) ? v.h : 0, h = uitFoto(ver) ? v.v : 0; if (!b && !h) return null;
+  return { b, h, hor, ver, uit: !!o.zonderVerstopt, v };
+}
+// Zoveel cm komt er bij deze lijn bij (0 als niet).
+const verstoptBij = (f, l) => { if (!f || !l?.kozijn) return 0; const k = kozijnVerstopt(f, l.kozijn); return !k || k.uit ? 0 : l === k.hor ? k.b : l === k.ver ? k.h : 0; };
 // Voor de weergave (rechttrekken, rasterlijnen): met maten als die er zijn, anders alleen de vorm.
 const mpRasterBeeld = (s, fid) => { const r = mpRaster(s, fid); if (r) return r; const q = mpRasterRuw(s, fid); return q ? { p: q.p, iw: q.iw, ih: q.ih, B: 1000 * mpRasterVorm(q), H: 1000, bron: {} } : null; };
 const MP_HC = new Map();
@@ -2212,7 +2244,8 @@ function mpTekst(s, x) {
   if (x.soort === MP_REF) return `R ${v != null ? v + ' cm' : '? cm'}`;
   // Losse lijn met lasermaat = referentie: geen naam (geen K1), alleen de maat. Herkenbaar aan de andere kleur.
   if (mpLosRef(x)) return `${v} cm`;
-  if (mpOndVan(x)) return `${mpIsLaser(x) ? '◉ ' : ''}${x.ond} ${v != null ? v + ' cm' : 'ref?'}`;
+  if (mpOndVan(x)) { const f = mpFotoVan(s, x), o = v != null && f ? verstoptBij(f, (f.lijnen || []).find(l => l.mp === x.id)) : 0;
+    return `${mpIsLaser(x) ? '◉ ' : ''}${x.ond} ${v != null ? (v + o) + ' cm' + (o ? ` (+${o})` : '') : 'ref?'}`; }
   if (mpEenWeg()) return `${mpIsLaser(x) ? '◉ ' : ''}${v != null ? v + ' cm' : 'ref?'}`;
   return `${mpIsLaser(x) ? '◉ ' : ''}${x.soort === 'Kozijn' ? 'K' : x.soort === 'Draairaam' ? 'DR' : x.soort === 'Deur' ? 'D' : 'BD'}${x.nr || 1} ${v != null ? v + ' cm' : 'ref?'}`;
 }
@@ -3150,16 +3183,20 @@ function mpRasterBalk(bk) {
   const s = MP.s, f = MP.f, r = s.mp.raster[f.id];
   // Controle: bekende maten op deze foto (referentie, lasermaat, ingebrande pijl) gemeten met het raster.
   const bekend = mpBekend(s, f);
-  const e = mpRaster(s, f.id), ctl = e && (r.B > 0 || r.H > 0) ? bekend.map(k => ({ ...k, nu: mpRasterCm(e, k.a, k.b, k.r) })).filter(k => k.nu && Math.abs(k.nu - k.cm) >= 1 && (k.r === 'h' ? r.B > 0 : r.H > 0)) : [];
+  const e = mpRaster(s, f.id), ctl = e && (r.B > 0 || r.H > 0) ? bekend.filter(k => !(e.verstopt?.refs || []).some(z => z.a === k.a || JSON.stringify(z.a) === JSON.stringify(k.a))).map(k => ({ ...k, nu: mpRasterCm(e, k.a, k.b, k.r) })).filter(k => k.nu && Math.abs(k.nu - k.cm) >= 1 && (k.r === 'h' ? r.B > 0 : r.H > 0)) : [];
   const ph = (k, w) => e && e.bron[k] !== 'typ' ? `≈${Math.round(e[k])}${e.bron[k] === 'foto' ? ` (foto ${e.bron.foto})` : ''}` : w;
   bk.innerHTML = `<span class="mprich">▦</span><span class="mpl">↔</span><input id="mprb" inputmode="decimal" autocomplete="off" value="${esc(r.B ?? '')}" placeholder="${ph('B', 'auto')}" title="Leeg = uit je lasermaten"><span class="mpl">↕</span><input id="mprh" inputmode="decimal" autocomplete="off" value="${esc(r.H ?? '')}" placeholder="${ph('H', 'auto')}" title="Leeg = uit je lasermaten">
     ${ctl.slice(0, 2).map((k, i) => `<button class="mpijk" data-ijk="${i}" title="Tik om het raster hierop te ijken">${k.r === 'h' ? '↔' : '↕'}${k.cm}→${Math.round(k.nu)}</button>`).join('')}
+    ${e?.verstopt || s.mp.verstopt === false ? `<button class="mpijk" id="mpverst" title="Kozijnen zitten deels achter het metselwerk en de waterslag. Geleerd uit je lasermaten van kozijnen op deze gevel. Tik om aan of uit te zetten.">${s.mp.verstopt === false ? 'Achter muur: uit' : `Achter muur${e.verstopt.h ? ` ↔+${e.verstopt.h}` : ''}${e.verstopt.v ? ` ↕+${e.verstopt.v}` : ''}`}</button>` : ''}
     <button class="iconbtn mpweg" id="mprweg" aria-label="Raster verwijderen" title="Raster verwijderen">${ic('trash')}</button>`;
   const zet = (id, k) => { const i = $('#' + id, bk); i.onkeydown = e => { if (e.key === 'Enter') i.blur(); };
     i.onchange = () => { r[k] = mpCm(i.value); mpRasterVergeet(); if (MP.R) mpZetRecht(true, true); bewaar(); setTimeout(() => MP && mpTeken(), 200); }; };
   zet('mprb', 'B'); zet('mprh', 'H');
   bk.querySelectorAll('[data-ijk]').forEach(b => b.onclick = () => { const k = ctl[+b.dataset.ijk], key = k.r === 'h' ? 'B' : 'H';
     r[key] = Math.round(e[key] * k.cm / k.nu * 10) / 10; bewaar(); if (MP.R) mpZetRecht(true, true); mpTeken(); toast(`Raster geijkt op ${k.cm} cm: gevel ${k.r === 'h' ? 'breedte' : 'hoogte'} nu ${r[key]} cm.`); });
+  const vb = $('#mpverst', bk); if (vb) vb.onclick = () => { if (s.mp.verstopt === false) delete s.mp.verstopt; else s.mp.verstopt = false; mpRasterVergeet(); mpSpiegelAlles(s, f.id); bewaar(); mpTeken();
+    if (typeof V !== 'undefined' && V?.s === s) { gmLijnenVullen(f); tekenUI(); }
+    const v = mpVerstopt(s, f.id); toast(s.mp.verstopt === false ? 'Uit: kozijnen boven krijgen alleen wat op de foto staat.' : v ? `Aan: bij kozijnen komt ↔ +${v.h} en ↕ +${v.v} cm voor het deel achter de muur en de waterslag.` : 'Aan.', 5000); };
   $('#mprweg', bk).onclick = () => { const oud = { ...r, p: r.p.map(q => [...q]) }; if (MP.R) mpZetRecht(false, true); delete s.mp.raster[f.id]; MP.sel = null; bewaar(); mpTeken();
     ongedaanToast('Gevelraster weg.', () => { s.mp.raster[f.id] = oud; bewaar(); if (MP) mpTeken(); }); };
 }
@@ -3771,6 +3808,9 @@ function tekenUI2() {
     if (hgt !== V.stageH) { V.stageH = hgt; if ((V.zoom?.s || 1) === 1) schik(); } });
   // Tik op de naam of de code (bijv. ONB) in de maten: eerst wat het is (deur, raam…), dan de Topcalc-code.
   if ($('#vmatenkop', vx)) $('#vmatenkop', vx).onclick = () => { try { localStorage.setItem('bc_matenOpen', matenOpen() ? '0' : '1'); } catch (e) {} tekenUI(); };
+  vx.querySelectorAll('[data-verstopt]').forEach(b => b.onclick = e => { e.stopPropagation(); const o = ondVan(f).find(x => x.letter === b.dataset.verstopt); if (!o) return;
+    if (o.zonderVerstopt) delete o.zonderVerstopt; else o.zonderVerstopt = true; bewaar(); tekenUI(); if (typeof MP !== 'undefined' && MP) mpTeken();
+    toast(o.zonderVerstopt ? `${ondTonen(o)}: alleen wat op de foto staat.` : `${ondTonen(o)}: deel achter muur/waterslag telt weer mee.`); });
   vx.querySelectorAll('[data-ondkop]').forEach(b => b.onclick = () => { const o = ondVan(f).find(x => x.letter === b.dataset.ondkop); if (!o) return;
     menu(SOORTEN.map(sn => ['plus', sn, () => zetSoort(f, o, sn)])); });
   vx.querySelectorAll('[data-wandok]').forEach(b => b.onclick = () => { const o = ondVan(f).find(x => x.letter === b.dataset.wandok); if (!o) return; o.hoogtesOk = true; bewaar(); tekenUI(); });
@@ -3910,7 +3950,9 @@ const ligtLijn = l => { const w = V?.w || 1, h = V?.h || 1; return Math.abs((l.x
 const STEEN_CM = l => ligtLijn(l) ? STEEN_LANG : laagVoor(V && foto()).cm;
 const stenenTekst = l => ligtLijn(l)
   ? `${String(Math.floor(l.stenen)).replace(/^0$/, '')}${l.stenen % 1 ? '½' : ''} ${l.stenen === 1 ? 'steen' : 'stenen'}` : `${l.stenen} ${l.stenen === 1 ? 'laag' : 'lagen'}`;
-const lijnLabel = (l, fo = V && foto()) => l.lagen10 ? `10 lagen ${maatLabel(l.maat)}` : l.vlakRef ? `vlak ${maatLabel(l.maat)}` : l.hoek ? `◣ ${l.hoekB ? `≈${Math.round(l.hoekB * 100)}×${Math.round(l.hoekD * 100)}` : 'hoek'}` : (V && afwijking(foto(), l) != null ? '⚠ ' : '') + (l.aftrek ? '− ' : '') + (l.kozijn ? fotoLetter(l.kozijn) + ' ' : '') + (l.uitRef && l.maat == null ? 'foto' : l.maat === 0 && l.bron === 'geen' ? 'geen' : maatLabel(l.maat)) + (lijnAantal(l) >= 1 ? ` (x${lijnAantal(l)})` : '');
+// Maat met het verstopte deel erbij (kozijn boven): "161 cm (+3)".
+const verstoptLabel = (f, l) => { const o = l.maat != null ? verstoptBij(f, l) : 0; return o ? `${maatLabel(Math.round((l.maat + o / 100) * 1000) / 1000)} (+${o})` : maatLabel(l.maat); };
+const lijnLabel = (l, fo = V && foto()) => l.lagen10 ? `10 lagen ${maatLabel(l.maat)}` : l.vlakRef ? `vlak ${maatLabel(l.maat)}` : l.hoek ? `◣ ${l.hoekB ? `≈${Math.round(l.hoekB * 100)}×${Math.round(l.hoekD * 100)}` : 'hoek'}` : (V && afwijking(foto(), l) != null ? '⚠ ' : '') + (l.aftrek ? '− ' : '') + (l.kozijn ? fotoLetter(l.kozijn) + ' ' : '') + (l.uitRef && l.maat == null ? 'foto' : l.maat === 0 && l.bron === 'geen' ? 'geen' : verstoptLabel(fo, l)) + (lijnAantal(l) >= 1 ? ` (x${lijnAantal(l)})` : '');
 // "4 stijlen", "vier stijlen", "2 tussendorpels" uit een ingesproken of getypte tekst.
 function splitsAantal(tekst) {
   const woorden = { een: 1, 'één': 1, twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, zeven: 7, acht: 8, negen: 9, tien: 10 };
@@ -4606,7 +4648,8 @@ function kozijnSomHtml(o, k) {
   const st = 'font-size:12px;color:var(--muted);margin:2px 6px 0;text-align:right';
   const m2 = `${getalNL(k.B * k.H)} m²`, m1 = `Strekkend ${getalNL(k.totaal)} m1`;
   const delen = eh.size ? [eh.has('M2') ? m2 : '', eh.has('M1') ? m1 : ''].filter(Boolean) : [m1];
-  return `${delen.length ? `<div style="${st}">${delen.join(' · ')}</div>` : ''}${o ? aantalRij(o, eh.has('M2') && !eh.has('M1') ? [k.B * k.H, 'm²'] : eh.size && !eh.has('M1') ? null : [k.totaal, 'm1']) : ''}`;
+  const vk = k.verstopt, vt = vk ? `<div style="${st}">${vk.uit ? 'Zonder' : 'Met'} deel achter muur/waterslag${vk.b ? ` ↔ +${vk.b}` : ''}${vk.h ? ` ↕ +${vk.h}` : ''} cm (uit je lasermaten${vk.v.foto ? ` op foto ${vk.v.foto}` : ''}) <button class="ghost" data-verstopt="${esc(o?.letter || '')}" style="padding:2px 6px;font-size:12px;color:var(--gold)">${vk.uit ? 'wel erbij' : 'niet erbij'}</button></div>` : '';
+  return `${vt}${delen.length ? `<div style="${st}">${delen.join(' · ')}</div>` : ''}${o ? aantalRij(o, eh.has('M2') && !eh.has('M1') ? [k.B * k.H, 'm²'] : eh.size && !eh.has('M1') ? null : [k.totaal, 'm1']) : ''}`;
 }
 // Lijstje van de hele map (wordt langer met elke foto): onderdelen met een code van de andere foto's.
 // Kom je hetzelfde onderdeel weer tegen, dan tik je hier op + en telt het één keer meer. Niet terug naar die foto.
@@ -4655,7 +4698,7 @@ const matenOpen = () => { try { return localStorage.getItem('bc_matenOpen') === 
 function maatOverzicht(f, alleenInhoud = false) {
   const tl = telLijnen(f); if (!tl.length) return alleenInhoud ? null : '';
   const groepen = [...new Set(tl.map(l => l.kozijn || null))];
-  const rij = l => `<button class="ghost" data-lsel="${l.id}" style="display:flex;justify-content:space-between;width:100%;padding:4px 6px;font-size:13px;color:var(--text)"><span>${f.lijnen.find(x => (x.kozijn || null) === (l.kozijn || null) && x.richting === l.richting && (x.maat != null || x === l)) !== l ? isWand(ondVan(f).find(o => o.letter === l.kozijn)) ? (l.hoek ? `<span style="color:#FF8A50">◣ schuine hoek eraf</span>` : l.aftrek ? `<span style="color:#FF8A50">− eraf ${l.richting === 'horizontaal' ? '(breedte)' : '(hoogte)'}</span>` : l.richting === 'horizontaal' ? '↔ breedte' : '↕ hoogte 2') : `${stukSoort(l) === 'dorpel' ? '↔' : '↕'} ${stukNaam(l)}${stukAantal(l) !== 1 ? ` <small style="color:var(--muted)">(${stukAantal(l)}x)</small>` : ''}` : l.richting === 'horizontaal' ? (isLengte(ondVan(f).find(o => o.letter === l.kozijn)) ? '↔ lengte' : '↔ breedte') : '↕ hoogte'}${lijnAantal(l) ? ` <small style="color:var(--muted)">(${lijnAantal(l) < 0 ? 'geen ' + (l.richting === 'horizontaal' ? 'onderdorpel' : 'stijl') : '+' + lijnAantal(l) + ' ' + (l.richting === 'horizontaal' ? 'dorpels' : 'stijlen')})</small>` : ''}${l.stenen ? ` <small style="color:var(--muted)">${stenenTekst(l)}</small>` : ''}</span><b style="color:${l.maat == null ? 'var(--open)' : 'var(--text)'}">${maatLabel(l.maat)}</b></button>`;
+  const rij = l => `<button class="ghost" data-lsel="${l.id}" style="display:flex;justify-content:space-between;width:100%;padding:4px 6px;font-size:13px;color:var(--text)"><span>${f.lijnen.find(x => (x.kozijn || null) === (l.kozijn || null) && x.richting === l.richting && (x.maat != null || x === l)) !== l ? isWand(ondVan(f).find(o => o.letter === l.kozijn)) ? (l.hoek ? `<span style="color:#FF8A50">◣ schuine hoek eraf</span>` : l.aftrek ? `<span style="color:#FF8A50">− eraf ${l.richting === 'horizontaal' ? '(breedte)' : '(hoogte)'}</span>` : l.richting === 'horizontaal' ? '↔ breedte' : '↕ hoogte 2') : `${stukSoort(l) === 'dorpel' ? '↔' : '↕'} ${stukNaam(l)}${stukAantal(l) !== 1 ? ` <small style="color:var(--muted)">(${stukAantal(l)}x)</small>` : ''}` : l.richting === 'horizontaal' ? (isLengte(ondVan(f).find(o => o.letter === l.kozijn)) ? '↔ lengte' : '↔ breedte') : '↕ hoogte'}${lijnAantal(l) ? ` <small style="color:var(--muted)">(${lijnAantal(l) < 0 ? 'geen ' + (l.richting === 'horizontaal' ? 'onderdorpel' : 'stijl') : '+' + lijnAantal(l) + ' ' + (l.richting === 'horizontaal' ? 'dorpels' : 'stijlen')})</small>` : ''}${l.stenen ? ` <small style="color:var(--muted)">${stenenTekst(l)}</small>` : ''}</span><b style="color:${l.maat == null ? 'var(--open)' : 'var(--text)'}">${verstoptLabel(f, l)}</b></button>`;
   // Ingeklapt: de foto blijft groot. Tik op de kop om de lijst te openen (schuift binnen het onderste deel).
   const inhoud = () => groepen.map(L => {
     const o = ondVan(f).find(x => x.letter === L), k = kozijnMaten(f, L);
@@ -5528,7 +5571,7 @@ const termWeergave = x => (x.aantal != null ? `${x.aantal}x ` : '') + x.naam;
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Spraak, Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.11.29-5';
+const APP_VERSIE = '2026.11.29-6';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -8065,14 +8108,16 @@ function kozijnMaten(f, letter = null) {
     return { B: hor.maat, H: ver?.maat ?? 0, st: 0, dp: 0, extra, ex, totaal: hor.maat + ex, lengte: true };
   }
   if (!hor || !ver) return null;
-  const B = hor.maat, H = ver.maat, st = lijnAantal(ver), dp = lijnAantal(hor);
+  // Kozijn boven: deel achter het metselwerk en de waterslag (geleerd uit je lasermaten beneden) erbij.
+  const vk = letter ? kozijnVerstopt(f, letter) : null, mee = vk && !vk.uit;
+  const B = Math.round((hor.maat + (mee ? vk.b / 100 : 0)) * 1000) / 1000, H = Math.round((ver.maat + (mee ? vk.h / 100 : 0)) * 1000) / 1000, st = lijnAantal(ver), dp = lijnAantal(hor);
   // Bij een kozijn met letter: extra stijlen en dorpels uit de notitie, wel meegeteld maar niet op de foto getekend.
   const lb = letter && (f.labels || []).find(l => l.tekst === letter);
   const extra = lb ? extraDelen(lb.notitie || '', B, H) : [];
   // Elke volgende lijn bij dit onderdeel is een los extra stuk (bijv. een korte stijl of dorpel die niet de hele maat loopt).
   for (const l of eigen) if (l !== hor && l !== ver && l.maat != null && stukAantal(l) > 0) extra.push({ naam: stukSoort(l) === 'dorpel' ? 'Kort stuk dorpel' : 'Korte stijl', aantal: stukAantal(l), m: l.maat, lijn: true });
   const ex = extra.reduce((a, d) => a + d.aantal * d.m, 0);
-  return { B, H, st, dp, extra, ex, totaal: 2 * B + 2 * H + st * H + dp * B + ex };
+  return { B, H, st, dp, extra, ex, totaal: 2 * B + 2 * H + st * H + dp * B + ex, verstopt: vk };
 }
 // Foto's voor de PDF: verkleind tot max. 1000 px en als JPEG (kwaliteit 0,65) opgeslagen, met lijnen en
 // opmerkingen er al op getekend. Zo blijft de PDF klein en loopt de telefoon niet vast.
