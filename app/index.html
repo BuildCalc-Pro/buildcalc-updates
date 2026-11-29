@@ -2210,11 +2210,15 @@ const mpEenWeg = () => typeof V !== 'undefined' && !!V?.p?.simpel && V.s === MP?
 function mpTekst(s, x) {
   const v = mpWaarde(s, x);
   if (x.soort === MP_REF) return `R ${v != null ? v + ' cm' : '? cm'}`;
+  // Losse lijn met lasermaat = referentie: geen naam (geen K1), alleen de maat. Herkenbaar aan de andere kleur.
+  if (mpLosRef(x)) return `${v} cm`;
   if (mpOndVan(x)) return `${mpIsLaser(x) ? '◉ ' : ''}${x.ond} ${v != null ? v + ' cm' : 'ref?'}`;
   if (mpEenWeg()) return `${mpIsLaser(x) ? '◉ ' : ''}${v != null ? v + ' cm' : 'ref?'}`;
   return `${mpIsLaser(x) ? '◉ ' : ''}${x.soort === 'Kozijn' ? 'K' : x.soort === 'Draairaam' ? 'DR' : x.soort === 'Deur' ? 'D' : 'BD'}${x.nr || 1} ${v != null ? v + ' cm' : 'ref?'}`;
 }
-const mpKleur = x => x.soort === MP_REF ? MP_REF_KL : MP_KL;
+// Referentie (losse lijn met lasermaat, niet bij een onderdeel): eigen kleur in plaats van een naam.
+const mpLosRef = x => mpIsLaser(x) && !mpOndVan(x);
+const mpKleur = x => x.soort === MP_REF || mpLosRef(x) ? MP_REF_KL : MP_KL;
 // Referentielijnen worden niet over de foto getekend (alleen terwijl je er een kiest).
 const mpZichtbaar = x => x.soort !== MP_REF || (MP && MP.sel === x.id);
 // Rustig beeld: alleen het onderdeel waar je mee bezig bent (en zijn delen) volledig; afgeronde onderdelen alleen als
@@ -5503,7 +5507,7 @@ const termWeergave = x => (x.aantal != null ? `${x.aantal}x ` : '') + x.naam;
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Spraak, Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.11.28-5';
+const APP_VERSIE = '2026.11.29-1';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
