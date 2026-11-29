@@ -2741,7 +2741,11 @@ function mpGebaren(stage) {
     else if (romp) { const x = lijn(romp.dataset.romp);
       if (MP.sel !== x.id) { MP.sel = x.id; mpTeken(); sleep = { soort: 'tik' }; }
       else { const d = mpBeeldLijn(x); sleep = { soort: 'lijn', x, start: mpNorm(e.clientX, e.clientY), a: d.a, b: d.b }; } }
-    else sleep = { soort: 'nieuw', start: mpNorm(e.clientX, e.clientY), cx: e.clientX, cy: e.clientY, oudSel: MP.sel };
+    else { const st = mpNorm(e.clientX, e.clientY);
+      // Geen lijn: terwijl je het gevelraster zet (dan alleen de 4 hoeken slepen), of als je naast de foto begint.
+      // Slepen schuift dan de foto.
+      const geenLijn = MP.sel === 'raster' || st[0] < 0 || st[0] > 1 || st[1] < 0 || st[1] > 1;
+      sleep = { soort: 'nieuw', start: st, cx: e.clientX, cy: e.clientY, oudSel: MP.sel, ...(geenLijn ? { schuif: [MP.z.tx, MP.z.ty] } : {}) }; }
     e.preventDefault();
   });
   stage.addEventListener('pointermove', e => {
@@ -2756,6 +2760,10 @@ function mpGebaren(stage) {
       if (sc === 1) { MP.z.tx = MP.ox; MP.z.ty = MP.oy; } mpTransform(); mpTeken(); return; }
     if (!sleep || sleep.soort === 'tik') return;
     const nu = mpNorm(e.clientX, e.clientY);
+    if (sleep.soort === 'nieuw' && sleep.schuif) {
+      if (!sleep.bewogen && Math.hypot(e.clientX - sleep.cx, e.clientY - sleep.cy) < 12) return;
+      if (!sleep.bewogen && MP.sel === 'raster') toast('Bij het gevelraster sleep je alleen de 4 hoeken. Klaar? Klik naast het raster.', 4000);
+      sleep.bewogen = true; MP.z.tx = sleep.schuif[0] + e.clientX - sleep.cx; MP.z.ty = sleep.schuif[1] + e.clientY - sleep.cy; mpTransform(); return; }
     if (sleep.soort === 'nieuw') {
       if (!sleep.x) { if (Math.hypot(e.clientX - sleep.cx, e.clientY - sleep.cy) < 12) return;
         const x = { id: nieuwId(), fotoId: MP.f.id, iw: MP.ow, ih: MP.oh, a: mpVanBeeld(sleep.start), b: mpVanBeeld(nu), soort: 'Kozijn' };
@@ -2779,6 +2787,7 @@ function mpGebaren(stage) {
       if (sleep?.soort === 'vtik') { if (MP.vier && MP.vierNu) { MP.vier.push(MP.vierNu); MP.vierNu = null; if (MP.vier.length === 4) mpVierKlaar(MP.vier); else mpTeken(); } }
       else if (sleep?.soort === 'nieuw') {
         if (sleep.x) mpNieuweLijnKlaar(sleep.x);
+        else if (sleep.schuif && sleep.bewogen) mpTeken();
         else if (!vingers.size) {   // tik op een lege plek: niets meer gekozen; twee keer snel tikken = inzoomen (of weer uit)
           const t = Date.now(), pt = [e.clientX, e.clientY];
           if (MP.tik && t - MP.tik.t < 380 && Math.hypot(pt[0] - MP.tik.p[0], pt[1] - MP.tik.p[1]) < 40) { MP.tik = null; mpDubbeltik(pt); }
@@ -5517,7 +5526,7 @@ const termWeergave = x => (x.aantal != null ? `${x.aantal}x ` : '') + x.naam;
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Spraak, Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.11.29-3';
+const APP_VERSIE = '2026.11.29-4';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
