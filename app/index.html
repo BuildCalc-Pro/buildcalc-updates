@@ -2048,7 +2048,7 @@ function mpBekend(s, f) {
 // liggend = verschil in breedte op de gevel, staand = verschil in hoogte. Zo klopt het ook bovenin.
 // Staat er een raster op de foto, dan rekent alles op die foto daarmee (ook de gewone knop Lijn).
 // Het raster zoals je het zette (4 hoeken, breedte/hoogte mogen leeg blijven).
-const mpRasterRuw = (s, fid) => { const r = s?.mp?.raster?.[fid]; return r?.p?.length === 4 && r.iw && r.ih ? r : null; };
+const mpRasterRuw = (s, fid) => { const r = s?.mp?.raster?.[fid]; return r?.p?.length === 4 && r.iw && r.ih && JSON.stringify(r.p) !== '[[0.12,0.08],[0.88,0.08],[0.88,0.8],[0.12,0.8]]' ? r : null; };
 // Verhouding breedte/hoogte van de gevel uit alleen de 4 hoeken (rechthoek in perspectief, midden van de foto als optisch midden).
 function mpRasterVorm(r) {
   const [tl, tr, br, bl] = hoekVolgorde(r.p, r.iw, r.ih).map(([x, y]) => [x * r.iw, y * r.ih]);
@@ -2444,7 +2444,7 @@ async function mpLaad(fi) {
 // Gevel rechttrekken aan/uit. De lijnen blijven dezelfde; alleen de weergave verandert.
 function mpZetRecht(aan, stil) {
   const s = MP.s, f = MP.f, r = mpRasterBeeld(s, f.id), img = $('#mpimg', MP.el);
-  if (aan && !r) return toast('Zet eerst het gevelraster: tik op ▦ en sleep de 4 hoeken op de gevel.');
+  if (aan && (!r || !mpRasterGezet(s, f.id))) return mpVierStart(true, true);
   s.mp.rechtAan = !!aan; bewaar();
   const klaar = (src, R, w, h) => { MP.R = R; img.onload = () => { if (!MP || MP.f !== f) return; MP.iw = w; MP.ih = h; MP.z = { s: 1, tx: 0, ty: 0 }; MP.stH = null; mpSchik(); mpVulGevel(); }; img.src = src; };
   if (!aan) { klaar(MP.bron, null, MP.ow, MP.oh); if (!stil) toast('Originele foto.'); return; }
@@ -2457,20 +2457,23 @@ function mpKnoppen() {
   let k = $('#mpknop', z); if (!k) { k = document.createElement('div'); k.id = 'mpknop'; k.style.cssText = 'display:flex;flex-direction:column;gap:6px'; z.prepend(k); }
   const html = `<button id="mpalles" title="${MP.alles ? 'Rustig: alleen waar je mee bezig bent' : 'Alle lijnen en maten volledig tonen'}" class="${MP.alles ? 'aan' : ''}" style="font-size:11px;font-weight:700">Alle</button><button id="mphd" title="${MP.f.scherp ? 'Scherpe foto staat klaar: dubbeltik op een kozijn' : 'Scherpe foto (origineel) erbij zetten'}" class="${MP.f.scherp ? 'aan' : ''}" style="font-size:12px;font-weight:700">HD</button><button id="mprecht" title="${r ? 'Gevel rechttrekken' : 'Gevel rechttrekken: eerst de 4 hoeken van de gevel zetten'}" class="${MP.R ? 'aan' : ''}" style="font-size:10px;font-weight:700">Recht</button><button id="mpraster" title="${!r ? 'Gevelraster zetten' : mpRasterZien() ? 'Raster verbergen' : 'Raster tonen'}" class="${r && mpRasterZien() ? 'aan' : ''}">${!r ? '▦' : mpRasterZien() ? '▦' : '◌'}</button>`;
   if (k.dataset.h === html) return; k.dataset.h = html; k.innerHTML = html;
-  $('#mprecht', k).onclick = () => { if (MP.R || MP.s.mp.raster?.[MP.f.id]) return mpZetRecht(!MP.R);
-    mpNieuwRaster(); setTimeout(() => toast('Rechttrekken: sleep eerst de 4 hoeken van het raster op de hoeken van de gevel. Tik daarna op Recht.', 7000), 50); };
+  $('#mprecht', k).onclick = () => { if (MP.R) return mpZetRecht(false); if (mpRasterGezet(MP.s, MP.f.id)) return mpZetRecht(true);
+    mpVierStart(true, true); };
   $('#mpalles', k).onclick = () => { MP.alles = !MP.alles; mpTeken(); toast(MP.alles ? 'Alle lijnen en maten volledig.' : 'Rustig: alleen het onderdeel waar je mee bezig bent. De rest staat er vaag en blijft bewaard.', 4000); };
   $('#mphd', k).onclick = () => MP.f.scherp ? toast('Deze foto heeft een scherpe kopie. Dubbeltik op een kozijn: hij komt groot en scherp in beeld.', 5000) : mpScherpKiezen();
   $('#mpraster', k).onclick = () => {
-    if (!MP.s.mp.raster?.[MP.f.id]) return mpNieuwRaster();
+    if (!mpRasterGezet(MP.s, MP.f.id)) return mpVierStart(true, true);
     MP.s.mp.rasterZien = !mpRasterZien(); if (!mpRasterZien() && MP.sel === 'raster') MP.sel = null; bewaar(); mpTeken();
     toast(mpRasterZien() ? 'Raster zichtbaar.' : 'Raster verborgen. Het rekent gewoon door.'); };
 }
 // Nieuw gevelraster: een vak over het grootste deel van de foto; sleep de 4 hoeken op stoep/dakgoot en de gevelranden.
+// Raster dat nog op de beginplek staat (nooit op de gevel gezet) telt niet: rechttrekken daarmee geeft een raar beeld.
+const MP_RASTER_START = [[.12, .08], [.88, .08], [.88, .8], [.12, .8]];
+const mpRasterGezet = (s, fid) => { const r = s.mp.raster?.[fid]; return !!r?.p && JSON.stringify(r.p) !== JSON.stringify(MP_RASTER_START); };
 function mpNieuwRaster() {
   if (MP.R) mpZetRecht(false, true);
   const s = MP.s; s.mp.raster ??= {};
-  s.mp.raster[MP.f.id] = { p: [[.12, .08], [.88, .08], [.88, .8], [.12, .8]], iw: MP.ow, ih: MP.oh, B: null, H: null };
+  s.mp.raster[MP.f.id] = { p: MP_RASTER_START.map(q => [...q]), iw: MP.ow, ih: MP.oh, B: null, H: null };
   s.mp.rasterZien = true; MP.sel = 'raster'; bewaar(); mpTeken();
   toast('Sleep de 4 hoeken op stoep, dakgoot en de gevelranden. Breedte en hoogte hoeven niet: de lasermaten op je lijnen zetten de schaal.', 6000);
 }
@@ -2783,7 +2786,9 @@ function mpGebaren(stage) {
     else { const st = mpNorm(e.clientX, e.clientY);
       // Geen lijn: terwijl je het gevelraster zet (dan alleen de 4 hoeken slepen), of als je naast de foto begint.
       // Slepen schuift dan de foto.
-      const geenLijn = MP.sel === 'raster' || st[0] < 0 || st[0] > 1 || st[1] < 0 || st[1] > 1;
+      // Laptop (muis): slepen schuift altijd de foto, een lijn trekken alleen met Shift ingedrukt (4 hoeken tikken gaat beter).
+      const muis = e.pointerType === 'mouse' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+      const geenLijn = MP.sel === 'raster' || (muis && !e.shiftKey) || st[0] < 0 || st[0] > 1 || st[1] < 0 || st[1] > 1;
       sleep = { soort: 'nieuw', start: st, cx: e.clientX, cy: e.clientY, oudSel: MP.sel, ...(geenLijn ? { schuif: [MP.z.tx, MP.z.ty] } : {}) }; }
     e.preventDefault();
   });
@@ -2884,9 +2889,23 @@ function mpVierZet(s, q) {
   for (const x of mpVierLijnen(s, q)) { if (x.vk === 'b') { x.a = mid(tl, bl); x.b = mid(tr, br); } else { x.a = mid(tl, tr); x.b = mid(bl, br); } x.iw = q.iw; x.ih = q.ih; }
 }
 function mpVierAlles(s, fid) { for (const q of mpVierOp(s, fid)) mpVierZet(s, q); }
-function mpVierStart(aan) {
-  MP.vier = aan ? [] : null; MP.vierNu = null; if (aan) MP.sel = null; mpTeken();
-  if (aan) toast('Tik de 4 hoeken van het kozijn, de deur of het raam aan. Houd vast en schuif voor een precieze hoek.', 4000);
+function mpVierStart(aan, gevel = false) {
+  if (aan && gevel && MP.R) mpZetRecht(false, true);
+  MP.vier = aan ? [] : null; MP.vierGevel = !!(aan && gevel); MP.vierNu = null; if (aan) MP.sel = null;
+  if (aan && gevel) mpZoom(1, null, true);   // hele foto in beeld, zodat je alle 4 gevelhoeken ziet
+  mpTeken();
+  if (aan) toast(gevel ? 'Gevel rechttrekken: tik de 4 hoeken van de gevel aan (bij de dakgoot en bij de stoep). Daarna trekt de app hem meteen recht.'
+    : 'Tik de 4 hoeken van het kozijn, de deur of het raam aan. Houd vast en schuif voor een precieze hoek.', 5000);
+}
+// De 4 aangetikte hoeken worden het gevelraster; daarna meteen rechttrekken.
+function mpVierGevelKlaar(pts) {
+  const s = MP.s, f = MP.f; MP.vier = null; MP.vierGevel = false; MP.vierNu = null;
+  const [tl, tr, br, bl] = hoekVolgorde(pts, MP.ow, MP.oh), opp = Math.abs((tr[0] - tl[0]) * (bl[1] - tl[1]) - (tr[1] - tl[1]) * (bl[0] - tl[0]));
+  if (opp < .02) { mpTeken(); return toast('Dat vlak is te klein. Tik op Recht en tik de 4 hoeken van de hele gevel aan.', 5000); }
+  s.mp.raster ??= {}; const oud = s.mp.raster[f.id];
+  s.mp.raster[f.id] = { p: [tl, tr, br, bl].map(q => [...q]), iw: MP.ow, ih: MP.oh, B: oud?.B ?? null, H: oud?.H ?? null };
+  s.mp.rasterZien = true; MP.sel = null; mpRasterVergeet(); mpSpiegelAlles(s, f.id); bewaar();
+  mpZetRecht(true);
 }
 // Verstopte hoek (boom, hek, auto): uit 3 hoeken de 4e invullen. De hoek tegenover de langste zijde is de knik;
 // de 4e hoek = de twee andere samen min de knik. Met gevelraster op de gevel zelf (dan een echte rechthoek), anders op de foto.
@@ -2899,6 +2918,7 @@ function mpVierde(p3) {
   const a = p3[i], b = p3[j], c = p3[k]; return [a[0] + b[0] - c[0], a[1] + b[1] - c[1]];
 }
 function mpVierKlaar(pts) {
+  if (MP.vierGevel) return mpVierGevelKlaar(pts);
   mpRasterVergeet();
   const s = MP.s, f = MP.f; s.mp.vier ??= [];
   const q = { id: nieuwId(), fotoId: f.id, iw: MP.ow, ih: MP.oh, p: pts };
@@ -2988,7 +3008,7 @@ function mpBalk() {
   $('#mpvorige', MP.el).disabled = fi <= 0; $('#mpvolgende', MP.el).disabled = fi >= s.fotos.length - 1;
   if (MP.sel === 'raster' && s.mp.raster?.[f.id]) return mpRasterBalk(bk);
   if (MP.vier) { const drie = MP.vier.length === 3;
-    bk.innerHTML = `<div class="mphint">${drie ? 'Tik hoek <b>4</b> aan. Zit hij verstopt (boom, hek)? Tik op <b>4e hoek invullen</b>.' : `${typeof V !== 'undefined' && V?.telDeel && !MP.vier.length ? `Delen in ${esc(V.telDeel)}: tik` : 'Tik'} hoek <b>${MP.vier.length + 1}</b> van 4 aan.`}</div>${drie ? '<button class="mptc" id="mpvier4">4e hoek invullen</button>' : ''}<button class="mptc" id="mpvierstop">Stop</button>`;
+    bk.innerHTML = `<div class="mphint">${drie ? 'Tik hoek <b>4</b> aan. Zit hij verstopt (boom, hek)? Tik op <b>4e hoek invullen</b>.' : `${typeof V !== 'undefined' && V?.telDeel && !MP.vier.length ? `Delen in ${esc(V.telDeel)}: tik` : 'Tik'} hoek <b>${MP.vier.length + 1}</b> van 4 ${MP.vierGevel ? 'van de <b>gevel</b>' : ''} aan.`}</div>${drie ? '<button class="mptc" id="mpvier4">4e hoek invullen</button>' : ''}<button class="mptc" id="mpvierstop">Stop</button>`;
     $('#mpvierstop', bk).onclick = () => mpVierStart(false);
     if (drie) $('#mpvier4', bk).onclick = () => { MP.vier.push(mpVierde(MP.vier)); mpVierKlaar(MP.vier);
       toast(mpRaster(MP.s, MP.f.id) ? '4e hoek ingevuld met het gevelraster. Klopt hij niet precies? Sleep hem nog op zijn plek.'
@@ -2997,7 +3017,7 @@ function mpBalk() {
   const vierKnop = `<button class="mptc" id="mpvierknop" title="Tik de 4 hoeken aan in plaats van 2 lijnen te trekken">⬚ 4 hoeken</button>`;
   if (!x && typeof V !== 'undefined' && V?.s === s && V.telDeel && mpOndOp(f, V.telDeel)) { bk.innerHTML = `<div class="mphint">Delen in ${esc(V.telDeel)}: trek de breedte en de hoogte van het raam.</div>${vierKnop}<button class="mptc" id="mpdeelklaar">Klaar</button>`; $('#mpvierknop', bk).onclick = () => mpVierStart(true);
     $('#mpdeelklaar', bk).onclick = () => { V.telDeel = null; V.telNu = null; tekenUI(); mpTeken(); }; return; }
-  if (!x) { bk.innerHTML = `<div class="mphint">${mpLijnenOp(s, f.id).length ? 'Tik op een lijn, of trek een nieuwe.' : (mpRaster(s, f.id) ? 'Trek een lijn op het kozijn, de deur of het draairaam.' : 'Trek een lijn op het kozijn. ▦ rechtsonder = gevelraster.')}</div>${vierKnop}`; $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
+  if (!x) { bk.innerHTML = `<div class="mphint">${matchMedia('(hover: hover) and (pointer: fine)').matches ? 'Slepen = foto schuiven. Kozijn: ⬚ 4 hoeken. Lijn trekken: Shift + slepen.' : mpLijnenOp(s, f.id).length ? 'Tik op een lijn, of trek een nieuwe.' : (mpRaster(s, f.id) ? 'Trek een lijn op het kozijn, de deur of het draairaam.' : 'Trek een lijn op het kozijn. ▦ rechtsonder = gevelraster.')}</div>${vierKnop}`; $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
   const een = mpEenWeg(), ond = mpOndVan(x), ref = x.soort === MP_REF, v = mpWaarde(s, x), calc = mpCalc(s, x), hand = !ref && x.hand != null;
   const rij = !ref && mpGroep(s, x).map(y => mpTcRij(s, y)).find(Boolean), w = !ref && mpTcWaarden(s, x);
   const zelfde = rij && ['oms', 'b', 'h', 'st', 'n'].every(k => String(rij[k] ?? '') === w[k]);
@@ -5575,7 +5595,7 @@ const termWeergave = x => (x.aantal != null ? `${x.aantal}x ` : '') + x.naam;
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Spraak, Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.11.29-7';
+const APP_VERSIE = '2026.11.29-8';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
