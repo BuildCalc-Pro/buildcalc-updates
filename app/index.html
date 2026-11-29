@@ -1481,9 +1481,12 @@ async function verwerkFoto(file) {
     bezig.remove();
     // In een trappenhuis staan de lijnen van een trapwand meteen klaar; je hoeft alleen te laseren.
     if (trapMap(s) && !doel?.controle) try { sjMaak(foto, 'trap', s); } catch (e) { console.warn(e); }
+    // Alleen de overzichtsfoto (de eerste foto in deze map) krijgt automatisch een scherpe kopie (HD) voor het inzoomen.
+    // Detailfoto's niet: daar sta je al dichterbij. Met de knop HD kan het later alsnog per foto.
+    const overzicht = !doel?.controle && !s.fotos.some(g => g.scherp || g.overzicht); if (overzicht) foto.overzicht = true;
     s.fotos.push(foto); bewaar(); render(); keurNaMaken(foto, blob, { p, s, doel }, uit.canvas);
     // Daarna rustig de scherpe kopie bewaren (voor scherp inzoomen op kantoor).
-    scherpMaak(file).then(d => d && scherpBewaar(foto.id, d)).then(ok => { if (ok) { foto.scherp = 1; bewaar(); } }).catch(() => {});
+    if (overzicht) scherpMaak(file).then(d => d && scherpBewaar(foto.id, d)).then(ok => { if (ok) { foto.scherp = 1; bewaar(); } }).catch(() => {});
     // Simpel project: niet de foto openen, meteen klaar voor de volgende. Lijnen trek je later door de foto aan te tikken.
     if (p.simpel && !doel?.controle) return toast(`Foto ${s.fotos.length} bewaard in ${volNaam(p, s)}`);
     if (doel?.open) { stapel = p.simpel ? [p.id] : [p.id, s.id]; render(); openViewer(p, s, s.fotos.length - 1); }
@@ -2730,7 +2733,7 @@ function mpDubbeltik([cx, cy]) {
   if (MP.z.s >= SCHERP_VANAF) return mpZoom(1, null, true);
   const [fx, fy] = mpNorm(cx, cy), sc = Math.max(2.5, Math.min(8, st.width / (0.2 * MP.w), st.height / (0.2 * MP.h)));   // ongeveer een vijfde van de foto in beeld: één kozijn
   MP.z.s = sc; MP.z.tx = st.width / 2 - fx * MP.w * sc; MP.z.ty = st.height / 2 - fy * MP.h * sc; mpTransform(); mpTeken();
-  if (!MP.f.scherp && MP.geenScherpMelding !== MP.f.id) { MP.geenScherpMelding = MP.f.id;
+  if (!MP.f.scherp && MP.fi === 0 && MP.geenScherpMelding !== MP.f.id) { MP.geenScherpMelding = MP.f.id;
     toast('Deze foto heeft nog geen scherpe kopie (gemaakt vóór deze versie). Tik op HD en kies de originele foto, dan wordt inzoomen scherp.', 7000); }
 }
 // HD: bij een bestaande foto de originele foto (volle scherpte) erbij zetten. De app controleert of het dezelfde foto is.
@@ -5666,7 +5669,7 @@ const termWeergave = x => (x.aantal != null ? `${x.aantal}x ` : '') + x.naam;
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Spraak, Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.11.29-9';
+const APP_VERSIE = '2026.11.29-10';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
