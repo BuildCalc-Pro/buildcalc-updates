@@ -162,6 +162,10 @@ svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-widt
   background: var(--gold); color: #000; border: 4px solid var(--gold-dark); display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0,0,0,.5); }
 .camfab svg { width: 36px; height: 36px; }
 .isec .rij + .rij { margin-top: 12px; }
+.ovfab { position: absolute; right: calc(50% + 50px); bottom: 26px; height: 56px; padding: 0 12px 0 10px; border-radius: 28px; background: var(--surface-high); color: var(--gold); border: 2px solid var(--gold-dark); display: flex; align-items: center; gap: 5px; font-weight: 700; font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,.5); }
+.ovfab svg { width: 22px; height: 22px; }
+.thumb.ov { outline: 3px solid var(--gold); outline-offset: -3px; }
+.thumb .ovtag { position: absolute; left: 4px; bottom: 4px; background: var(--gold); color: #12110D; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; }
 .micfab { position: absolute; left: calc(50% + 60px); bottom: 26px; width: 56px; height: 56px; border-radius: 28px; background: var(--surface-high); color: var(--gold); border: 2px solid var(--gold-dark); display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0,0,0,.5); }
 .info { padding: 10px 16px; }
 .info .row { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
@@ -1431,6 +1435,7 @@ function renderEind(m, p) {
 
 // ---------- map met foto's ----------
 // Een foto met lijnen, letters of tekstballonnen is bewerkt: een klein vinkje op het fotootje.
+const isOverzicht = f => !!(f?.overzicht || f?.scherp);
 const fotoBewerkt = f => f.lijnen.length > 0 || (f.labels || []).length > 0 || (f.opmerkingen || []).some(b => b.tekst);
 function renderSubmap(m, p, s) {
   const n = s.fotos.length;
@@ -1438,12 +1443,13 @@ function renderSubmap(m, p, s) {
       <div class="t"><b>${esc(volNaam(p, s))}</b><small>${esc(p.adres)} • ${n} ${n === 1 ? 'foto' : 'foto\'s'}${keerVan(p, s) > 1 ? ` • telt ${keerVan(p, s)}×` : ''}</small></div>
       <button class="iconbtn" id="gal" aria-label="Foto uit galerij">${ic('gallery')}</button></div>
     ${n === 0 ? `<div class="ph">${ic('gallery', 'i big')}<h3>Nog geen foto's in deze map</h3><p>Tik op de gouden cameraknop om een foto te maken.${p.simpel ? '' : ' Wil je iets inspreken zonder foto, tik dan op de microfoon ernaast.'}</p></div>`
-      : `<div class="grid3" ${s.notities.length ? 'style="padding-bottom:12px"' : ''}>` + s.fotos.map((f, i) => `<button class="thumb" data-i="${i}"><img data-foto="${f.id}" alt="">${fotoBewerkt(f) ? '<span class="vink" aria-label="Bewerkt">✓</span>' : ''}${f.lijnen.length ? `<span class="badge">${f.lijnen.length} ${f.lijnen.length === 1 ? 'lijn' : 'lijnen'}</span>` : ''}</button>`).join('') + '</div>'}
+      : `<div class="grid3" ${s.notities.length ? 'style="padding-bottom:12px"' : ''}>` + s.fotos.map((f, i) => { const ov = isOverzicht(f), nr = ov ? s.fotos.slice(0, i + 1).filter(isOverzicht).length : 0;
+        return `<button class="thumb${ov ? ' ov' : ''}" data-i="${i}"><img data-foto="${f.id}" alt="">${fotoBewerkt(f) ? '<span class="vink" aria-label="Bewerkt">✓</span>' : ''}${ov ? `<span class="ovtag">Overzicht${s.fotos.filter(isOverzicht).length > 1 ? ' ' + nr : ''}${f.scherp ? ' · HD' : ''}</span>` : ''}${f.lijnen.length ? `<span class="badge">${f.lijnen.length} ${f.lijnen.length === 1 ? 'lijn' : 'lijnen'}</span>` : ''}</button>`; }).join('') + '</div>'}
     ${s.notities.length ? `<div class="pad" style="padding-top:0;padding-bottom:120px"><div class="label">INGESPROKEN (${s.notities.length})</div>${s.notities.map(n =>
       { const lab = notitieLabel(n.tekst), fi = s.fotos.findIndex(f => f.id === n.fotoId);
         return `<div class="notform" data-not="${n.id}" role="button"><div class="nkop2">${fi >= 0 ? `<img class="nfoto" data-foto="${n.fotoId}" data-open="${fi}" alt="">` : ''}
           <div>${lab ? `<b>${esc(lab)}</b>` : ''}<i>"${esc(n.tekst)}"</i></div></div>${formTabelHtml(formRegels(n, s))}</div>`; }).join('')}</div>` : ''}
-    <button class="camfab" id="cam" aria-label="Foto maken">${ic('camera')}</button>${p.simpel ? '' : `<button class="micfab" id="smic" aria-label="Inspreken zonder foto">${ic('mic')}</button>`}`;
+    ${n && !trapMap(s) ? `<button class="ovfab" id="camov" aria-label="Overzichtsfoto maken (met HD)" title="Overzicht van het volgende deel van de gevel: krijgt een scherpe kopie (HD)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 16l4-5 3 3 3-4 4 6"/></svg>Overzicht</button>` : ''}<button class="camfab" id="cam" aria-label="Foto maken">${ic('camera')}</button>${p.simpel ? '' : `<button class="micfab" id="smic" aria-label="Inspreken zonder foto">${ic('mic')}</button>`}`;
   // Grote tegels (pc, breed scherm): de echte foto tonen, het kleine fotootje (400 px) wordt daar wazig.
   m.querySelectorAll('img[data-foto]').forEach(async img => { const groot = img.closest('.thumb') && img.clientWidth * (devicePixelRatio || 1) > 420;
     const u = groot ? await fotoData(img.dataset.foto) : await fotoMini(img.dataset.foto); if (u) img.src = u; else if (img.classList.contains('nfoto')) img.remove(); else img.replaceWith(Object.assign(document.createElement('span'), { className: 'weg', textContent: 'Foto ontbreekt' })); });
@@ -1454,6 +1460,8 @@ function renderSubmap(m, p, s) {
     wijzigNotitie(s, s.notities.find(n => n.id === b.dataset.not));
   });
   $('#cam').onclick = () => { FOTO_DOEL = null; neemFoto(); };
+  // Overzicht van het volgende deel (brede gevel): deze foto krijgt meteen een scherpe kopie (HD), net als de eerste foto.
+  if ($('#camov')) $('#camov').onclick = () => { FOTO_DOEL = { p, s, open: true, overzicht: true }; neemFoto(); };
   $('#gal').onclick = () => { FOTO_DOEL = null; $('#galIn').value = ''; $('#galIn').click(); };
   if ($('#smic')) $('#smic').onclick = () => openPagina('spraak', p, s);
   m.querySelectorAll('[data-i]').forEach(b => b.onclick = () => openViewer(p, s, +b.dataset.i));
@@ -1481,9 +1489,9 @@ async function verwerkFoto(file) {
     bezig.remove();
     // In een trappenhuis staan de lijnen van een trapwand meteen klaar; je hoeft alleen te laseren.
     if (trapMap(s) && !doel?.controle) try { sjMaak(foto, 'trap', s); } catch (e) { console.warn(e); }
-    // Alleen de overzichtsfoto (de eerste foto in deze map) krijgt automatisch een scherpe kopie (HD) voor het inzoomen.
-    // Detailfoto's niet: daar sta je al dichterbij. Met de knop HD kan het later alsnog per foto.
-    const overzicht = !doel?.controle && !s.fotos.some(g => g.scherp || g.overzicht); if (overzicht) foto.overzicht = true;
+    // Alleen overzichtsfoto's krijgen automatisch een scherpe kopie (HD) voor het inzoomen: de eerste foto in deze map, en elke
+    // foto die je met de knop Overzicht maakt (volgend deel van een brede gevel). Detailfoto's niet: daar sta je al dichterbij.
+    const overzicht = !doel?.controle && (doel?.overzicht || !s.fotos.some(g => g.scherp || g.overzicht)); if (overzicht) foto.overzicht = true;
     s.fotos.push(foto); bewaar(); render(); keurNaMaken(foto, blob, { p, s, doel }, uit.canvas);
     // Daarna rustig de scherpe kopie bewaren (voor scherp inzoomen op kantoor).
     if (overzicht) scherpMaak(file).then(d => d && scherpBewaar(foto.id, d)).then(ok => { if (ok) { foto.scherp = 1; bewaar(); } }).catch(() => {});
@@ -2739,7 +2747,7 @@ function mpDubbeltik([cx, cy]) {
   if (MP.z.s >= SCHERP_VANAF) return mpZoom(1, null, true);
   const [fx, fy] = mpNorm(cx, cy), sc = Math.max(2.5, Math.min(8, st.width / (0.2 * MP.w), st.height / (0.2 * MP.h)));   // ongeveer een vijfde van de foto in beeld: één kozijn
   MP.z.s = sc; MP.z.tx = st.width / 2 - fx * MP.w * sc; MP.z.ty = st.height / 2 - fy * MP.h * sc; mpTransform(); mpTeken();
-  if (!MP.f.scherp && MP.fi === 0 && MP.geenScherpMelding !== MP.f.id) { MP.geenScherpMelding = MP.f.id;
+  if (!MP.f.scherp && (MP.fi === 0 || MP.f.overzicht) && MP.geenScherpMelding !== MP.f.id) { MP.geenScherpMelding = MP.f.id;
     toast('Deze foto heeft nog geen scherpe kopie (gemaakt vóór deze versie). Tik op HD en kies de originele foto, dan wordt inzoomen scherp.', 7000); }
 }
 // HD: bij een bestaande foto de originele foto (volle scherpte) erbij zetten. De app controleert of het dezelfde foto is.
@@ -5676,7 +5684,7 @@ const termWeergave = x => (x.aantal != null ? `${x.aantal}x ` : '') + x.naam;
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Spraak, Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.11.29-14';
+const APP_VERSIE = '2026.11.30-1';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
