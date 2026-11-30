@@ -34,9 +34,9 @@
 :root[data-theme=zon] body { font-weight: 500; }
 :root:is([data-theme=light], [data-theme=zon]) .scrim { background: rgba(0,0,0,.35); }
 /* Vlakken in licht thema in het heldere goud; tekst in het donkerdere goud voor contrast. */
-:root:is([data-theme=light], [data-theme=zon]) :is(.primary, .fab, .camfab, .mic:not(.aan), .modes button.on, .seg button.on, .pcode) { background: var(--gold); }
+:root:is([data-theme=light], [data-theme=zon]) :is(.primary, .fab, .camfab, .modes button.on, .seg button.on, .pcode) { background: var(--gold); }
 /* Op het donkere brons hoort witte tekst. */
-:root:is([data-theme=light], [data-theme=zon]) :is(.seg button.on, .nieuwknop, .fab, .camfab, .binfo.on, .stap .nr.nu, .chip.on, .primary, .actions button.primary, .pcode, .modes button.on, .mic:not(.aan)) { color: #fff; }
+:root:is([data-theme=light], [data-theme=zon]) :is(.seg button.on, .nieuwknop, .fab, .camfab, .binfo.on, .chip.on, .primary, .actions button.primary, .pcode, .modes button.on) { color: #fff; }
 :root[data-theme=light] :is(.card, .isec) { border: 1px solid #D9D2C3; box-shadow: 0 1px 2px rgba(40,30,10,.06); }
 :root[data-theme=light] .lijstkop .ghost { color: var(--a2) !important; }
 :root:is([data-theme=light], [data-theme=zon]) .chip.on small { color: rgba(255,255,255,.8) !important; }
@@ -60,7 +60,7 @@ input { font: inherit; }
 header.top { flex: none; padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px; text-align: center;
   color: var(--gold); font-size: 24px; font-weight: 700; letter-spacing: 1.5px; border-bottom: 1px solid var(--gold-dark); }
 main { flex: 1; overflow-y: auto; position: relative; }
-/* Spraak en Rapport openen als eigen pagina binnen het project, met een terugknop. */
+/* Rapport en Topcalc-lijst openen als eigen pagina binnen het project, met een terugknop. */
 .pagina { position: fixed; inset: 0; background: var(--bg); z-index: 45; display: flex; flex-direction: column; }
 .pagina > .pbody { flex: 1; overflow-y: auto; }
 .pagina label:has(#spP), .pagina label:has(#rpP) { display: none; }
@@ -172,11 +172,6 @@ svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-widt
 .info .row svg { color: var(--gold); width: 20px; height: 20px; flex: none; }
 .info .row .l { width: 96px; color: var(--muted); flex: none; }
 .info .row .v { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
-.bag { padding: 12px 14px; margin-top: 12px; }
-.bag .bkop { display: flex; align-items: center; gap: 12px; }
-.bag .bkop > svg { color: var(--gold); width: 22px; height: 22px; flex: none; }
-.bag .bkop > div { flex: 1; min-width: 0; } .bag .bkop small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-.bag > button.ghost { margin-top: 8px; color: var(--gold); border: 1px solid var(--gold-dark); border-radius: 10px; padding: 8px 14px; }
 .btype { display: grid; grid-template-columns: auto 1fr auto auto; gap: 2px 10px; align-items: center; cursor: pointer; width: 100%; text-align: left; padding: 9px 2px; border-top: 1px solid var(--surface-high); margin-top: 8px; }
 .btype .bt { font-weight: 600; } .btype .bm { color: var(--muted); } .btype .ba { color: var(--gold); font-weight: 700; }
 .binfo { width: 30px; height: 30px; border-radius: 15px; border: 1.5px solid var(--gold-dark); color: var(--gold); font: italic 700 15px Georgia, serif; display: grid; place-items: center; }
@@ -186,10 +181,6 @@ svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-widt
 .plan .pkop { display: flex; align-items: center; gap: 8px; } .plan .pkop > div { flex: 1; min-width: 0; } .plan .pkop small { display: block; color: var(--muted); font-size: 12px; }
 .plan .label { margin-top: 12px; } .plan .primary { margin-top: 12px; } .pklaar { color: var(--ok); margin-top: 10px; font-size: 14px; }
 .bar { height: 6px; background: var(--surface-high); border-radius: 3px; overflow: hidden; margin: 8px 0 2px; } .bar i { display: block; height: 100%; background: var(--gold); }
-.stap { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 9px 2px; border-top: 1px solid var(--surface-high); }
-.stap .nr { width: 28px; height: 28px; border-radius: 14px; border: 1.5px solid var(--a2-dark); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--a2); flex: none; }
-.stap .nr.nu { background: var(--gold); color: #000; } .stap .nr.ok { background: var(--ok); border-color: var(--ok); color: #000; } .stap .nr.skip { border-style: dashed; color: var(--muted); border-color: var(--muted); }
-.stap .t { flex: 1; min-width: 0; } .stap .t b { font-weight: 600; } .stap small { display: block; color: var(--muted); font-size: 12px; } .stap .x { color: var(--a2); font-weight: 700; }
 .werk { margin-top: 12px; padding: 14px; } .wbar { display: flex; gap: 4px; } .wbar i { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-high); }
 .wbar i.ok { background: var(--ok); } .wbar i.nu { background: var(--gold); }
 .wlbl { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 6px; } .wlbl .ok { color: var(--ok); } .wlbl .nu { color: var(--gold); font-weight: 600; }
@@ -217,7 +208,6 @@ svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-widt
 .stapvoet { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; padding: 14px 16px 16px; background: linear-gradient(to top, var(--bg) 70%, transparent); }
 .stapvoet button { flex: 1; margin: 0; border-radius: 24px; padding: 13px 10px; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
 .stapvoet .sec { flex: .65; background: var(--surface); border: 1px solid var(--gold-dark); color: var(--gold); }
-.kaartvak { border-radius: 10px; overflow: hidden; background: #24271f; margin-top: 8px; } .kaartvak svg { display: block; width: 100%; max-height: 60vh; cursor: pointer; }
 .ksom { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 8px 0 4px; font-size: 14px; color: var(--muted); } .ksom b { color: var(--gold); text-align: right; }
 .chip.on { background: var(--gold); color: #000; border-color: var(--gold); } .chip.on small { color: #333 !important; }
 .tile .keer { position: absolute; right: 12px; bottom: 12px; color: var(--gold); font-weight: 700; font-size: 13px; }
@@ -336,11 +326,8 @@ button.ghost .i { width: 18px; height: 18px; }
 .status { height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--muted); text-align: center; }
 .status.sel { color: var(--text); justify-content: flex-start; text-align: left; }
 .status.sel .st { flex: 1; }
-.vspraak { position: absolute; left: 12px; right: 12px; top: 64px; z-index: 3; font-size: 13px; color: #fff; background: rgba(0,0,0,.6); border-radius: 8px; padding: 6px 10px; pointer-events: none; }
-.vspraak:empty { display: none; }
 .vbalk { position: absolute; left: 10px; right: 10px; top: 10px; z-index: 4; display: flex; align-items: center; gap: 8px; background: #D4AF37; color: #000; border-radius: 12px; padding: 8px 10px; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
 .vbalk.klaar { background: #2E7D32; color: #fff; }
-.vbalk:not([hidden]) ~ .vspraak { top: 100px; }
 .vbalk .vbt { flex: 1; min-width: 0; font-size: 15px; line-height: 1.25; } .vbalk .vbt small { display: block; font-size: 12px; font-weight: 400; }
 .vbalk .vbk { display: flex; gap: 6px; flex: none; }
 .vbalk button { background: rgba(0,0,0,.82); color: #D4AF37; border-radius: 10px; padding: 7px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
@@ -373,7 +360,6 @@ table.tcgrid input[data-v=code], table.tcgrid input[data-v=type] { font-weight: 
 table.form td.oms { font-size: 11px; line-height: 1.3; }
 table.form td.code { font-weight: 700; white-space: nowrap; }
 table.form td[data-ncode] { cursor: pointer; text-decoration: underline dotted var(--gold-dark); text-underline-offset: 3px; }
-.vspraak table.form td { border-color: rgba(255,255,255,.3); color: #fff; }
 .notform { display: block; width: 100%; text-align: left; background: var(--surface); border-radius: 12px; padding: 10px 12px; margin-top: 8px; color: var(--text); }
 .notform i { color: var(--muted); font-size: 12px; display: block; }
 .notform b { color: var(--gold); font-size: 15px; display: block; margin-bottom: 2px; }
@@ -384,7 +370,6 @@ table.form td[data-ncode] { cursor: pointer; text-decoration: underline dotted v
 .status.uitleg { display: block; height: auto; min-height: 0; }
 .vuitleg { background: color-mix(in srgb, var(--gold) 15%, transparent); border: 1px solid var(--gold-dark); color: var(--text); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; font-size: 14px; text-align: left; }
 @keyframes knipper { 50% { opacity: .3; } }
-.vmic { position: absolute; right: 16px; bottom: 16px; z-index: 3; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
 .schakel { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; }
 .schakel input { width: 20px; height: 20px; accent-color: var(--gold); }
 .status.sel { height: auto; min-height: 48px; flex-direction: column; align-items: stretch; gap: 6px; }
@@ -476,33 +461,11 @@ table.form td[data-ncode] { cursor: pointer; text-decoration: underline dotted v
 .modes button { flex: 1; min-width: 0; background: var(--surface-high); border-radius: 10px; padding: 5px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11px; white-space: nowrap; }
 .modes button .i { width: 20px; height: 20px; }
 .modes button.on { background: var(--gold); color: #000; font-weight: 600; }
-/* stap 5: spraak, herkenning en lasermeter */
 .selects { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .field select, .field textarea { width: 100%; background: var(--surface-high); border: 1.5px solid transparent; border-radius: 10px; color: var(--text); padding: 13px 14px; outline: none; font: inherit; resize: vertical; }
 .field textarea:focus, .field select:focus { border-color: var(--gold); }
-.mic { width: 60px; height: 60px; border-radius: 50%; background: var(--gold); color: #000; border: 4px solid var(--gold-dark); display: grid; place-items: center; flex: none; transition: background .2s, box-shadow .2s; }
-.mic.groot { width: 96px; height: 96px; }
-.mic.groot svg { width: 42px; height: 42px; }
-.mic.aan { background: #ff5252; color: #fff; box-shadow: 0 0 18px 4px rgba(255,82,82,.5); }
 .melding { color: var(--muted); font-size: 13px; margin-top: 6px; min-height: 1em; }
 .melding.fout { color: var(--danger); } .melding.ok { color: var(--ok); }
-.statuslabel { border: 1px solid; border-radius: 10px; padding: 1px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.statuslabel.ok { color: var(--ok); background: rgba(102,187,106,.15); }
-.statuslabel.open { color: var(--open); background: rgba(255,167,38,.15); }
-.statuslabel.grijs { color: var(--muted); }
-.maatvakken { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
-.maatvak { border: 1px solid var(--gold); background: color-mix(in srgb, var(--gold) 10%, transparent); border-radius: 10px; padding: 6px 12px; color: var(--gold); }
-.maatvak.open { border-color: var(--open); background: rgba(255,167,38,.10); color: var(--open); }
-.maatvak small { display: block; color: var(--muted); font-size: 11px; }
-.maatvak b { font-size: 18px; font-variant-numeric: tabular-nums; }
-.termrij { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
-.termrij .tl { width: 88px; color: var(--muted); font-size: 12px; }
-.term { background: var(--surface-high); border: 1px solid; border-radius: 8px; padding: 3px 10px; font-size: 13px; }
-.term.onderdeel { color: var(--text); border-color: rgba(245,245,245,.5); }
-.term.schade { color: #EF9A9A; border-color: rgba(239,154,154,.6); }
-.term.behandeling { color: #90CAF9; border-color: rgba(144,202,249,.6); }
-.nkop { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
-.notitie { padding: 14px; text-align: left; width: 100%; }
 .outline { width: 100%; border: 1px solid; border-radius: 22px; padding: 11px; display: flex; gap: 8px; align-items: center; justify-content: center; }
 .selbar { display: flex; align-items: center; gap: 4px; width: 100%; }
 .maatknop { flex: 1; background: var(--select); color: #000; border-radius: 20px; padding: 10px; display: flex; gap: 6px; align-items: center; justify-content: center; font-weight: 600; }
@@ -548,7 +511,6 @@ const IC = {
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   folderPlus: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
-  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
@@ -566,7 +528,6 @@ const IC = {
   vert: '<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>',
   ballon: '<path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M7 9h10M7 12h6"/>',
   ruler: '<rect x="2" y="8" width="20" height="8" rx="1"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>',
-  stop: '<rect x="7" y="7" width="10" height="10" rx="1"/>',
   bt: '<path d="M7 7l10 10-5 5V2l5 5L7 17"/>',
   table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>',
   lijst: '<path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M9 13l2 2 4-4"/>',
@@ -577,7 +538,6 @@ const IC = {
   terugzet: '<path d="M12 15V4"/><path d="M7 9l5-5 5 5"/><path d="M4 19h16"/>',
   tandwiel: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   ster: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
-  leer: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/><path d="M22 9v6"/>',
   left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>',
 };
 const ic = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24">${IC[n]}</svg>`;
@@ -748,7 +708,7 @@ setTimeout(async () => {
 }, 3000);
 
 // ---------- navigatie ----------
-// Onderbalk met drie tabs. Spraak en inmeten gebeuren alleen binnen een project of op het foto-canvas.
+// Onderbalk met twee tabs: Projecten en Inmeten.
 // Instellingen zit als tandwiel rechtsboven; onderin alleen Projecten en Inmeten.
 const TABS = [['projecten', 'folder', 'Projecten'], ['inmeten', 'lijst', 'Inmeten']];
 let tab = 'projecten';
@@ -764,8 +724,8 @@ $('#tabs').addEventListener('click', e => {
   tab = b.dataset.tab; render();
 });
 
-// Eén hoofdscherm: Projecten. Spraak en Rapport openen binnen een project als eigen pagina.
-let PAG = null; // { soort: 'spraak' | 'rapport', el, body }
+// Eén hoofdscherm: Projecten. Rapport en Topcalc-lijst openen binnen een project als eigen pagina.
+let PAG = null; // { soort: 'rapport' | 'topcalc', el, body }
 function render() {
   renderTabs();
   const m = $('#main');
@@ -774,7 +734,7 @@ function render() {
   else if (tab === 'inmeten') renderInmeten(m);
   else renderProjecten(m);
   m.scrollTop = 0;
-  if (PAG) ({ spraak: renderSpraak, topcalc: renderTopcalc }[PAG.soort] || renderRapport)(PAG.body);
+  if (PAG) ({ topcalc: renderTopcalc }[PAG.soort] || renderRapport)(PAG.body);
 }
 function renderProjecten(m) {
   const p = stapel[0] && vind(stapel[0]);
@@ -784,10 +744,10 @@ function renderProjecten(m) {
 }
 function openPagina(soort, p, s) {
   sluitPagina(false);
-  if (soort === 'spraak') { SP.projectId = p.id; SP.submapId = s?.id ?? null; } else RP.projectId = p.id;
+  RP.projectId = p.id;
   const el = document.createElement('div'); el.className = 'pagina';
   el.innerHTML = `<div class="sub"><button class="iconbtn" id="pgTerug" aria-label="Terug">${ic('back')}</button>
-    <div class="t"><b>${{ spraak: 'Inspreken', topcalc: 'Topcalc-lijst' }[soort] || 'Rapport'}</b><small>${esc(p.adres)}${s && soort === 'spraak' ? ' • ' + esc(s.naam) : ''}</small></div></div><div class="pbody"></div>`;
+    <div class="t"><b>${{ topcalc: 'Topcalc-lijst' }[soort] || 'Rapport'}</b><small>${esc(p.adres)}</small></div></div><div class="pbody"></div>`;
   document.body.appendChild(el);
   PAG = { soort, el, body: $('.pbody', el) };
   $('#pgTerug', el).onclick = () => sluitPagina();
@@ -795,7 +755,6 @@ function openPagina(soort, p, s) {
 }
 function sluitPagina(opnieuw = true) {
   if (!PAG) return;
-  if (PAG.soort === 'spraak') Spraak.stop();
   PAG.el.remove(); PAG = null;
   if (opnieuw) render();
 }
@@ -1442,7 +1401,7 @@ function renderSubmap(m, p, s) {
   m.innerHTML = `<div class="sub"><button class="iconbtn" id="terug" aria-label="Terug">${ic('back')}</button>
       <div class="t"><b>${esc(volNaam(p, s))}</b><small>${esc(p.adres)} • ${n} ${n === 1 ? 'foto' : 'foto\'s'}${keerVan(p, s) > 1 ? ` • telt ${keerVan(p, s)}×` : ''}</small></div>
       <button class="iconbtn" id="gal" aria-label="Foto uit galerij">${ic('gallery')}</button></div>
-    ${n === 0 ? `<div class="ph">${ic('gallery', 'i big')}<h3>Nog geen foto's in deze map</h3><p>Tik op de gouden cameraknop om een foto te maken.${p.simpel ? '' : ' Wil je iets inspreken zonder foto, tik dan op de microfoon ernaast.'}</p></div>`
+    ${n === 0 ? `<div class="ph">${ic('gallery', 'i big')}<h3>Nog geen foto's in deze map</h3><p>Tik op de gouden cameraknop om een foto te maken.</p></div>`
       : `<div class="grid3" ${s.notities.length ? 'style="padding-bottom:12px"' : ''}>` + s.fotos.map((f, i) => { const ov = isOverzicht(f), nr = ov ? s.fotos.slice(0, i + 1).filter(isOverzicht).length : 0;
         return `<button class="thumb${ov ? ' ov' : ''}" data-i="${i}"><img data-foto="${f.id}" alt="">${fotoBewerkt(f) ? '<span class="vink" aria-label="Bewerkt">✓</span>' : ''}${ov ? `<span class="ovtag">Overzicht${s.fotos.filter(isOverzicht).length > 1 ? ' ' + nr : ''}${f.scherp ? ' · HD' : ''}</span>` : ''}${f.lijnen.length ? `<span class="badge">${f.lijnen.length} ${f.lijnen.length === 1 ? 'lijn' : 'lijnen'}</span>` : ''}</button>`; }).join('') + '</div>'}
     ${s.notities.length ? `<div class="pad" style="padding-top:0;padding-bottom:120px"><div class="label">INGESPROKEN (${s.notities.length})</div>${s.notities.map(n =>
@@ -1463,7 +1422,6 @@ function renderSubmap(m, p, s) {
   // Overzicht van het volgende deel (brede gevel): deze foto krijgt meteen een scherpe kopie (HD), net als de eerste foto.
   if ($('#camov')) $('#camov').onclick = () => { FOTO_DOEL = { p, s, open: true, overzicht: true }; neemFoto(); };
   $('#gal').onclick = () => { FOTO_DOEL = null; $('#galIn').value = ''; $('#galIn').click(); };
-  if ($('#smic')) $('#smic').onclick = () => openPagina('spraak', p, s);
   m.querySelectorAll('[data-i]').forEach(b => b.onclick = () => openViewer(p, s, +b.dataset.i));
 }
 
@@ -3592,70 +3550,13 @@ function openViewer(p, s, i) {
         <circle cx="50" cy="50" r="2.2" fill="#D4AF37" stroke="#000" stroke-width=".6"/></svg><div class="lmaat" hidden></div></div>
       <button class="navarrow l" id="vprev" aria-label="Vorige foto">${ic('left')}</button>
       <button class="navarrow r" id="vnext" aria-label="Volgende foto">${ic('right')}</button><span class="weg" id="vweg2" hidden>Foto ontbreekt</span>
-      <div class="vbalk" id="vbalk" hidden></div><div class="vspraak" id="vspraak"></div><button class="mic vmic" id="vmic" aria-label="Inspreken">${ic('mic')}</button></div>
+      <div class="vbalk" id="vbalk" hidden></div></div>
     <div class="vbottom"><div class="status" id="vstatus"></div><div id="vextra"></div><div class="modes" id="vmodes">
       <button data-m="bekijken">${ic('hand')}Bekijken</button><button data-m="lijn">${ic('ruler')}Lijn</button><button data-m="opmerking">${ic('ballon')}Opmerking</button><button id="vgmp">${ic('ruler')}Maatpijlen</button></div></div>`;
   document.body.appendChild(el);
   V = { p, s, i, modus: 'bekijken', sel: null, el, zoom: { s: 1, tx: 0, ty: 0 }, refTonen: true };
-  if (p.simpel) $('#vmic', el).hidden = true; // simpele projecten: geen spraak
   Laser.opMeting = laserOpLijn;
   $('#vsluit', el).onclick = sluitViewer;
-  // Spraak bij deze foto: maten vullen direct de lijnen van dit kozijn, en de zin wordt een notitie
-  // in deze map; de vaste regels kiezen de Topcalc-code.
-  const vs = $('#vspraak', el);
-  koppelMic($('#vmic', el), vs, '', (ruw, klaar = true) => {
-    if (!V) return;
-    if (!klaar) { vs.textContent = `"${ruw}"…`; return; } // tussentekst alleen tonen, nog niets invullen
-    // Met een letter ("kozijn A ...") horen de maten bij dat kozijn: ze komen bij de letter, niet op de maatlijnen van de foto.
-    const [tekst] = verbeter(ruw), f = foto(), delen = notitieDelen(tekst);
-    // "Kozijn A heeft nog 3 extra stijlen van 80 cm": een aanvulling op kozijn A dat al op deze foto staat.
-    // Niets nieuws tekenen; de zin gaat bij de notitie van A en telt mee in notities, overzicht en rapport.
-    const al = delen.letter && (f.labels || []).find(l => l.tekst === delen.letter), hm = herken(zonderExtra(tekst));
-    const oudN = al && V.s.notities.find(x => x.id === al.id);
-    if (oudN && hm.breedte == null && hm.hoogte == null) {
-      oudN.tekst = `${oudN.tekst}, ${tekst}`; al.notitie = oudN.tekst; bewaar(); tekenUI();
-      const k = kozijnMaten(f, al.tekst);
-      vs.dataset.n = oudN.id;
-      vs.innerHTML = `<b style="color:var(--gold)">${esc(notitieLabel(oudN.tekst))}</b><div>"${esc(tekst)}" <small style="color:var(--gold)">toegevoegd${k ? ` • totaal ${getalNL(k.totaal)} m1` : ''}</small></div>${formTabelHtml(formRegels(oudN, V.s))}`;
-      setTimeout(() => { if (vs.dataset.n === oudN.id) { vs.textContent = ''; delete vs.dataset.n; } }, 12000);
-      return;
-    }
-    // Alleen een maat ("1,20 m", "93 cm"): die gaat op de gekozen lijn (of de eerste lijn zonder maat), net als de lasermeter.
-    const losseMaat = /^\s*(\d+(?:[.,]\d+)?)\s*(mm|millimeter|cm|centimeter|meter|m)?\.?\s*$/i.exec(tekst);
-    const doelLijn = losseMaat && (f.lijnen.find(l => l.id === V.sel) || sjNu(f) || volgendeOpenLijn(f.lijnen, null));
-    if (doelLijn) {
-      const m = spraakMaat(losseMaat[1], losseMaat[2]);
-      if (m != null) {
-        delete doelLijn.uitRef; doelLijn.maat = m; doelLijn.bron = 'spraak'; bewaar();
-        const volgende = doelLijn.rol ? sjNu(f) : volgendeOpenLijn(f.lijnen, doelLijn); V.sel = doelLijn.rol ? null : volgende?.id ?? null; tekenUI();
-        vs.dataset.n = 'maat'; vs.innerHTML = `<div>"${esc(tekst)}" <small style="color:var(--gold)">op de ${doelLijn.richting === 'horizontaal' ? 'horizontale' : 'verticale'} lijn${volgende ? `. Nu de ${volgende.richting === 'horizontaal' ? 'horizontale' : 'verticale'} lijn` : ''}</small></div>`;
-        setTimeout(() => { if (vs.dataset.n === 'maat') { vs.textContent = ''; delete vs.dataset.n; } }, 5000);
-        return;
-      }
-    }
-    const r = delen.letter ? [] : kozijnSpraak(f, tekst, V.s.naam);
-    const n = { id: nieuwId(), tekst, fotoId: f.id, gemaakt: new Date().toISOString() };
-    V.s.notities = V.s.notities || []; V.s.notities.unshift(n);
-    // "kozijn A links boven": een kleine A op die plek van de foto; dezelfde letter opnieuw inspreken verplaatst hem.
-    if (delen.letter) {
-      f.labels = (f.labels || []).filter(l => l.tekst !== delen.letter);
-      // Eigen maatlijnen voor dit kozijn (breedte eronder, hoogte links) op de genoemde plek; zelf te verschuiven.
-      const label = { id: n.id, tekst: delen.letter, notitie: tekst, ...labelPlek(delen.waar) };
-      f.labels.push(label);
-      const p0 = postenVoorNotitie(tekst, '')[0] || {}, m0 = herken(zonderExtra(tekst));
-      const maten = { b: p0.breedte ?? m0.breedte, h: p0.hoogte ?? m0.hoogte };
-      kozijnLijnen(f, label, ruwKader(label), maten);
-    }
-    bewaar();
-    if (r.length || delen.letter) tekenUI();
-    // Uitslag als regel van het Topcalc-formulier.
-    const locatie = V.s.naam, toon = extra => { if (vs.isConnected && vs.dataset.n === n.id)
-      vs.innerHTML = `${notitieLabel(tekst) ? `<b style="color:var(--gold)">${esc(notitieLabel(tekst))}</b>` : ''}<div>"${esc(tekst)}"${extra ? ` <small style="color:var(--gold)">${esc(extra)}</small>` : ''}</div>${formTabelHtml(formRegels(n, V?.s || locatie))}`; };
-    vs.dataset.n = n.id; toon('');
-    // Na een poosje verdwijnt de uitslag weer van de foto; hij staat bij de notities.
-    const weg = () => setTimeout(() => { if (vs.dataset.n === n.id) { vs.textContent = ''; delete vs.dataset.n; } }, 12000);
-    weg();
-  });
   // De lasermeter verbindt vanzelf zodra je een foto opent; een melding als hij verbonden is.
   let laserWas = Laser.status;
   const dot = $('#vldot', el);
@@ -3723,7 +3624,7 @@ function laserOpLijn(m) {
   toast(`${formatMeter(m)} opgeslagen` + (volgende ? `. Nu de ${volgende.richting === 'horizontaal' ? 'horizontale' : 'verticale'} lijn` : '. Alle lijnen op deze foto zijn gemeten'));
 }
 function losUit() { if (!V) return; V.los = false; V.el.classList.remove('los'); tekenUI(); requestAnimationFrame(() => V && schik()); }
-function sluitViewer() { try { Spraak.stop(); } catch (e) { console.warn(e); } Laser.opMeting = null; window.removeEventListener('resize', schik); V?.el.remove(); V = null; render(); }
+function sluitViewer() { Laser.opMeting = null; window.removeEventListener('resize', schik); V?.el.remove(); V = null; render(); }
 async function naarFoto(i) {
   if (!V || i < 0 || i >= V.s.fotos.length) return;
   V.i = i; V.sel = null; V.maat = null; V.w = 0; V.telNu = null; V.telDeel = null; if (V.hoeken?.soort !== 'tel') V.hoeken = null; else V.hoeken.p = [];
@@ -4178,19 +4079,14 @@ function ballonPuntOp(x, y) {
 function opmerkingSheet(b, nieuw = false) {
   const f = foto();
   const s = sheet(`<h2>Opmerking</h2>
-    <div style="display:flex;gap:16px;align-items:center"><label class="field" style="flex:1;margin:0"><textarea id="obT" rows="3" placeholder="Bijvoorbeeld: 54 stuks van deze">${esc(b.tekst)}</textarea></label>
-    <button class="mic" id="obMic" aria-label="Inspreken">${ic('mic')}</button></div>
-    <div id="obMelding" style="color:var(--muted);font-size:12px;min-height:16px;margin-top:6px"></div>
+    <label class="field" style="margin:0"><textarea id="obT" rows="3" placeholder="Bijvoorbeeld: 54 stuks van deze">${esc(b.tekst)}</textarea></label>
     <div class="actions" style="justify-content:space-between">${nieuw ? '<span></span>' : '<button id="obWeg" class="danger">Verwijderen</button>'}<button class="primary" id="obOk" style="width:auto;padding:12px 24px;margin:0">Opslaan</button></div>`);
-  const ta = $('#obT', s); let basis = ta.value;
+  const ta = $('#obT', s);
   const klaar = bewaren => {
-    Spraak.stop();
     if (bewaren) b.tekst = ta.value.trim();
     if (!b.tekst) f.opmerkingen = (f.opmerkingen || []).filter(x => x !== b);
     bewaar(); sluit(s); tekenUI();
   };
-  koppelMic($('#obMic', s), $('#obMelding', s), 'Typ, of tik op de microfoon en spreek in.', tekst => { ta.value = (basis ? basis + ' ' : '') + tekst; });
-  $('#obMic', s).addEventListener('click', () => { basis = ta.value.trim(); }, true);
   $('#obOk', s).onclick = () => klaar(true);
   if ($('#obWeg', s)) $('#obWeg', s).onclick = () => { b.tekst = ''; klaar(false); };
   // De klik die direct na het tikken op de foto volgt, mag het venster niet meteen sluiten.
@@ -4199,77 +4095,6 @@ function opmerkingSheet(b, nieuw = false) {
   setTimeout(() => ta.focus(), 50);
 }
 // "kozijn normaal profiel", "aluminium raam", "code 001 N" → TopCalc-object en -onderdeel.
-function typeUitTekst(tekst, locatie = '') {
-  const t = tekst.toLowerCase();
-  const z = codeInTekst(tekst);
-  if (z) return { code: `${z[0].code} ${z[1].code}`, naam: z[1].naam, object: z[0].naam };
-  const o = t.match(/(kozijn|raam|ramen|deur)/);
-  if (!o && !/\bprofiel\b/.test(t)) return null;
-  const onderdeel = !o || o[1] === 'kozijn' ? 'Kozijn' : o[1] === 'deur' ? 'Deur' : 'Raam';
-  const plek = plekVan(tekst, locatie), materiaal = materiaalVan(tekst) || 'hout', glas = onderdeel === 'Deur' && heeft(t, '(glas|ruit)');
-  const regel = kiesCode(onderdeel, plek, materiaal, glas, tekst, null); if (!regel) return null;
-  const object = regel[0];
-  // Het onderdeel waarvan de meeste woorden genoemd zijn ("normaal profiel" → Normaal profiel 10-20 cm).
-  const stam = w => w.replace(/(en|e|s)$/, '');
-  const woorden = t.split(/[^a-zà-ÿ]+/).filter(w => w.length >= 4 && !/^(kozijn|kozijnen|raam|ramen|deur|deuren|hout|houten|buiten|binnen|glas|glazen|ruit|ruiten|alu|aluminium|kunststof|staal|stalen|metaal|metalen)$/.test(w)).map(stam);
-  let beste = null, score = 0;
-  for (const ot of object.onderdelen.values()) {
-    const namen = ot.naam.toLowerCase().split(/[^a-zà-ÿ]+/).filter(w => w.length >= 4).map(stam);
-    // Genoemde woorden tellen, niet-genoemde woorden in de naam kosten een beetje (Normaal profiel gaat voor Binnenzijde normaal prof).
-    const raak = woorden.filter(w => namen.some(n => n.startsWith(w) || w.startsWith(n))).length;
-    const sc = raak && raak - 0.1 * namen.filter(n => !woorden.some(w => n.startsWith(w) || w.startsWith(n))).length;
-    if (sc > score) { score = sc; beste = ot; }
-  }
-  const eigen = !score && zoekCode(eigenCodes[[onderdeel, plek, materiaal, ...(glas ? ['glas'] : [])].join('|')] || '');
-  const [ob, ot] = eigen || (beste ? [object, beste] : regel);
-  return { code: `${ob.code} ${ot.code}`, naam: ot.naam, object: ob.naam };
-}
-// Maat uit spraak: met eenheid zoals gezegd; zonder eenheid een kommagetal in meters,
-// vanaf 1000 in mm en anders in cm ("breedte 258" = 258 cm).
-function spraakMaat(v, eenheid) {
-  const n = parseFloat(v.replace(',', '.')); if (!(n > 0)) return null;
-  if (eenheid) return /^m(m|illi)/.test(eenheid) ? n / 1000 : /^c/.test(eenheid) ? n / 100 : n;
-  return /[.,]/.test(v) || n < 10 ? n : n >= 1000 ? n / 1000 : n / 100;
-}
-const DEFAULT_LIJN = { horizontaal: [0.15, 0.9, 0.85, 0.9], verticaal: [0.08, 0.12, 0.08, 0.85] };
-function basisLijn(f, richting) {
-  let l = f.lijnen.find(x => x.richting === richting && !x.kozijn);
-  if (!l) { const [x1, y1, x2, y2] = DEFAULT_LIJN[richting]; l = { id: nieuwId(), richting, x1, y1, x2, y2 }; f.lijnen.push(l); }
-  return l;
-}
-// Alles in één zin: "Breedte 258, hoogte 175, 4 stijlen, kozijn normaal profiel".
-// Geeft terug wat er is ingevuld; alles komt op de foto f (het actieve kozijn).
-function kozijnSpraak(f, tekst, locatie) {
-  const gedaan = [], E = '(mm|millimeter|cm|centimeter|meter|m)?';
-  let rest = tekst;
-  if (/\b(type|code)\s+(wissen|weg|verwijderen)\b/i.test(tekst)) { delete f.type; return ['type gewist']; }
-  const zet = (richting, v, e) => { const m = spraakMaat(v, e); if (m == null) return; const l = basisLijn(f, richting); delete l.uitRef; l.maat = m; l.bron = 'spraak'; gedaan.push(`${richting === 'horizontaal' ? 'breedte' : 'hoogte'} ${maatLabel(m)}`); };
-  const bij = rest.match(new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*${E}\\s*(?:bij|x|keer)\\s*(\\d+(?:[.,]\\d+)?)\\s*${E}(?![a-z])`, 'i'));
-  if (bij && !/^\s*(stijl|dorpel)/i.test(rest.slice(bij.index + bij[0].length))) {
-    zet('horizontaal', bij[1], bij[2] || bij[4]); zet('verticaal', bij[3], bij[4] || bij[2]); rest = rest.replace(bij[0], ' ');
-  }
-  // "93 cm breed en 208 hoog" (getal eerst) of "breedte 93, hoogte 208" (woord eerst); de vorm die het eerst in de zin staat gaat voor.
-  const WOORD = { horizontaal: 'breedte|breed', verticaal: 'hoogte|hoog' }, G = '(\\d+(?:[.,]\\d+)?)';
-  const vormen = {
-    getal: r => new RegExp(`(?<![\\d,.])${G}\\s*${E}\\s*(?:${WOORD[r]})(?![a-z])`, 'i'),
-    woord: r => new RegExp(`\\b(?:${WOORD[r]})\\s*(?:is|van)?\\s*${G}\\s*${E}(?![a-z])`, 'i'),
-  };
-  const eerst = v => Math.min(...['horizontaal', 'verticaal'].map(r => { const i = rest.search(vormen[v](r)); return i < 0 ? Infinity : i; }));
-  for (const v of eerst('getal') < eerst('woord') ? ['getal', 'woord'] : ['woord', 'getal'])
-    for (const richting of ['horizontaal', 'verticaal']) {
-      if (gedaan.some(g => g.startsWith(richting === 'horizontaal' ? 'breedte' : 'hoogte'))) continue;
-      const m = rest.match(vormen[v](richting));
-      if (m) { zet(richting, m[1], m[2]); rest = rest.replace(m[0], ' '); }
-    }
-  const { aantal, rest: zonder } = splitsAantal(rest);
-  if (aantal != null) {
-    const dorpel = /dorpel/i.test(rest) && !/stijl/i.test(rest);
-    basisLijn(f, dorpel ? 'horizontaal' : 'verticaal').aantal = aantal; gedaan.push(`${aantal} ${dorpel ? 'dorpels' : 'stijlen'}`); rest = zonder;
-  }
-  const type = typeUitTekst(rest, locatie);
-  if (type) { f.type = type; gedaan.push(`${type.code} ${type.naam}`); }
-  return gedaan;
-}
 // Rekent een maatpijl uit: lijnstukken, pijlpunten en waar en onder welke hoek de tekst staat.
 // tw = breedte van de tekst, s = schaal (1 op het scherm).
 function pijlVorm(x1, y1, x2, y2, tw, s = 1) {
@@ -5545,78 +5370,6 @@ const bewaarGeleerd = () => { try { localStorage.setItem(LEER_KEY, JSON.stringif
 const escRe = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const termenMetGeleerd = () => TERMEN.map(([naam, soort, vormen]) =>
   [naam, soort, [...vormen, ...Object.entries(geleerd.woorden).filter(([, t]) => t === naam).map(([w]) => escRe(w))]]);
-const isBekendWoord = w => w in geleerd.woorden || TERMEN.some(d => d[2].includes(w));
-const woordSleutel = w => w.toLowerCase().replace(/^[.,!?;:"]+|[.,!?;:"]+$/g, '');
-const vervangingTekst = v => `${v.van} → ${v.naar}`;
-function verschillen(a, b) {
-  const x = a.split(/\s+/).filter(Boolean), y = b.split(/\s+/).filter(Boolean);
-  const kx = x.map(woordSleutel), ky = y.map(woordSleutel);
-  const l = Array.from({ length: x.length + 1 }, () => new Array(y.length + 1).fill(0));
-  for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--)
-    l[i][j] = kx[i] === ky[j] ? l[i + 1][j + 1] + 1 : Math.max(l[i + 1][j], l[i][j + 1]);
-  const uit = [], weg = [], erbij = [];
-  const sluit = () => {
-    const van = weg.map(woordSleutel).filter(Boolean).join(' '), naar = erbij.join(' ').replace(/^[.,!?;:"]+|[.,!?;:"]+$/g, '');
-    if (van && naar) uit.push([van, naar]);
-    weg.length = 0; erbij.length = 0;
-  };
-  let i = 0, j = 0;
-  while (i < x.length || j < y.length) {
-    if (i < x.length && j < y.length && kx[i] === ky[j]) { sluit(); i++; j++; }
-    else if (j < y.length && (i === x.length || l[i][j + 1] >= l[i + 1][j])) erbij.push(y[j++]);
-    else weg.push(x[i++]);
-  }
-  sluit(); return uit;
-}
-// Onthoudt vervangen woorden; losse toevoegingen en gewijzigde getallen of termen niet.
-function leer(gehoord, verbeterd) {
-  const nieuw = [];
-  for (const [van, naar] of verschillen(gehoord, verbeterd)) {
-    const vw = van.split(' ');
-    if (!/\p{L}/u.test(van) || vw.length > 4 || naar.split(' ').length > 6) continue;
-    if (vw.some(isBekendWoord) || woordSleutel(naar) === van) continue;
-    let v = geleerd.vervangingen.find(x => x.van === van);
-    if (v) { v.naar = naar; v.keer++; } else geleerd.vervangingen.push(v = { van, naar, keer: 1 });
-    nieuw.push(v);
-  }
-  if (nieuw.length) bewaarGeleerd();
-  return nieuw;
-}
-// Vaste verhaspelingen van de spraakherkenning: "kozijn" wordt vaak "we zijn" of "ko zijn", en "linksboven" aan elkaar.
-const SPRAAK_FIX = [
-  [/(?<![\p{L}\d])(?:we|wij|ze|ook|ko|co|jo|go|koos)\s+zijn(?=\s+(?:\p{L}(?![\p{L}])|links|rechts|midden|boven|onder|\d)|\s*$)/giu, 'kozijn'],
-  [/(?<![\p{L}\d])(links|rechts)(boven|onder)(?![\p{L}\d])/giu, '$1 $2'],
-];
-function verbeter(tekst) {
-  const toegepast = [];
-  for (const [r, naar] of SPRAAK_FIX) tekst = tekst.replace(r, naar);
-  for (const v of [...geleerd.vervangingen].sort((a, b) => b.van.length - a.van.length)) {
-    const r = new RegExp(`(?<![\\p{L}\\d])${v.van.split(' ').map(escRe).join('\\s+')}(?![\\p{L}\\d])`, 'giu');
-    if (r.test(tekst)) { tekst = tekst.replace(r, v.naar); toegepast.push(v); }
-  }
-  return [tekst, toegepast];
-}
-const meldGeleerd = nieuw => nieuw.length && toast(`Geleerd: ${nieuw.map(vervangingTekst).join(', ')}. Dat verbeter ik voortaan zelf.`);
-const VULWOORDEN = new Set(['bij', 'van', 'het', 'een', 'met', 'aan', 'meter', 'centimeter', 'millimeter', 'keer', 'maal', 'breedte', 'hoogte',
-  'lengte', 'diepte', 'breed', 'hoog', 'lang', 'diep', 'komma', 'boven', 'onder', 'links', 'rechts', 'voor', 'achter', 'ook', 'nog', 'die', 'dat',
-  'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien']);
-const onbekendeWoorden = tekst => [...new Set(tekst.toLowerCase().split(/[^\p{L}]+/u).filter(w => w.length >= 3 && !isBekendWoord(w) && !VULWOORDEN.has(w)))];
-function woordLeren(tekst) {
-  const woorden = onbekendeWoorden(tekst);
-  if (!woorden.length) { toast('Alle woorden in deze tekst ken ik al.'); return; }
-  const soort = { onderdeel: 'onderdeel', schade: 'schade', behandeling: 'behandeling' };
-  const d = dialoog(`<h2>Woord leren</h2>
-    <label class="field"><span>Woord</span><select id="lw">${woorden.map(w => `<option>${esc(w)}</option>`).join('')}</select></label>
-    <label class="field"><span>Betekent</span><select id="lt"><option value="">Kies…</option>${TERMEN.map(([n, s]) => `<option value="${n}">${n} (${soort[s]})</option>`).join('')}</select></label>
-    <div class="actions"><button id="lx">Annuleren</button><button id="lok" class="primary" disabled>Leren</button></div>`);
-  const lt = $('#lt', d), ok = $('#lok', d);
-  lt.onchange = () => { ok.disabled = !lt.value; };
-  $('#lx', d).onclick = () => sluit(d);
-  ok.onclick = () => {
-    const w = $('#lw', d).value; geleerd.woorden[w] = lt.value; bewaarGeleerd(); sluit(d); render();
-    toast(`Geleerd: "${w}" is voortaan ${lt.value}.`);
-  };
-}
 
 function herken(invoer) {
   let t = normaliseer(invoer);
@@ -5678,13 +5431,11 @@ function herken(invoer) {
     eersteMaat: r.breedte ?? r.lengte ?? r.hoogte ?? r.diepte };
 }
 const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
-const termWeergave = x => (x.aantal != null ? `${x.aantal}x ` : '') + x.naam;
 
-// ---------- spraakherkenning (ingebouwd in de browser, gratis, geen API-sleutel) ----------
 // ---------- Android-app (Capacitor) ----------
-// In de app draait deze pagina in een WebView. Spraak, Bluetooth en bestanden lopen daar via de
+// In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.11.30-1';
+const APP_VERSIE = '2026.11.30-2';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -5724,51 +5475,6 @@ const plugin = naam => Native ? (plugins[naam] ??= maakPlugin(naam)) : null;
 const naarHex = bytes => [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
 const uitHex = hex => { const h = String(hex || '').replace(/[^0-9a-f]/gi, ''), a = new Uint8Array(h.length / 2); for (let i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return new DataView(a.buffer); };
 
-// Spraak via de spraakherkenning van Android.
-// Let op: Android meldt "gestopt" (einde spraak) vóórdat de definitieve, nauwkeurigste tekst binnenkomt.
-// Daarom wachten we na "gestopt" nog even op die laatste uitslag en ruimen pas daarna de luisteraars op.
-const NativeSpraak = {
-  laatste: '', lijst: [], klaar: null, wacht: null, stil: null,
-  async start(spraak, onTekst) {
-    const sr = plugin('SpeechRecognition');
-    const { available } = await sr.available().catch(() => ({ available: false }));
-    if (!available) throw new Error('Op deze telefoon is geen spraakherkenning beschikbaar.');
-    const r = await sr.requestPermissions().catch(() => null);
-    if (r && r.speechRecognition && r.speechRecognition !== 'granted') throw new Error('Geef BuildCalc toestemming voor de microfoon in de instellingen van Android.');
-    await this.stopLuisteren();
-    this.laatste = ''; let gestopt = false;
-    const afronden = () => {
-      if (!this.klaar) return;
-      const f = this.klaar; this.klaar = null; clearTimeout(this.wacht); clearTimeout(this.stil);
-      if (!this.laatste) spraak.fout = 'Ik heb niets verstaan. Tik op de microfoon en spreek rustig, dicht bij de telefoon.';
-      spraak.aan = false; spraak.melden();
-      if (this.laatste) onTekst(this.laatste, true);
-      this.stopLuisteren(); f();
-    };
-    this.klaar = () => {};
-    // Veiligheid: komt er na 15 s niets meer binnen (fout of stilte), dan netjes stoppen.
-    const bewaak = () => { clearTimeout(this.stil); this.stil = setTimeout(afronden, 15000); };
-    this.lijst.push(await sr.addListener('partialResults', d => {
-      const t = (d.matches?.[0] || '').trim(); bewaak();
-      if (t) this.laatste = t;
-      if (gestopt) return afronden(); // dit is de definitieve uitslag
-      if (t) onTekst(t, false);
-    }));
-    this.lijst.push(await sr.addListener('listeningState', d => {
-      if (d.status !== 'stopped' || gestopt) return;
-      gestopt = true; clearTimeout(this.wacht); this.wacht = setTimeout(afronden, 2000);
-    }));
-    spraak.aan = true; spraak.melden(); bewaak();
-    this.afronden = afronden;
-    await sr.start({ language: 'nl-NL', maxResults: 1, partialResults: true, popup: false });
-  },
-  async stopLuisteren() { const l = this.lijst; this.lijst = []; for (const x of l) try { await x.remove(); } catch {} },
-  // Handmatig stoppen: Android geeft daarna nog de definitieve tekst, die nemen we mee.
-  stop() {
-    try { plugin('SpeechRecognition')?.stop()?.catch?.(() => {}); } catch {}
-    if (this.klaar) { clearTimeout(this.wacht); this.wacht = setTimeout(() => this.afronden?.(), 1500); }
-  },
-};
 
 // Bestanden: opslaan in de app en aanbieden via het deelmenu van Android (mail, Drive, WhatsApp).
 async function nativeBewaar(blob, naam, { stil = false } = {}) {
@@ -5837,36 +5543,6 @@ async function zoekUpdate(handmatig = false) {
   } finally { UPD.bezig = false; }
 }
 
-const Spraak = {
-  rec: null, aan: false, fout: null, luisteraars: new Set(),
-  get beschikbaar() { return !!(Native || window.SpeechRecognition || window.webkitSpeechRecognition); },
-  melden() { [...this.luisteraars].forEach(f => f()); },
-  start(onTekst) {
-    this.fout = null;
-    if (Native) { NativeSpraak.start(this, onTekst).catch(e => { this.fout = e.message || String(e); this.aan = false; this.melden(); }); return; }
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { this.fout = 'Deze browser heeft geen spraakherkenning. Gebruik Chrome of Safari, of typ de tekst.'; return this.melden(); }
-    try {
-      const r = new SR(); this.rec = r;
-      r.lang = 'nl-NL'; r.interimResults = true; r.continuous = false;
-      r.onresult = e => {
-        const tekst = [...e.results].map(x => x[0].transcript).join(' ').trim();
-        onTekst(tekst, e.results[e.results.length - 1].isFinal);
-      };
-      r.onerror = e => {
-        this.fout = { 'not-allowed': 'Geef de pagina toestemming voor de microfoon. Open hem in Chrome of Safari als dat hier niet lukt.',
-          'service-not-allowed': 'Spraakherkenning is hier geblokkeerd. Open de pagina in Chrome of Safari, of typ de tekst.',
-          'no-speech': 'Ik heb niets gehoord. Probeer het nog eens.',
-          network: 'Spraakherkenning heeft hier internet nodig. Typ de tekst of probeer het later.' }[e.error]
-          || 'Spraakherkenning gaf een fout: ' + e.error;
-        this.melden();
-      };
-      r.onend = () => { this.aan = false; this.melden(); };
-      r.start(); this.aan = true; this.melden();
-    } catch (e) { this.fout = 'Spraakherkenning starten mislukt: ' + e.message; this.aan = false; this.melden(); }
-  },
-  stop() { if (Native) { NativeSpraak.stop(); return; } try { this.rec?.stop(); } catch {} this.aan = false; this.melden(); },
-};
 
 // ---------- Bluetooth-lasermeter (Leica DISTO en Bosch GLM) ----------
 // Elke meter heeft een of meer meetkanalen. Oudere DISTO's sturen de afstand op 3ab10101,
@@ -6107,87 +5783,15 @@ function koppelLaserKnop(el) {
   el.querySelectorAll('[data-laser]').forEach(b => b.onclick = () => Laser.knop());
 }
 
-// ---------- weergave van een herkende meting ----------
-function statusHtml(st) {
-  const [t, k] = { compleet: ['Compleet', 'ok'], open: ['Open ?', 'open'], opmerking: ['Opmerking', 'grijs'] }[st];
-  return `<span class="statuslabel ${k}">${t}</span>`;
-}
-function metingHtml(m, compact) {
-  const groepen = [['onderdeel', 'Onderdeel'], ['schade', 'Schade']];
-  let h = m.velden.length ? '<div class="maatvakken">' + m.velden.map(([n, w]) =>
-    `<div class="maatvak ${w === '?' ? 'open' : ''}"><small>${n}</small><b>${w}</b></div>`).join('') + '</div>' : '';
-  for (const [soort, label] of groepen) {
-    const ts = m.termen.filter(x => x.soort === soort);
-    if (ts.length) h += `<div class="termrij"><span class="tl">${label}</span>${ts.map(x => `<span class="term ${soort}">${esc(termWeergave(x))}</span>`).join('')}</div>`;
-  }
-  if (!compact && !m.velden.length && !m.termen.length) h += '<div style="color:var(--muted)">Geen maten of schilderstermen herkend.</div>';
-  return h;
-}
 
-// ---------- Spraak-tabblad ----------
-const SP = { projectId: null, submapId: null, tekst: '', gehoord: null, toegepast: [] };
-function renderSpraak(m) {
-  if (!projecten.length) { m.innerHTML = `<div class="ph">${ic('mic', 'i big')}<p>Maak eerst een project met een map aan op het scherm Projecten.</p></div>`; return; }
-  const p = vind(SP.projectId) || projecten[0];
-  const s = p.submappen.find(x => x.id === SP.submapId) || p.submappen[0];
-  m.innerHTML = `<div class="pad" style="padding-bottom:32px">
-    ${!s ? '<p style="text-align:center;color:var(--muted)">Dit project heeft nog geen map. Maak er eerst een aan.</p>' : `
-    <div style="display:grid;place-items:center;margin-top:8px"><button class="mic groot" id="spMic" aria-label="Inspreken">${ic('mic')}</button></div>
-    <div id="spMelding" class="melding" style="text-align:center"></div>
-    <label class="field"><span>Ingesproken tekst</span><textarea id="spTekst" rows="3" placeholder="Bijv. kozijn 1,50 bij 1,30 houtrot, gronden en 2x aflakken">${esc(SP.tekst)}</textarea></label>
-    <div id="spVerbeterd" style="color:var(--gold);font-size:12px;margin:-6px 0 8px"></div>
-    <div id="spHerkend"></div>
-    <div class="label">INGESPROKEN ${esc(s.naam.toUpperCase())} (${s.notities.length})</div>
-    ${s.notities.length ? s.notities.map(n => { const r = herken(n.tekst);
-      return `<button class="card notitie" data-n="${n.id}"><div class="nkop"><i>"${esc(n.tekst)}"</i>${statusHtml(r.status)}</div>${metingHtml(r, true)}</button>`; }).join('')
-      : '<div style="color:var(--muted)">Nog niets ingesproken in deze map.</div>'}`}
-  </div>`;
-  if (!s) return;
-  const ta = $('#spTekst'), out = $('#spHerkend');
-  const toon = () => {
-    SP.tekst = ta.value;
-    const r = herken(ta.value);
-    $('#spVerbeterd').textContent = SP.toegepast.length && ta.value.trim() ? 'Zelf verbeterd: ' + SP.toegepast.map(vervangingTekst).join(', ') : '';
-    out.innerHTML = ta.value.trim() ? `<div class="card" style="padding:14px"><div class="nkop"><span class="label" style="margin:0">HERKEND</span>${statusHtml(r.status)}</div>${metingHtml(r)}
-      <div style="text-align:right"><button class="ghost" id="spLeer" style="color:var(--gold)">${ic('leer')} Woord leren</button></div></div>
-      <button class="primary" id="spOpslaan">Opslaan in ${esc(s.naam)}</button>` : '';
-    const ok = $('#spOpslaan');
-    if ($('#spLeer')) $('#spLeer').onclick = () => woordLeren(ta.value);
-    if (ok) ok.onclick = () => {
-      Spraak.stop();
-      const tekst = ta.value.trim(), gehoord = SP.gehoord;
-      s.notities = s.notities || []; s.notities.unshift({ id: nieuwId(), tekst, gemaakt: new Date().toISOString() });
-      const nieuw = gehoord != null ? leer(gehoord, tekst) : [];
-      SP.tekst = ''; SP.gehoord = null; SP.toegepast = []; bewaar(); render(); meldGeleerd(nieuw);
-    };
-  };
-  ta.oninput = toon; toon();
-  koppelMic($('#spMic'), $('#spMelding'), 'Tik op de microfoon, of typ hieronder.', (tekst) => { const [v, t] = verbeter(tekst); SP.gehoord = v; SP.toegepast = t; ta.value = v; toon(); });
-  m.querySelectorAll('[data-n]').forEach(b => b.onclick = () => wijzigNotitie(s, s.notities.find(n => n.id === b.dataset.n)));
-}
-function koppelMic(knop, melding, rust, onTekst) {
-  const update = () => {
-    if (!knop.isConnected) { Spraak.luisteraars.delete(update); return; }
-    knop.classList.toggle('aan', Spraak.aan);
-    knop.innerHTML = Spraak.aan ? ic('stop') : ic('mic');
-    // Na het luisteren de uitslag laten staan in plaats van terug te springen naar de rusttekst.
-    if (Spraak.fout) melding.textContent = Spraak.fout;
-    else if (Spraak.aan) melding.textContent = 'Ik luister… spreek je maten en opmerkingen in.';
-    else if (!melding.textContent || melding.textContent.startsWith('Ik luister')) melding.textContent = rust;
-    melding.classList.toggle('fout', !!Spraak.fout);
-  };
-  Spraak.luisteraars.add(update); update();
-  // Tekst die binnenkomt nadat het venster al dicht is, wordt genegeerd.
-  knop.onclick = () => Spraak.aan ? Spraak.stop() : Spraak.start((tekst, klaar) => { if (knop.isConnected) onTekst(tekst, klaar); });
-}
 function wijzigNotitie(s, n) {
   const d = dialoog(`<h2>Ingesproken regel aanpassen</h2><label class="field"><textarea rows="4" id="nt">${esc(n.tekst)}</textarea></label>
     <div style="color:var(--muted);font-size:12px">Vul ontbrekende maten aan, bijv. "hoogte 2,10".</div>
     <div class="actions"><button id="nweg" class="danger">Verwijderen</button><button id="nok">Opslaan</button></div>`);
-  $('#nok', d).onclick = () => { const v = $('#nt', d).value.trim(), oud = n.tekst; const nieuw = v ? leer(oud, v) : [];
+  $('#nok', d).onclick = () => { const v = $('#nt', d).value.trim();
     if (v) { n.tekst = v; for (const f of s.fotos) for (const lb of f.labels || []) if (lb.id === n.id) { lb.notitie = v;
       const p0 = postenVoorNotitie(v, '')[0] || {}, m0 = herken(zonderExtra(v)), b = p0.breedte ?? m0.breedte, h = p0.hoogte ?? m0.hoogte;
-      for (const l of f.lijnen) if (l.kozijn === lb.tekst) { if (l.richting === 'horizontaal' && b != null) l.maat = b; if (l.richting === 'verticaal' && h != null) l.maat = h; } } bewaar(); } sluit(d); render(); meldGeleerd(nieuw); };
+      for (const l of f.lijnen) if (l.kozijn === lb.tekst) { if (l.richting === 'horizontaal' && b != null) l.maat = b; if (l.richting === 'verticaal' && h != null) l.maat = h; } } bewaar(); } sluit(d); render(); };
   $('#nweg', d).onclick = async () => {
     sluit(d);
     if (await bevestig('Regel verwijderen?', 'Deze ingesproken regel wordt verwijderd.')) { s.notities = s.notities.filter(x => x !== n);
@@ -6205,7 +5809,7 @@ function wijzigNotitie(s, n) {
 const STEEN = { cm: { t: 'In cm', w: 0.01, ph: 'Bijv. 120' }, lagen: { t: 'Lagen hoog', w: 0.062, ph: 'Aantal lagen', u: '6,2 cm per laag' }, stenen: { t: 'Stenen plat', w: 0.22, ph: 'Aantal stenen', u: '22 cm per steen' } };
 const getal = t => { const v = parseFloat(String(t).replace(',', '.')); return isFinite(v) ? v : null; };
 function maatSheet(lijn) {
-  const richting = lijn.richting === 'horizontaal' ? 'horizontale' : 'verticale', metMic = !V?.p?.simpel;
+  const richting = lijn.richting === 'horizontaal' ? 'horizontale' : 'verticale';
   let bron = 'hand', soort = 'cm';
   const kantoorTellen = opKantoorNu();   // stenen of lagen tellen kan alleen op kantoor
   const lengteO = V && lijn.kozijn ? ondVan(foto()).find(o => o.letter === lijn.kozijn) : null;
@@ -6214,7 +5818,6 @@ function maatSheet(lijn) {
     <div style="display:flex;gap:16px;align-items:center">
       <label class="field" style="flex:1;margin:0"><span id="mLbl">Maat in cm</span><input id="mt" inputmode="decimal" style="font-size:22px;font-weight:600"
         value="${lijn.maat != null ? String(Math.round(lijn.maat * 1000) / 10).replace('.', ',') : ''}"></label>
-      ${metMic ? `<button class="mic" id="mMic" aria-label="Inspreken">${ic('mic')}</button>` : ''}
     </div>
     <div id="mUit" style="font-size:18px;font-weight:600;color:var(--a2);margin:10px 0 0 4px;min-height:1.2em"></div>
     <div id="mMelding" class="melding"></div>
@@ -6251,22 +5854,11 @@ function maatSheet(lijn) {
     else if (aantal == null) { delete lijn.uitRef; lijn.maat = null; lijn.bron = null; delete lijn.stenen; }
     bewaar(); afsluiten(); tekenUI();
   };
-  const afsluiten = () => { Spraak.stop(); Laser.opMeting = V ? laserOpLijn : null; Laser.luisteraars.delete(laserUpdate); sluit(s); };
+  const afsluiten = () => { Laser.opMeting = V ? laserOpLijn : null; Laser.luisteraars.delete(laserUpdate); sluit(s); };
   s.onclick = e => { if (e.target === s) afsluiten(); };
   $('#mOk', s).onclick = opslaan;
   inp.onkeydown = e => { if (e.key === 'Enter') opslaan(); };
   if ($('#mWis', s)) $('#mWis', s).onclick = () => { inp.value = ''; opslaan(); };
-  if (metMic) koppelMic($('#mMic', s), melding, '', (tekst, klaar = true) => {
-    if (!klaar) { melding.textContent = `"${tekst}"…`; return; } // pas invullen als de zin af is
-    const { aantal, rest } = splitsAantal(tekst);
-    const r = herken(rest);
-    if (r.eersteMaat != null) { soort = 'cm'; inp.value = String(Math.round(r.eersteMaat * 1000) / 10).replace('.', ','); bron = 'spraak'; toon(); }
-    if (aantal != null) { lijn.aantal = aantal; bewaar(); tekenUI(); }
-    const type = V && typeUitTekst(rest, V.s.naam);
-    if (type) { foto().type = type; bewaar(); tekenUI(); melding.textContent = `"${tekst}" → ${type.code} ${type.naam}`; return; }
-    melding.textContent = r.eersteMaat != null || aantal != null ? `"${tekst}"` + (aantal != null ? ` → ${aantal} stijlen` : '') : `Geen maat verstaan in "${tekst}".`;
-    if (r.eersteMaat != null) setTimeout(() => { if (s.isConnected) opslaan(); }, 700);
-  });
   const laserUpdate = () => { $('#mLaser', s).innerHTML = laserKnopHtml(); koppelLaserKnop($('#mLaser', s)); };
   Laser.luisteraars.add(laserUpdate); laserUpdate();
   // Laser: direct opslaan zonder bevestiging en door naar de volgende open lijn.
@@ -6760,7 +6352,7 @@ function codeKiezer(titel, huidig = '', metStandaard = false, bestek = null) {
 }
 // Tik op Code of Type in een meetstaat: de codekiezer voor die notitie, zoals het lege vakje in Topcalc.
 document.addEventListener('click', async e => {
-  const td = e.target.closest?.('[data-ncode]'); if (!td || td.closest('.vspraak')) return;
+  const td = e.target.closest?.('[data-ncode]'); if (!td) return;
   e.stopPropagation(); e.preventDefault();
   const n = projecten.flatMap(p => p.submappen.flatMap(s => s.notities || [])).find(x => x.id === td.dataset.ncode); if (!n) return;
   const huidig = n.code || (td.parentElement.children[0].textContent !== '?' ? `${td.parentElement.children[0].textContent} ${td.parentElement.children[1].textContent}` : '');
@@ -6939,21 +6531,6 @@ function notitieDelen(tekst) {
   const naam = ding ? `${ding[1][0].toUpperCase()}${ding[1].slice(1).toLowerCase()} ${ding[2].toUpperCase()}` : '';
   const waar = plek ? plek[0].toLowerCase().replace(/\s+/g, ' ') : '';
   return { naam, ding: ding ? ding[1].toLowerCase() : '', letter: ding ? ding[2].toUpperCase() : '', waar };
-}
-// Ruw kader rond de genoemde plek.
-function ruwKader(l) {
-  const w = 0.22, h = 0.3, x0 = Math.max(0.04, Math.min(0.96 - w, l.x - w / 2)), y0 = Math.max(0.04, Math.min(0.92 - h, l.y - h / 2));
-  return { x0, y0, x1: x0 + w, y1: y0 + h };
-}
-// Breedte- en hoogtelijn van één kozijn, zoals de gewone maatlijnen; de letter klein linksboven in het kozijn.
-function kozijnLijnen(f, label, k, { b, h }) {
-  const L = label.tekst, oud = f.lijnen.filter(l => l.kozijn === L);
-  const hor = oud.find(l => l.richting === 'horizontaal'), ver = oud.find(l => l.richting === 'verticaal');
-  f.lijnen = f.lijnen.filter(l => l.kozijn !== L);
-  const yb = Math.min(0.97, k.y1 + 0.03), xh = Math.max(0.02, k.x0 - 0.025);
-  f.lijnen.push({ id: hor?.id || nieuwId(), kozijn: L, richting: 'horizontaal', x1: k.x0, y1: yb, x2: k.x1, y2: yb, maat: b ?? hor?.maat ?? null, bron: 'spraak' },
-    { id: ver?.id || nieuwId(), kozijn: L, richting: 'verticaal', x1: xh, y1: k.y0, x2: xh, y2: k.y1, maat: h ?? ver?.maat ?? null, bron: 'spraak' });
-  Object.assign(label, { x: k.x0 + 0.035, y: k.y0 + 0.04 });
 }
 // Maten zoals in Topcalc: hele centimeters. Strekkend = 2 × (B + H) plus extra stijlen en dorpels; 0 als de code geen m1 is.
 const cmGetal = v => String(Math.round(v * 100));
@@ -9194,7 +8771,6 @@ const VERTALING = {
   "Map verwijderen?": ["Delete folder?", "Ordner löschen?"],
   "Nog geen mappen. Maak er een aan, bijvoorbeeld Voorgevel of Achtergevel.": ["No folders yet. Create one, for example Voorgevel (front) or Achtergevel (rear).", "Noch keine Ordner. Lege einen an, zum Beispiel Voorgevel (Vorderseite) oder Achtergevel (Rückseite)."],
   "Nog geen foto's in deze map": ["No photos in this folder yet", "Noch keine Fotos in diesem Ordner"],
-  "Tik op de gouden cameraknop om een foto te maken. Wil je iets inspreken zonder foto, tik dan op de microfoon ernaast.": ["Tap the gold camera button to take a photo. To dictate without a photo, tap the microphone next to it.", "Tippe auf den goldenen Kameraknopf, um ein Foto zu machen. Zum Einsprechen ohne Foto tippe auf das Mikrofon daneben."],
   "Foto maken": ["Take photo", "Foto aufnehmen"],
   "Foto uit galerij": ["Photo from gallery", "Foto aus Galerie"],
   "Foto verwijderen": ["Delete photo", "Foto löschen"],
@@ -9209,10 +8785,8 @@ const VERTALING = {
   "Bekijken": ["View", "Ansehen"],
   "Horizontaal": ["Horizontal", "Horizontal"],
   "Verticaal": ["Vertical", "Vertikal"],
-  "Tik op Lijn en trek een lijn over het kozijn. Spreek daarna de maat in.": ["Tap Line and draw a line across the frame. Then say the measurement.", "Tippe auf Linie und zieh eine Linie über den Rahmen. Sprich danach das Maß ein."],
   "Tik op Lijn en trek een lijn over het kozijn. Tik daarna op de lijn om de maat in te vullen.": ["Tap Line and draw a line across the frame. Then tap the line to enter the measurement.", "Tippe auf Linie und zieh eine Linie über den Rahmen. Tippe danach auf die Linie, um das Maß einzugeben."],
   "Laser verbonden": ["Laser connected", "Laser verbunden"], "Laser zoeken…": ["Searching laser…", "Laser wird gesucht…"],
-  "SLIM HERKENNEN": ["SMART RECOGNITION", "INTELLIGENTE ERKENNUNG"], "Geleerde woorden": ["Learned words", "Gelernte Wörter"],
   "Inspreken": ["Dictate", "Einsprechen"], "Niet beschikbaar op dit toestel of in deze versie": ["Not available on this device or in this version", "Auf diesem Gerät oder in dieser Version nicht verfügbar"],
   "Extra stijlen": ["Extra mullions", "Zusätzliche Pfosten"], "Extra dorpels": ["Extra transoms", "Zusätzliche Kämpfer"],
   "Project ontvangen": ["Receive project", "Projekt empfangen"], "Rapport openen": ["Open report", "Bericht öffnen"], "PDF opslaan": ["Save PDF", "PDF speichern"], "OPSLAG": ["STORAGE", "SPEICHER"],
@@ -9245,21 +8819,12 @@ const VERTALING = {
   "Nu de horizontale lijn": ["Now the horizontal line", "Jetzt die horizontale Linie"],
   "Nu de verticale lijn": ["Now the vertical line", "Jetzt die vertikale Linie"],
   "Inspreken": ["Dictate", "Diktieren"],
-  "Tik op de microfoon, of typ hieronder.": ["Tap the microphone, or type below.", "Tippe auf das Mikrofon oder tippe unten."],
-  "Ik luister… spreek je maten en opmerkingen in.": ["Listening… say your measurements and notes.", "Ich höre zu… sprich deine Maße und Anmerkungen ein."],
-  "Ik heb niets gehoord. Probeer het nog eens.": ["I didn't hear anything. Please try again.", "Ich habe nichts gehört. Versuch es noch einmal."],
   "Ingesproken tekst": ["Dictated text", "Diktierter Text"],
   "Bijv. kozijn 1,50 bij 1,30 houtrot, gronden en 2x aflakken": ["E.g. kozijn 1,50 bij 1,30 houtrot, gronden en 2x aflakken (speak Dutch)", "Z. B. kozijn 1,50 bij 1,30 houtrot, gronden en 2x aflakken (Niederländisch sprechen)"],
-  "HERKEND": ["RECOGNISED", "ERKANNT"],
-  "Geen maten of schilderstermen herkend.": ["No measurements or painting terms recognised.", "Keine Maße oder Malerbegriffe erkannt."],
   "Opslaan in": ["Save in", "Speichern in"],
   "Notitie aanpassen": ["Edit note", "Notiz bearbeiten"],
   "Notitie verwijderen?": ["Delete note?", "Notiz löschen?"],
   "Deze notitie wordt verwijderd.": ["This note will be deleted.", "Diese Notiz wird gelöscht."],
-  "Deze browser heeft geen spraakherkenning. Gebruik Chrome of Safari, of typ de tekst.": ["This browser has no speech recognition. Use Chrome or Safari, or type the text.", "Dieser Browser hat keine Spracherkennung. Nutze Chrome oder Safari oder tippe den Text."],
-  "Geef de pagina toestemming voor de microfoon. Open hem in Chrome of Safari als dat hier niet lukt.": ["Allow this page to use the microphone. Open it in Chrome or Safari if that does not work here.", "Erlaube der Seite den Zugriff aufs Mikrofon. Öffne sie in Chrome oder Safari, falls das hier nicht klappt."],
-  "Spraakherkenning heeft hier internet nodig. Typ de tekst of probeer het later.": ["Speech recognition needs internet here. Type the text or try later.", "Die Spracherkennung braucht hier Internet. Tippe den Text oder versuche es später."],
-  "Spraakherkenning is hier geblokkeerd. Open de pagina in Chrome of Safari, of typ de tekst.": ["Speech recognition is blocked here. Open the page in Chrome or Safari, or type the text.", "Die Spracherkennung ist hier blockiert. Öffne die Seite in Chrome oder Safari oder tippe den Text."],
   "Maat ontbreekt": ["Measurement missing", "Maß fehlt"],
   "Let op": ["Note", "Achtung"],
   "Zonder maat": ["Without measurement", "Ohne Maß"],
@@ -9270,19 +8835,14 @@ const VERTALING = {
   "Lengte (m)": ["Length (m)", "Länge (m)"],
   "Maat": ["Measurement", "Maß"],
   "Geleerd": ["Learned", "Gelernt"],
-  "Leren": ["Learn", "Lernen"],
-  "Woord leren": ["Learn word", "Wort lernen"],
   "Woord": ["Word", "Wort"],
   "Betekent": ["Means", "Bedeutet"],
   "De app leert van je correcties en past ze de volgende keer zelf toe. Alles blijft op dit toestel.": ["The app learns from your corrections and applies them itself next time. Everything stays on this device.", "Die App lernt aus deinen Korrekturen und wendet sie beim nächsten Mal selbst an. Alles bleibt auf diesem Gerät."],
-  "Nog niets geleerd. Verbeter een ingesproken tekst voor je opslaat, of tik op \"Woord leren\".": ["Nothing learned yet. Correct a dictated text before saving, or tap \"Learn word\".", "Noch nichts gelernt. Korrigiere einen diktierten Text vor dem Speichern oder tippe auf „Wort lernen“."],
   "WOORDVERBETERINGEN": ["WORD CORRECTIONS", "WORTKORREKTUREN"],
   "EIGEN WOORDEN": ["OWN WORDS", "EIGENE WÖRTER"],
   "EIGEN TOPCALC-CODES": ["OWN TOPCALC CODES", "EIGENE TOPCALC-CODES"],
   "Alles wissen": ["Clear everything", "Alles löschen"],
   "Alles vergeten?": ["Forget everything?", "Alles vergessen?"],
-  "Alle geleerde woorden, verbeteringen en eigen codes worden gewist.": ["All learned words, corrections and own codes will be erased.", "Alle gelernten Wörter, Korrekturen und eigenen Codes werden gelöscht."],
-  "Alle woorden in deze tekst ken ik al.": ["I already know all words in this text.", "Ich kenne schon alle Wörter in diesem Text."],
   "1 keer verbeterd": ["corrected once", "einmal korrigiert"],
   "Eigen sleutel op dit toestel": ["Own key on this device", "Eigener Schlüssel auf diesem Gerät"],
   "Ingebouwde sleutel": ["Built-in key", "Eingebauter Schlüssel"],
@@ -9308,8 +8868,6 @@ const VERTALING = {
   "foto's": ["photos", "Fotos"],
   "open": ["open", "offen"],
   "Op volgorde van object en onderdeel, gelijke codes opgeteld. Zo typ je ze in één keer over in Topcalc.": ["Sorted by object and component, equal codes added up. So you can type them into Topcalc in one go.", "Nach Objekt und Bauteil sortiert, gleiche Codes addiert. So tippst du sie in einem Rutsch in Topcalc ein."],
-  "Nog geen posten. Spreek opnames in via het tabblad Spraak, bijvoorbeeld \"kozijn 1,50 bij 1,30 gronden en 2x aflakken\".": ["No items yet. Dictate entries on the Voice tab, for example \"kozijn 1,50 bij 1,30 gronden en 2x aflakken\".", "Noch keine Posten. Diktiere Aufnahmen im Tab Sprache, zum Beispiel „kozijn 1,50 bij 1,30 gronden en 2x aflakken“."],
-  "Nog geen posten. Spreek opnames in via het tabblad Spraak.": ["No items yet. Dictate entries on the Voice tab.", "Noch keine Posten. Diktiere Aufnahmen im Tab Sprache."],
   "TOPCALC-KOPPELINGEN": ["TOPCALC LINKS", "TOPCALC-ZUORDNUNGEN"],
   "De app kiest de code uit je Topcalc-lijst op onderdeel, binnen of buiten, materiaal en maat. Tik op een koppeling om een andere code te kiezen.": ["The app picks the code from your Topcalc list by component, inside or outside, material and size. Tap a link to choose another code.", "Die App wählt den Code aus deiner Topcalc-Liste nach Bauteil, innen oder außen, Material und Größe. Tippe auf eine Zuordnung, um einen anderen Code zu wählen."],
   "Topcalc-code (object en onderdeel)": ["Topcalc code (object and component)", "Topcalc-Code (Objekt und Bauteil)"],
@@ -9330,7 +8888,6 @@ const VERTALING = {
   "Verbinden…": ["Connecting…", "Verbinde…"],
   "Je kunt toch exporteren; open posten staan gemarkeerd.": ["You can still export; open items are marked.", "Du kannst trotzdem exportieren; offene Posten sind markiert."],
   "De lijnen blijven op hun plek.": ["The lines stay in place.", "Die Linien bleiben an ihrem Platz."],
-  "Dat verbeter ik voortaan zelf.": ["I'll correct that myself from now on.", "Das korrigiere ich ab jetzt selbst."],
   "Teken eerst een lijn om de maat op te zetten.": ["First draw a line to put the measurement on.", "Zeichne zuerst eine Linie für das Maß."],
   "Foto ontbreekt": ["Photo missing", "Foto fehlt"],
   "Foto kon niet blijvend worden bewaard: de opslag van deze browser is vol of geblokkeerd. Maak een back-up.": ["Photo could not be stored permanently: this browser's storage is full or blocked. Make a backup.", "Foto konnte nicht dauerhaft gespeichert werden: Der Speicher dieses Browsers ist voll oder blockiert. Erstelle ein Backup."],
@@ -9344,7 +8901,6 @@ const VERTALING = {
   "Minder": ["Less", "Weniger"],
   "Meer": ["More", "Mehr"],
   "In meters, of in mm bij een heel getal. Zeg of typ ook \"4 stijlen\".": ["In metres, or in mm for a whole number. You can also say or type \"4 stijlen\".", "In Metern, oder in mm bei einer ganzen Zahl. Sag oder tippe auch \"4 stijlen\"."],
-  "Kozijn inspreken": ["Dictate frame", "Rahmen einsprechen"],
   "Back-up naar Google Drive": ["Backup to Google Drive", "Backup auf Google Drive"],
   "Dagelijks automatisch naar Downloads": ["Daily automatic to Downloads", "Täglich automatisch in Downloads"],
   "Laatste automatische back-up:": ["Last automatic backup:", "Letztes automatisches Backup:"],
@@ -9359,7 +8915,6 @@ const VERTALING = {
   "Later": ["Later", "Später"],
   "Opmerking": ["Note", "Notiz"],
   "Tik op de foto waar de opmerking moet komen": ["Tap the photo where the note should go", "Tippe auf das Foto, wo die Notiz hin soll"],
-  "Typ, of tik op de microfoon en spreek in.": ["Type, or tap the microphone and speak.", "Tippe, oder tippe auf das Mikrofon und sprich."],
   "Bijvoorbeeld: 54 stuks van deze": ["For example: 54 of these", "Zum Beispiel: 54 Stück davon"],
   "Na elk verstuurd project wordt er automatisch een back-up van dat project bewaard.": ["After each sent project, a backup of that project is saved automatically.", "Nach jedem gesendeten Projekt wird automatisch ein Backup dieses Projekts gespeichert."],
   "Na elk verstuurd project komt er automatisch een back-up van dat project in Downloads.": ["After each sent project, a backup of that project is saved to Downloads automatically.", "Nach jedem gesendeten Projekt landet automatisch ein Backup dieses Projekts in Downloads."],
@@ -9403,7 +8958,6 @@ const VERTALING = {
   "Rapport klaar": ["Report ready", "Bericht fertig"],
   "De PDF staat klaar om te delen via WhatsApp, mail of een andere app.": ["The PDF is ready to share via WhatsApp, email or another app.", "Das PDF ist bereit zum Teilen per WhatsApp, E-Mail oder einer anderen App."],
   "Delen": ["Share", "Teilen"],
-  "Ik heb niets verstaan. Tik op de microfoon en spreek rustig, dicht bij de telefoon.": ["I didn't catch anything. Tap the microphone and speak calmly, close to the phone.", "Ich habe nichts verstanden. Tippe auf das Mikrofon und sprich ruhig, nah am Telefon."]
 };
 // Teksten met een getal of naam erin: [patroon, Engels, Duits]
 const VERTAAL_PATRONEN = [
