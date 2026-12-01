@@ -2576,14 +2576,14 @@ function mpTeken() {
   const fam = mpFamilie();
   svg.innerHTML = mpRasterSvg(W, H, zs) + mpLijnenOp(s, MP.f.id).filter(x => !x.vier).sort((a, b) => (a.id === MP.sel) - (b.id === MP.sel)).map(x => {
     const nu = x.id === MP.sel, d = mpBeeldLijn(x), x1 = d.a[0] * W, y1 = d.a[1] * H, x2 = d.b[0] * W, y2 = d.b[1] * H;
-    const romp = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(0,0,0,0)" stroke-width="${hit}" data-romp="${x.id}"/>`;
+    const romp = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(0,0,0,0)" stroke-width="${hit}" stroke-linecap="round" data-romp="${x.id}"/>`;
     const rus = mpRustig(x, fam); if (rus === 'weg') return '';
     if (rus) return `<g><g opacity=".7" data-vaag="1" pointer-events="none"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="${3 / zs}" opacity=".5"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${MP_KL}" stroke-width="${1.4 / zs}" stroke-dasharray="${5 / zs} ${3 / zs}"/></g>${romp}</g>`;
     if (mpAchter(x)) return '';   // lasermaten (referentie) weg; knop Alle laat ze weer zien
     if (!mpZichtbaar(x)) return '';
     { const t = mpTekst(s, x), fs = 14 / zs, w = t.length * fs * .58, mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - 6 / zs - fs * .35; vakken.push([mx - w / 2, my - fs / 2, mx + w / 2, my + fs / 2]); }
     return `<g>${mpPijlSvg(d, W, H, nu ? MP_NU : mpKleur(x), mpTekst(s, x), zs, nu ? 2.6 : 2)}
-      <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(0,0,0,0)" stroke-width="${hit}" data-romp="${x.id}"/>
+      <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(0,0,0,0)" stroke-width="${hit}" stroke-linecap="round" data-romp="${x.id}"/>
       ${nu ? [[x1, y1], [x2, y2]].map(([px, py], i) => `<circle cx="${px}" cy="${py}" r="${hit}" fill="rgba(0,0,0,0)" data-punt="${i}" data-van="${x.id}"/><circle cx="${px}" cy="${py}" r="${rh}" fill="rgba(0,0,0,.25)" stroke="${MP_NU}" stroke-width="${2 / zs}" pointer-events="none"/>`).join('') : ''}</g>`;
   }).join('') + mpVierSvg(W, H, zs, vakken);
   mpBalk(); mpKnoppen();
@@ -2775,7 +2775,14 @@ function mpGebaren(stage) {
     if (punt) { const x = lijn(punt.dataset.van), i = +punt.dataset.punt, d = mpBeeldLijn(x); sleep = { soort: 'punt', x, i, d, start: mpNorm(e.clientX, e.clientY), van: [...(i ? d.b : d.a)] }; mpLoep(i ? d.b : d.a, d, e.clientX); }
     else if (rh) { const r = MP.s.mp.raster[MP.f.id], i = +rh.dataset.rhoek; MP.sel = 'raster'; sleep = { soort: 'rhoek', r, i, start: mpNorm(e.clientX, e.clientY), van: [...r.p[i]] }; mpLoep(r.p[i], null, e.clientX); }
     else if (romp) { const x = lijn(romp.dataset.romp);
-      if (MP.sel !== x.id) { MP.sel = x.id; mpTeken(); sleep = { soort: 'tik' }; }
+      // Met de muis (pc): meteen slepen, ook als de lijn nog niet gekozen was. Bij een uiteinde (buitenste 20%) verschuift
+      // dat uiteinde, in het midden de hele lijn. Op de telefoon eerst tikken om te kiezen (geen per ongeluk verschoven lijnen).
+      if (MP.sel !== x.id && e.pointerType === 'mouse') { MP.sel = x.id; const d = mpBeeldLijn(x), st = mpNorm(e.clientX, e.clientY);
+        const dx = d.b[0] - d.a[0], dy = d.b[1] - d.a[1], t = ((st[0] - d.a[0]) * dx + (st[1] - d.a[1]) * dy) / (dx * dx + dy * dy || 1);
+        if (t < .2 || t > .8) { const i = t > .8 ? 1 : 0; sleep = { soort: 'punt', x, i, d, start: st, van: [...(i ? d.b : d.a)], muis: [e.clientX, e.clientY] }; }
+        else sleep = { soort: 'lijn', x, start: st, a: d.a, b: d.b, muis: [e.clientX, e.clientY] };
+        mpTeken(); }
+      else if (MP.sel !== x.id) { MP.sel = x.id; mpTeken(); sleep = { soort: 'tik' }; }
       else { const d = mpBeeldLijn(x); sleep = { soort: 'lijn', x, start: mpNorm(e.clientX, e.clientY), a: d.a, b: d.b }; } }
     else { const st = mpNorm(e.clientX, e.clientY);
       // Geen lijn: terwijl je het gevelraster zet (dan alleen de 4 hoeken slepen), of als je naast de foto begint.
@@ -2808,6 +2815,7 @@ function mpGebaren(stage) {
         MP.s.mp.lijn.push(x); sleep.x = x; sleep.d = { a: [...sleep.start], b: [...nu] }; MP.sel = x.id; }
       sleep.d.b = [mpKlem(nu[0]), mpKlem(nu[1])]; mpRecht(sleep.d, 1); sleep.x.a = mpVanBeeld(sleep.d.a); sleep.x.b = mpVanBeeld(sleep.d.b);
       mpLoep(sleep.d.b, sleep.d, e.clientX); MP.sleept = true; mpTeken(); return; }
+    if (sleep.muis && !sleep.bewogen && Math.hypot(e.clientX - sleep.muis[0], e.clientY - sleep.muis[1]) < 5) return;   // klik zonder slepen: alleen kiezen
     const dx = nu[0] - sleep.start[0], dy = nu[1] - sleep.start[1];
     if (sleep.soort === 'vtik' || sleep.soort === 'vhoek') { const q = [mpKlem(sleep.van[0] + dx), mpKlem(sleep.van[1] + dy)];
       if (sleep.soort === 'vtik') MP.vierNu = mpVanBeeld(q); else { sleep.q.p[sleep.i] = mpVanBeeld(q); mpVierZet(MP.s, sleep.q); }
@@ -5451,7 +5459,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.01-1';
+const APP_VERSIE = '2026.12.01-2';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
