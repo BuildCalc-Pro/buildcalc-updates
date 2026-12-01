@@ -2061,6 +2061,8 @@ function mpRaster0(s, fid, diep = 0) {
     // Nog niet compleet: een andere foto van dezelfde gevel met een raster en lasermaten geeft de maten (zelfde 4 gevelhoeken).
     if ((!B || !H) && !diep) for (const [gi, g] of (s.fotos || []).entries()) { if (g.id === fid) continue;
       const e = mpRaster(s, g.id, 1); if (!e || e.bron.B === 'vorm' || e.bron.H === 'vorm') continue;
+      // Alleen een raster over dezelfde gevel: een detailfoto met het raster op één kozijn heeft een heel andere verhouding.
+      const va = mpRasterAsp(r), ea = e.B / e.H; if (!(va > 0 && ea > 0) || Math.max(va / ea, ea / va) > 1.3) continue;
       if (!B && !H) { B = e.B; H = e.H; bron.B = bron.H = 'foto'; } else if (B) { H = B * e.H / e.B; bron.H = 'foto'; } else { B = H * e.B / e.H; bron.B = 'foto'; }
       bron.foto = gi + 1; break; }
     const asp = (B && !H) || (H && !B) ? mpRasterAsp(r) : 0;
@@ -2422,7 +2424,8 @@ function mpZetRecht(aan, stil) {
   const s = MP.s, f = MP.f, r = mpRasterBeeld(s, f.id), img = $('#mpimg', MP.el);
   if (aan && (!r || !mpRasterGezet(s, f.id))) return mpVierStart(true, true);
   s.mp.rechtAan = !!aan; bewaar();
-  const klaar = (src, R, w, h) => { MP.R = R; img.onload = () => { if (!MP || MP.f !== f) return; MP.iw = w; MP.ih = h; MP.z = { s: 1, tx: 0, ty: 0 }; MP.stH = null; mpSchik(); mpVulGevel(); }; img.src = src; };
+  const klaar = (src, R, w, h) => { if (img.src === src && img.complete) { MP.R = R; MP.iw = w; MP.ih = h; mpTeken(); return; }
+    img.onload = () => { if (!MP || MP.f !== f) return; MP.R = R; MP.iw = w; MP.ih = h; MP.z = { s: 1, tx: 0, ty: 0 }; MP.stH = null; mpSchik(); mpVulGevel(); }; img.src = src; };
   if (!aan) { klaar(MP.bron, null, MP.ow, MP.oh); if (!stil) toast('Originele foto.'); return; }
   const R = mpRechtBeeld(MP.orig, r); if (!R) return toast('Rechttrekken lukt niet: kijk of de 4 hoeken van het raster goed staan.');
   klaar(R.url, R, R.OW, R.OH); if (!stil) toast(mpRaster(s, f.id) ? 'Gevel rechtgetrokken, schaal staat vast. Trek nu je lijnen.' : 'Gevel rechtgetrokken. Nog geen maat bekend: typ op één lijn je lasermaat, dan rekent de hele gevel.', 5000);
@@ -3120,7 +3123,7 @@ function mpBalk() {
       s.mp.lijn = s.mp.lijn.filter(y => !weg.includes(y)); s.mp.vier = vierWas.filter(y => y !== q); MP.sel = null; bewaar(); mpTeken();
       return ongedaanToast('Vlak (4 hoeken) weg.', () => { s.mp.lijn = lijnWas; s.mp.vier = vierWas; bewaar(); if (MP) mpTeken(); }); }
     const kopie = { ...x }, idx = s.mp.lijn.indexOf(x);
-    s.mp.lijn = s.mp.lijn.filter(y => y !== x); MP.sel = null; bewaar(); mpTeken();
+    s.mp.lijn = s.mp.lijn.filter(y => y !== x); MP.sel = null; mpRasterVergeet(); bewaar(); if (MP.R && mpRasterGezet(s, f.id)) mpZetRecht(true, true); mpTeken();
     ongedaanToast(`${mpNaam(x)} weg.`, () => { s.mp.lijn.splice(idx, 0, kopie); bewaar(); if (MP) mpTeken(); }); };
   const tc = $('#mptc', bk); if (tc) tc.onclick = () => {
     const n = mpCm(i.value); if (n != null && Math.round(n) !== calc) x.hand = Math.round(n);
@@ -5459,7 +5462,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.01-2';
+const APP_VERSIE = '2026.12.01-3';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
