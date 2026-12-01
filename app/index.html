@@ -2044,7 +2044,7 @@ function mpRaster(s, fid, diep = 0) {
 }
 function mpRaster0(s, fid, diep = 0) {
   const r = mpRasterRuw(s, fid); if (!r) return null;
-  let B = r.B > 0 ? r.B : null, H = r.H > 0 ? r.H : null; const bron = { B: B ? 'typ' : null, H: H ? 'typ' : null };
+  let B = r.B > 0 ? r.B : null, H = r.H > 0 ? r.H : null; const bron = { B: B ? (r.koppel ? 'koppel' : 'typ') : null, H: H ? (r.koppel ? 'koppel' : 'typ') : null };
   // Bekende maten op het raster (d = deel van de gevelbreedte of -hoogte). Een lasermaat van een kozijn of pui (korter dan
   // 80% van de gevel) meet het hele kozijn, ook wat achter het metselwerk en de waterslag zit. Is er in die richting ook een
   // gevelmaat, dan telt die kozijnmaat niet mee voor de schaal: het verschil is wat er bij elk kozijn verstopt zit.
@@ -2059,7 +2059,7 @@ function mpRaster0(s, fid, diep = 0) {
       if (!B && som.h[1]) { B = som.h[0] / som.h[1]; bron.B = 'ref'; }
       if (!H && som.v[1]) { H = som.v[0] / som.v[1]; bron.H = 'ref'; } }
     // Nog niet compleet: een andere foto van dezelfde gevel met een raster en lasermaten geeft de maten (zelfde 4 gevelhoeken).
-    if ((!B || !H) && !diep) for (const [gi, g] of (s.fotos || []).entries()) { if (g.id === fid) continue;
+    if ((!B || !H) && !diep && !r.koppel) for (const [gi, g] of (s.fotos || []).entries()) { if (g.id === fid || s.mp.raster?.[g.id]?.koppel) continue;
       const e = mpRaster(s, g.id, 1); if (!e || e.bron.B === 'vorm' || e.bron.H === 'vorm') continue;
       // Alleen een raster over dezelfde gevel: een detailfoto met het raster op één kozijn heeft een heel andere verhouding.
       const va = mpRasterAsp(r), ea = e.B / e.H; if (!(va > 0 && ea > 0) || Math.max(va / ea, ea / va) > 1.3) continue;
@@ -2415,7 +2415,7 @@ async function mpLaad(fi) {
     if (!MP.R) mpVulGevel();
     // Detailfoto zonder eigen referentie terwijl een andere foto van deze gevel er wel een heeft: meteen zeggen.
     const elders = mpRefFotos(s, f.id);
-    if (!mpHeeftSchaal(s, f.id, 'h') && !mpHeeftSchaal(s, f.id, 'v') && elders.length) toast(`Let op: deze foto heeft een andere schaal dan foto ${elders.join(', ')}. Trek hier eerst een referentielijn op iets wat je gemeten hebt.`, 6000);
+    if (!mpHeeftSchaal(s, f.id, 'h') && !mpHeeftSchaal(s, f.id, 'v') && elders.length) toast(`Let op: deze foto heeft een andere schaal dan foto ${elders.join(', ')}. Klik onderaan op Koppel (overzichtsfoto ernaast, 4 hoeken van hetzelfde kozijn), of trek hier een referentielijn op iets wat je gemeten hebt.`, 7000);
   };
   img.src = u;
 }
@@ -2467,6 +2467,7 @@ function mpNieuwRaster() {
   toast('Sleep de 4 hoeken op stoep, dakgoot en de gevelranden. Breedte en hoogte hoeven niet: de lasermaten op je lijnen zetten de schaal.', 6000);
 }
 function mpSluit() {
+  if (KN) knSluit();
   window.removeEventListener('resize', mpSchik); window.removeEventListener('resize', mpPaneel);
   Laser.opMeting = MP?.laserWas ?? null;
   mpScherpVergeet();
@@ -2941,7 +2942,7 @@ function mpKoppelKeuze(s, f) {
       uit.push({ gi, letter: o.letter, naam: ondTonen(o), B: Math.round((k.B - (vk ? vk.b / 100 : 0)) * 1000) / 10, H: Math.round((k.H - (vk ? vk.h / 100 : 0)) * 1000) / 10 }); } });
   return uit;
 }
-const mpKoppelNodig = (s, f) => !mpHeeftSchaal(s, f.id, 'h') && !mpHeeftSchaal(s, f.id, 'v') && mpKoppelKeuze(s, f).length > 0;
+const mpKoppelNodig = (s, f) => !mpHeeftSchaal(s, f.id, 'h') && !mpHeeftSchaal(s, f.id, 'v') && (knOverzichten(s, f).length > 0 || mpKoppelKeuze(s, f).length > 0);
 function mpKoppelStart(k) {
   const keuze = mpKoppelKeuze(MP.s, MP.f);
   if (!k && keuze.length !== 1) { MP.koppelKies = keuze; MP.sel = null; return mpTeken(); }
@@ -2960,6 +2961,207 @@ function mpKoppelKlaar(pts) {
   if (typeof V !== 'undefined' && V?.s === s) { gmLijnenVullen(f); tekenUI(); }
   mpTeken();
   ongedaanToast(`Gekoppeld aan ${k.naam} van foto ${k.gi + 1}. De maten op deze foto komen uit de overzichtsfoto (≈).`, () => { if (oud) s.mp.raster[f.id] = oud; else delete s.mp.raster[f.id]; mpRasterVergeet(); mpSpiegelAlles(s, f.id); bewaar(); if (MP) mpTeken(); });
+}
+// ---------- Snel koppelen naast elkaar (laptop): overzichtsfoto links, detailfoto rechts ----------
+// Alleen tijdens het aanklikken staan de twee foto's naast elkaar. Op beide klik je de 4 hoeken van hetzelfde kozijn
+// (1 linksboven, 2 rechtsboven, 3 rechtsonder, 4 linksonder). Geen onderdeel nodig: de maat van dat vak komt uit de
+// schaal van de overzichtsfoto (gevelraster of lasermaten). Dat vak wordt het raster van de detailfoto, dus alles op
+// de detailfoto rekent daarmee (met perspectief) en krijgt ≈. Daarna sluit het split-screen en blijft de detailfoto over.
+let KN = null;
+const KN_HOEK = ['linksboven', 'rechtsboven', 'rechtsonder', 'linksonder'];
+// Foto's met een eigen maat (raster, lasermaat, referentie). Een andere gekoppelde detailfoto telt niet.
+function knOverzichten(s, f) {
+  const uit = (s.fotos || []).map((g, gi) => ({ g, gi })).filter(({ g }) => g.id !== f.id && !s.mp?.raster?.[g.id]?.koppel && (mpHeeftSchaal(s, g.id, 'h') || mpHeeftSchaal(s, g.id, 'v')));
+  const vorige = s.mp?.raster?.[f.id]?.koppel?.fotoId, punten = ({ g }) => (g.id === vorige ? 8 : 0) + (isOverzicht(g) ? 4 : 0) + (mpRaster(s, g.id) ? 2 : 0);
+  return uit.sort((a, b) => punten(b) - punten(a) || a.gi - b.gi);
+}
+// Maat (cm) van het vak met 4 hoeken op de overzichtsfoto: breedte = gemiddelde van boven- en onderrand, hoogte van de zijkanten.
+function knMaat(s, g, pts, dims) {
+  if (pts.length !== 4) return null;
+  const [tl, tr, br, bl] = hoekVolgorde(pts, dims[0], dims[1]), ras = mpRaster(s, g.id);
+  const cm = (a, b, r) => { if (ras) return mpRasterCm(ras, a, b, r);
+    const sc = mpSchaal(s, g.id, r, (a[1] + b[1]) / 2, dims); if (!sc) return null;
+    const v = Math.hypot((b[0] - a[0]) * dims[0], (b[1] - a[1]) * dims[1]) / sc.k; return isFinite(v) && v > 0 && v < 10000 ? v : null; };
+  const gem = (p, q) => p != null && q != null ? (p + q) / 2 : p ?? q ?? null;
+  const B = gem(cm(tl, tr, 'h'), cm(bl, br, 'h')), H = gem(cm(tl, bl, 'v'), cm(tr, br, 'v'));
+  return B || H ? { B: B ? Math.round(B * 10) / 10 : null, H: H ? Math.round(H * 10) / 10 : null } : null;
+}
+function knCss() {
+  if ($('#kncss')) return; const st = document.createElement('style'); st.id = 'kncss';
+  st.textContent = `.kned { position: fixed; inset: 0; z-index: 60; background: #000; display: flex; flex-direction: column; color: var(--text); }
+.kned .knkop { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--surface); flex-wrap: wrap; }
+.kned .knkop .knuitleg { flex: 1 1 320px; font-size: 13px; color: var(--muted); }
+.kned .knkop .knuitleg b { color: var(--text); }
+.kned .knkop button, .kned .knkop select { flex: none; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--gold); background: transparent; color: var(--gold); font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.kned .knkop select { color: var(--text); border-color: var(--surface-high); background: var(--surface-high); font-weight: 400; }
+.kned .knkop #knklaar { background: var(--gold); color: #000; }
+.kned .knkop #knklaar:disabled { opacity: .35; cursor: default; }
+.kned .knvakken { flex: 1; display: flex; gap: 4px; min-height: 0; }
+@media (max-aspect-ratio: 1/1) { .kned .knvakken { flex-direction: column; } }
+.kned .knvak { flex: 1; position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #111; }
+.kned .knlabel { padding: 6px 10px; font-size: 14px; background: rgba(255,255,255,.06); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.kned .knlabel .knmaat { color: #57E0D2; font-weight: 700; }
+.kned .knlabel .knnu { color: #FF8A50; }
+.kned .knlabel .knok { color: #81C784; font-weight: 700; }
+.kned .knstage { flex: 1; position: relative; overflow: hidden; touch-action: none; cursor: crosshair; }
+.kned .knsurf { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.kned .knsurf img { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.kned .knsurf svg { position: absolute; inset: 0; overflow: visible; }
+.kned .knzoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
+.kned .knzoom button { width: 38px; height: 38px; border-radius: 50%; border: none; background: rgba(0,0,0,.65); color: #fff; font-size: 20px; cursor: pointer; }`;
+  document.head.appendChild(st);
+}
+async function knOpen() {
+  if (!MP || KN) return;
+  const s = MP.s, f = MP.f, keuze = knOverzichten(s, f);
+  if (!keuze.length) return toast('Er is nog geen foto van deze gevel met een maat. Zet eerst een lasermaat op de overzichtsfoto.', 6000);
+  knCss(); MP.vier = null; MP.koppel = null; MP.koppelKies = null; MP.sel = null; mpTeken();
+  const el = document.createElement('div'); el.className = 'kned';
+  const vak = k => `<div class="knvak" data-kant="${k}"><div class="knlabel"></div><div class="knstage"><div class="knsurf"><img alt="" draggable="false"><svg></svg></div>
+      <div class="knzoom"><button data-z="1" aria-label="Inzoomen">+</button><button data-z="-1" aria-label="Uitzoomen">−</button><button data-z="0" aria-label="Hele foto">⤢</button></div></div></div>`;
+  el.innerHTML = `<div class="knkop"><div class="knuitleg">Klik op <b>beide</b> foto's de 4 hoeken van <b>hetzelfde kozijn</b>: 1 linksboven, 2 rechtsboven, 3 rechtsonder, 4 linksonder. Scrollen = zoomen, slepen = schuiven, hoek slepen = verzetten, rechtsklik = laatste hoek weg.</div>
+      ${keuze.length > 1 ? `<select id="knfoto" title="Overzichtsfoto (met de lasermaat)">${keuze.map(({ g, gi }) => `<option value="${g.id}">Overzicht: foto ${gi + 1}</option>`).join('')}</select>` : ''}
+      <button id="knterug" title="Laatste hoek weg (Backspace)">↶ Hoek terug</button><button id="knklaar" disabled title="Koppelen (Enter)">Koppelen</button><button id="knstop" title="Stoppen (Esc)">Stop</button></div>
+    <div class="knvakken">${vak('o')}${vak('d')}</div>`;
+  document.body.appendChild(el);
+  const maak = kant => { const v = el.querySelector(`[data-kant="${kant}"]`);
+    return { kant, el: v, lab: $('.knlabel', v), stage: $('.knstage', v), surf: $('.knsurf', v), img: $('img', v), svg: $('svg', v), pts: [], iw: 0, ih: 0, z: { s: 1, tx: 0, ty: 0 } }; };
+  KN = { s, f, el, o: maak('o'), d: maak('d'), hist: [] };
+  KN.d.g = f; KN.d.gi = MP.fi;
+  for (const v of [KN.o, KN.d]) { knGebaren(v);
+    v.el.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { const z = +b.dataset.z; if (!z) knZoom(v, 1, null, true); else knZoom(v, v.z.s * (z > 0 ? 1.6 : 1 / 1.6)); }); }
+  $('#knstop', el).onclick = () => knSluit();
+  $('#knterug', el).onclick = () => knTerug();
+  $('#knklaar', el).onclick = () => knKlaar();
+  const fs = $('#knfoto', el); if (fs) fs.onchange = () => { const k = keuze.find(x => x.g.id === fs.value); if (k) knLaadVak(KN.o, k.g, k.gi); };
+  KN.toets = e => { if (!KN || e.target.closest?.('select,input,textarea')) return;
+    if (e.key === 'Escape') { e.preventDefault(); knSluit(); }
+    else if (e.key === 'Enter') { e.preventDefault(); knKlaar(); }
+    else if (e.key === 'Backspace' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')) { e.preventDefault(); knTerug(); } };
+  KN.schik = () => { if (KN) { knSchik(KN.o); knSchik(KN.d); } };
+  document.addEventListener('keydown', KN.toets); window.addEventListener('resize', KN.schik);
+  // Opnieuw koppelen aan dezelfde overzichtsfoto: de hoeken van de vorige keer staan er weer (verschuiven kan).
+  const oud = s.mp?.raster?.[f.id]?.koppel, eerste = keuze[0];
+  if (fs) fs.value = eerste.g.id;
+  await Promise.all([knLaadVak(KN.o, eerste.g, eerste.gi, oud?.fotoId === eerste.g.id ? oud.po : null), knLaadVak(KN.d, f, MP.fi, oud?.fotoId === eerste.g.id ? oud.pd : null)]);
+}
+async function knLaadVak(v, g, gi, pts) {
+  if (!KN) return; v.g = g; v.gi = gi; v.pts = (pts || []).map(q => [...q]); v.iw = 0; KN.hist = KN.hist.filter(x => x !== v); v.svg.innerHTML = ''; knKop();
+  const u = await fotoUrl(g.id); if (!KN || v.g !== g) return;
+  if (!u) { toast('Foto ontbreekt.'); return; }
+  await new Promise(res => { v.img.onload = res; v.img.onerror = res; v.img.src = u; });
+  if (!KN || v.g !== g) return;
+  v.iw = v.img.naturalWidth; v.ih = v.img.naturalHeight; knSchik(v);
+}
+function knSluit() {
+  if (!KN) return;
+  document.removeEventListener('keydown', KN.toets); window.removeEventListener('resize', KN.schik);
+  KN.el.remove(); KN = null;
+  if (MP) { mpSchik(); mpTeken(); }
+}
+function knSchik(v) {
+  if (!v.iw) return;
+  const st = v.stage.getBoundingClientRect(), k = Math.min((st.width - 16) / v.iw, (st.height - 16) / v.ih);
+  v.w = v.iw * k; v.h = v.ih * k; v.ox = (st.width - v.w) / 2; v.oy = (st.height - v.h) / 2;
+  Object.assign(v.surf.style, { width: v.w + 'px', height: v.h + 'px' });
+  knZoom(v, 1, null, true);
+}
+function knZoom(v, sc, rond = null, reset = false) {
+  if (!v.w) return;
+  const st = v.stage.getBoundingClientRect(), z = v.z, oud = z.s; sc = Math.max(1, Math.min(20, sc));
+  if (reset || sc === 1) { z.s = 1; z.tx = v.ox; z.ty = v.oy; }
+  else { const [cx, cy] = rond || [st.width / 2, st.height / 2]; z.tx = cx - (cx - z.tx) * sc / oud; z.ty = cy - (cy - z.ty) * sc / oud; z.s = sc; }
+  knTrans(v); knTeken(v);
+}
+const knTrans = v => { v.surf.style.transform = `translate(${v.z.tx}px,${v.z.ty}px) scale(${v.z.s})`; };
+const knNorm = (v, cx, cy) => { const r = v.surf.getBoundingClientRect(); return [(cx - r.left) / r.width, (cy - r.top) / r.height]; };
+function knTeken(v) {
+  if (!v.w) return;
+  const W = v.w, H = v.h, zs = v.z.s, P = q => [q[0] * W, q[1] * H], pts = v.pts.map(P);
+  v.svg.setAttribute('viewBox', `0 0 ${W} ${H}`); v.svg.setAttribute('width', W); v.svg.setAttribute('height', H);
+  let h = '';
+  if (pts.length > 1) { const pl = pts.map(a => a.join(',')).join(' '), dicht = pts.length === 4, tag = dicht ? 'polygon' : 'polyline';
+    h += `<${tag} points="${pl}" fill="none" stroke="#000" stroke-width="${4 / zs}" opacity=".5" pointer-events="none"/><${tag} points="${pl}" fill="${dicht ? 'rgba(255,138,80,.12)' : 'none'}" stroke="${MP_NU}" stroke-width="${2 / zs}" ${dicht ? '' : `stroke-dasharray="${6 / zs} ${4 / zs}"`} pointer-events="none"/>`; }
+  const cx = pts.reduce((t, a) => t + a[0], 0) / (pts.length || 1), cy = pts.reduce((t, a) => t + a[1], 0) / (pts.length || 1);
+  h += pts.map(([x, y], i) => { let dx = x - cx, dy = y - cy, n = Math.hypot(dx, dy); if (pts.length < 2 || n < 1e-6) { dx = -1; dy = -1; n = Math.SQRT2; }
+    const tx = x + dx / n * 17 / zs, ty = y + dy / n * 17 / zs;
+    return `<circle cx="${x}" cy="${y}" r="${16 / zs}" fill="rgba(0,0,0,0)" data-knh="${i}" style="cursor:move"/><circle cx="${x}" cy="${y}" r="${7 / zs}" fill="rgba(0,0,0,.35)" stroke="${MP_NU}" stroke-width="${2 / zs}" pointer-events="none"/><circle cx="${x}" cy="${y}" r="${1.4 / zs}" fill="#fff" pointer-events="none"/>`
+      + `<text x="${tx}" y="${ty}" dy="${5 / zs}" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="${3.2 / zs}" paint-order="stroke" font-size="${15 / zs}" font-weight="700" pointer-events="none">${i + 1}</text>`; }).join('');
+  v.svg.innerHTML = h; knKop();
+}
+// Kopjes boven de foto's en de knop Koppelen.
+function knKop() {
+  if (!KN) return;
+  for (const v of [KN.o, KN.d]) { const n = v.pts.length;
+    let t = `<b>${v.kant === 'o' ? 'Overzicht' : 'Detail'} · foto ${(v.gi ?? 0) + 1}</b>` + (n < 4 ? `<span class="knnu">klik hoek <b>${n + 1}</b> · ${KN_HOEK[n]}</span>` : '<span class="knok">✓ 4 hoeken</span>');
+    if (v.kant === 'o' && n === 4 && v.iw) { const m = knMaat(KN.s, v.g, v.pts, [v.iw, v.ih]);
+      t += m ? `<span class="knmaat">≈ ${m.B != null ? Math.round(m.B) : '?'} × ${m.H != null ? Math.round(m.H) : '?'} cm</span>` : '<span class="knnu">geen maat op deze foto</span>'; }
+    if (v.lab.innerHTML !== t) v.lab.innerHTML = t; }
+  const k = $('#knklaar', KN.el); if (k) k.disabled = !(KN.o.pts.length === 4 && KN.d.pts.length === 4);
+}
+function knTerug(v) {
+  if (!KN) return;
+  if (!v) { while (KN.hist.length && !KN.hist[KN.hist.length - 1].pts.length) KN.hist.pop(); v = KN.hist.pop() || [KN.d, KN.o].find(x => x.pts.length); }
+  else { const i = KN.hist.lastIndexOf(v); if (i >= 0) KN.hist.splice(i, 1); }
+  if (!v?.pts.length) return; v.pts.pop(); knTeken(v);
+}
+function knGebaren(v) {
+  const st = v.stage, vingers = new Map(); let sl = null, knijp = null;
+  st.addEventListener('wheel', e => { if (!v.w) return; e.preventDefault(); const r = st.getBoundingClientRect(); knZoom(v, v.z.s * (e.deltaY < 0 ? 1.25 : 1 / 1.25), [e.clientX - r.left, e.clientY - r.top]); }, { passive: false });
+  st.addEventListener('contextmenu', e => { e.preventDefault(); knTerug(v); });
+  st.addEventListener('pointerdown', e => {
+    if (!v.w || e.button === 2 || e.target.closest('.knzoom')) return;
+    vingers.set(e.pointerId, [e.clientX, e.clientY]); try { st.setPointerCapture(e.pointerId); } catch (x) {}
+    if (vingers.size === 2) { const [a, b] = [...vingers.values()]; knijp = { d: Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; sl = null; return; }
+    const hk = e.target.closest('[data-knh]');
+    sl = hk ? { soort: 'hoek', i: +hk.dataset.knh, start: knNorm(v, e.clientX, e.clientY), van: [...v.pts[+hk.dataset.knh]] }
+      : { soort: 'leeg', cx: e.clientX, cy: e.clientY, tx: v.z.tx, ty: v.z.ty, drempel: e.pointerType === 'mouse' ? 4 : 10 };
+    e.preventDefault();
+  });
+  st.addEventListener('pointermove', e => {
+    if (!vingers.has(e.pointerId)) return; vingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (knijp && vingers.size === 2) { const [a, b] = [...vingers.values()], r = st.getBoundingClientRect(), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      v.z.tx += m[0] - knijp.m[0]; v.z.ty += m[1] - knijp.m[1]; knijp.m = m;
+      const sc = Math.max(1, Math.min(20, v.z.s * d / knijp.d)), cx = m[0] - r.left, cy = m[1] - r.top; knijp.d = d;
+      v.z.tx = cx - (cx - v.z.tx) * sc / v.z.s; v.z.ty = cy - (cy - v.z.ty) * sc / v.z.s; v.z.s = sc;
+      if (sc === 1) { v.z.tx = v.ox; v.z.ty = v.oy; } knTrans(v); knTeken(v); return; }
+    if (!sl) return;
+    if (sl.soort === 'hoek') { const nu = knNorm(v, e.clientX, e.clientY), kl = x => Math.max(-.02, Math.min(1.02, x));
+      v.pts[sl.i] = [kl(sl.van[0] + nu[0] - sl.start[0]), kl(sl.van[1] + nu[1] - sl.start[1])]; sl.bewogen = true; knTeken(v); return; }
+    if (!sl.bewogen && Math.hypot(e.clientX - sl.cx, e.clientY - sl.cy) < sl.drempel) return;
+    sl.bewogen = true; v.z.tx = sl.tx + e.clientX - sl.cx; v.z.ty = sl.ty + e.clientY - sl.cy; knTrans(v);
+  });
+  const los = e => {
+    if (!vingers.has(e.pointerId)) return; vingers.delete(e.pointerId);
+    if (vingers.size < 2) knijp = null;
+    if (sl?.soort === 'leeg' && !sl.bewogen && !vingers.size && KN) { const p = knNorm(v, e.clientX, e.clientY);
+      if (p[0] < -.02 || p[0] > 1.02 || p[1] < -.02 || p[1] > 1.02) { /* naast de foto */ }
+      else if (v.pts.length < 4) { v.pts.push([Math.max(0, Math.min(1, p[0])), Math.max(0, Math.min(1, p[1]))]); KN.hist.push(v); knTeken(v);
+        if (KN.o.pts.length === 4 && KN.d.pts.length === 4) toast('Klopt het? Klik op Koppelen (of Enter). Een hoek kun je nog verslepen.', 4000); }
+      else toast('De 4 hoeken staan er. Sleep een hoek om hem te verzetten, of rechtsklik om de laatste weg te halen.', 4000); }
+    if (!vingers.size) sl = null;
+  };
+  st.addEventListener('pointerup', los); st.addEventListener('pointercancel', los);
+}
+// Koppelen: het vak op de detailfoto wordt het raster met de maat uit de overzichtsfoto. Split-screen dicht.
+function knKlaar() {
+  if (!KN || KN.o.pts.length !== 4 || KN.d.pts.length !== 4) return;
+  const { s, f, o, d } = KN, m = knMaat(s, o.g, o.pts, [o.iw, o.ih]);
+  if (!m) return toast(`Foto ${o.gi + 1} heeft op die plek geen maat. Zet daar eerst een lasermaat of een gevelraster met maat.`, 6000);
+  const dp = hoekVolgorde(d.pts, d.iw, d.ih), [tl, tr, , bl] = dp, opp = Math.abs((tr[0] - tl[0]) * (bl[1] - tl[1]) - (tr[1] - tl[1]) * (bl[0] - tl[0]));
+  if (opp < .002) return toast('Het vak op de detailfoto is te klein. Zoom in en klik de 4 hoeken van het kozijn.', 5000);
+  if (MP?.R) mpZetRecht(false, true);
+  s.mp.raster ??= {}; const oud = s.mp.raster[f.id];
+  s.mp.raster[f.id] = { p: dp.map(q => [...q]), iw: d.iw, ih: d.ih, B: m.B, H: m.H, koppel: { foto: o.gi + 1, fotoId: o.g.id, po: o.pts.map(q => [...q]), pd: d.pts.map(q => [...q]), snel: true } };
+  knSluit();
+  if (MP) MP.sel = null; mpRasterVergeet(); mpSpiegelAlles(s, f.id); bewaar();
+  if (typeof V !== 'undefined' && V?.s === s) { gmLijnenVullen(f); tekenUI(); }
+  if (MP && MP.f === f) mpZoom(1, null, true);
+  // Verhouding van het vak op de detailfoto tegen de maat van links: ver uit elkaar = waarschijnlijk niet hetzelfde kozijn.
+  const vorm = m.B && m.H ? mpRasterVorm({ p: dp, iw: d.iw, ih: d.ih }) : 0, wijkt = vorm > 0 && Math.max(vorm / (m.B / m.H), (m.B / m.H) / vorm) > 1.5;
+  ongedaanToast(`${wijkt ? 'Let op: de vorm wijkt veel af, is het hetzelfde kozijn? ' : ''}Gekoppeld aan foto ${o.gi + 1}: kozijn ≈ ${m.B != null ? Math.round(m.B) : '?'} × ${m.H != null ? Math.round(m.H) : '?'} cm. Alle maten op deze foto komen nu uit de overzichtsfoto (≈).`,
+    () => { if (oud) s.mp.raster[f.id] = oud; else delete s.mp.raster[f.id]; mpRasterVergeet(); mpSpiegelAlles(s, f.id); bewaar();
+      if (typeof V !== 'undefined' && V?.s === s) { gmLijnenVullen(f); tekenUI(); } if (MP) mpTeken(); });
 }
 // De 4 aangetikte hoeken worden het gevelraster; daarna meteen rechttrekken.
 function mpVierGevelKlaar(pts) {
@@ -3085,8 +3287,12 @@ function mpBalk() {
   const vierKnop = `<button class="mptc" id="mpvierknop" title="Tik de 4 hoeken aan in plaats van 2 lijnen te trekken">⬚ 4 hoeken</button>`;
   if (!x && typeof V !== 'undefined' && V?.s === s && V.telDeel && mpOndOp(f, V.telDeel)) { bk.innerHTML = `<div class="mphint">Delen in ${esc(V.telDeel)}: trek de breedte en de hoogte van het raam.</div>${vierKnop}<button class="mptc" id="mpdeelklaar">Klaar</button>`; $('#mpvierknop', bk).onclick = () => mpVierStart(true);
     $('#mpdeelklaar', bk).onclick = () => { V.telDeel = null; V.telNu = null; V.ond = null; MP.ond = null; MP.ondV = null; MP.sel = null; tekenUI(); mpTeken(); }; return; }
-  if (!x && mpKoppelNodig(s, f)) { bk.innerHTML = `<div class="mphint">Deze foto heeft nog geen maat. Koppel hem aan een kozijn van de overzichtsfoto.</div><button class="mptc" id="mpkoppel">Koppel</button>${vierKnop}`;
-    $('#mpkoppel', bk).onclick = () => mpKoppelStart(); $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
+  if (!x && mpKoppelNodig(s, f)) { const snel = knOverzichten(s, f).length > 0, oudK = mpKoppelKeuze(s, f).length > 0;
+    bk.innerHTML = `<div class="mphint">Deze foto heeft nog geen maat. ${snel ? 'Koppel: overzichtsfoto en deze foto naast elkaar, klik op beide de 4 hoeken van hetzelfde kozijn.' : 'Koppel hem aan een kozijn van de overzichtsfoto.'}</div><button class="mptc" id="mpkoppel" title="${snel ? 'Overzichtsfoto en detailfoto naast elkaar: klik op beide de 4 hoeken van hetzelfde kozijn' : 'Kies een kozijn van de overzichtsfoto'}">Koppel</button>${snel && oudK ? '<button class="mptc klaar" id="mpkoppelond" title="Kies een onderdeel dat al maten heeft en tik alleen hier de 4 hoeken">Via onderdeel</button>' : ''}${vierKnop}`;
+    $('#mpkoppel', bk).onclick = () => snel ? knOpen() : mpKoppelStart(); const ko = $('#mpkoppelond', bk); if (ko) ko.onclick = () => mpKoppelStart(); $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
+  const gk = !x && s.mp.raster?.[f.id]?.koppel;
+  if (gk) { bk.innerHTML = `<div class="mphint">Gekoppeld aan foto ${gk.foto}: de maten op deze foto komen uit de overzichtsfoto (≈).</div><button class="mptc klaar" id="mpkoppel" title="Overzichtsfoto en deze foto weer naast elkaar; de hoeken van de vorige keer staan er nog">↻ Koppel</button>${vierKnop}`;
+    $('#mpkoppel', bk).onclick = () => knOverzichten(s, f).length ? knOpen() : mpKoppelStart(); $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
   if (!x) { bk.innerHTML = `<div class="mphint">${matchMedia('(hover: hover) and (pointer: fine)').matches ? (MP.lijnAan ? 'Trek nu de lijn.' : 'Slepen = foto schuiven. Kozijn: ⬚ 4 hoeken. Zelf een lijn: knop Lijn.') : mpLijnenOp(s, f.id).length ? 'Tik op een lijn, of trek een nieuwe.' : (mpRaster(s, f.id) ? 'Trek een lijn op het kozijn, de deur of het draairaam.' : 'Trek een lijn op het kozijn. ▦ rechtsonder = gevelraster.')}</div>${vierKnop}`; $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
   const een = mpEenWeg(), ond = mpOndVan(x), ref = x.soort === MP_REF, v = mpWaarde(s, x), calc = mpCalc(s, x), hand = !ref && x.hand != null;
   const rij = !ref && mpGroep(s, x).map(y => mpTcRij(s, y)).find(Boolean), w = !ref && mpTcWaarden(s, x);
@@ -5462,7 +5668,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.01-3';
+const APP_VERSIE = '2026.12.01-4';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
