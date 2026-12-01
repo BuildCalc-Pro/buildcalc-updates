@@ -307,13 +307,16 @@ button.ghost .i { width: 18px; height: 18px; }
 .surface img { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .surface svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 /* vergrootglas bij het neerzetten van een lijnpunt */
-.loep { position: absolute; left: 12px; top: 12px; width: 136px; height: 136px; box-sizing: border-box; border-radius: 50%; overflow: hidden; border: 3px solid var(--gold);
-  box-shadow: 0 8px 22px rgba(0,0,0,.6), inset 0 0 0 1px rgba(0,0,0,.4); background: #111; pointer-events: none; z-index: 3; opacity: 0; transform: scale(.85); transition: opacity .12s, transform .12s, left .18s ease; }
+.loep { position: absolute; left: 12px; top: 12px; width: 200px; height: 200px; pointer-events: none; z-index: 3; opacity: 0; transform: scale(.9); transition: opacity .12s, transform .12s, left .18s ease; }
 .loep.aan { opacity: 1; transform: scale(1); }
+/* Zoals ImageMeter: vierkant met ronde hoeken, dikke grijze rand en dunne kruislijnen van rand tot rand. */
+.loep .lvak { position: absolute; inset: 0; box-sizing: border-box; border-radius: 24%; overflow: hidden; background: #111; border: 6px solid #9b9b9b;
+  box-shadow: 0 0 0 1.5px #3a3a3a, inset 0 0 0 1.5px #f4f4f4, 0 8px 24px rgba(0,0,0,.55); }
 .loep .li { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .loep .li img { width: 100%; height: 100%; display: block; }
 .loep .li svg, .loep .kruis { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.loep .lmaat { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: rgba(0,0,0,.7); color: var(--gold); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 9px; white-space: nowrap; }
+.loep .lmaat { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); background: rgba(0,0,0,.75); color: var(--gold); font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 9px; white-space: nowrap; }
+.gmloep { border-radius: 24% !important; border: 6px solid #9b9b9b !important; box-shadow: 0 0 0 1.5px #3a3a3a, 0 8px 24px rgba(0,0,0,.55) !important; box-sizing: border-box; }
 .navarrow { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 64px; background: rgba(0,0,0,.45); color: #fff; display: grid; place-items: center; z-index: 2; }
 .navarrow.l { left: 0; border-radius: 0 8px 8px 0; } .navarrow.r { right: 0; border-radius: 8px 0 0 8px; }
 .vbottom { flex: none; background: var(--surface); padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 10px); }
@@ -1812,9 +1815,12 @@ function gmLoep(pt, vak, clientX) {
   try { g.drawImage(img, cx - bron / 2, cy - bron / 2, bron, bron, 0, 0, S, S); } catch (e) {}
   if (vak) { g.strokeStyle = vak.kl; g.lineWidth = 1.5; g.beginPath();
     vak.p.forEach(([x, y], i) => { const X = (x * GM.iw - cx) * schaal + S / 2, Y = (y * GM.ih - cy) * schaal + S / 2; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); g.stroke(); }
-  g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(S / 2, S / 2 - 18); g.lineTo(S / 2, S / 2 - 4); g.moveTo(S / 2, S / 2 + 4); g.lineTo(S / 2, S / 2 + 18);
-  g.moveTo(S / 2 - 18, S / 2); g.lineTo(S / 2 - 4, S / 2); g.moveTo(S / 2 + 4, S / 2); g.lineTo(S / 2 + 18, S / 2); g.stroke();
-  g.fillStyle = '#D4AF37'; g.beginPath(); g.arc(S / 2, S / 2, 2, 0, 7); g.fill();
+  loepKruis(g, S);
+}
+// Dunne kruislijnen van rand tot rand (zoals ImageMeter), met een donker randje zodat ze ook op een lichte muur te zien zijn.
+function loepKruis(g, S, kl = '#fff') {
+  const m = Math.round(S / 2) + .5;
+  for (const [k, w] of [['rgba(0,0,0,.5)', 2.4], [kl, 1]]) { g.strokeStyle = k; g.lineWidth = w; g.beginPath(); g.moveTo(m, 0); g.lineTo(m, S); g.moveTo(0, m); g.lineTo(S, m); g.stroke(); }
 }
 // Na slepen: sjabloon direct herrekenen (en bewaren bij loslaten). Het referentiekader bewaar je met Opslaan.
 function gmNaSlepen(klaar) {
@@ -2626,9 +2632,7 @@ function mpLoep(pt, x, clientX) {
     else g.drawImage(img, cx - bron / 2, cy - bron / 2, bron, bron, 0, 0, S, S); } catch (e) {}
   if (x) { g.strokeStyle = MP_NU; g.lineWidth = 1.5; g.beginPath();
     [x.a, x.b].forEach(([px, py], i) => { const X = (px * MP.iw - cx) * schaal + S / 2, Y = (py * MP.ih - cy) * schaal + S / 2; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.stroke(); }
-  g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath();
-  for (const [a, b, c2, d] of [[0, -18, 0, -4], [0, 4, 0, 18], [-18, 0, -4, 0], [4, 0, 18, 0]]) { g.moveTo(S / 2 + a, S / 2 + b); g.lineTo(S / 2 + c2, S / 2 + d); }
-  g.stroke(); g.fillStyle = MP_NU; g.beginPath(); g.arc(S / 2, S / 2, 2, 0, 7); g.fill();
+  loepKruis(g, S);
 }
 // Bijna recht? Dan precies recht (binnen 3 graden, in echte pixels).
 function mpRecht(x, i) {
@@ -3737,7 +3741,7 @@ function fsLoep(d, img, ev, aan) {
   const nx = (ev.clientX - b.left) * k, ny = (ev.clientY - b.top) * k, half = S / 2 / Z * k, x = c.getContext('2d');
   x.fillStyle = '#111'; x.fillRect(0, 0, S, S);
   try { x.drawImage(img, nx - half, ny - half, half * 2, half * 2, 0, 0, S, S); } catch (e) {}
-  x.strokeStyle = '#FF8A50'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(S / 2, S / 2 - 18); x.lineTo(S / 2, S / 2 + 18); x.moveTo(S / 2 - 18, S / 2); x.lineTo(S / 2 + 18, S / 2); x.stroke();
+  const m = Math.round(S / 2) + .5; for (const [k, w] of [['rgba(0,0,0,.5)', 2.4], ['#fff', 1]]) { x.strokeStyle = k; x.lineWidth = w; x.beginPath(); x.moveTo(m, 0); x.lineTo(m, S); x.moveTo(0, m); x.lineTo(S, m); x.stroke(); }
   const vw = d.defaultView.innerWidth, lx = ev.clientX + 30 + S > vw ? ev.clientX - 30 - S : ev.clientX + 30, ly = ev.clientY - 30 - S < 0 ? ev.clientY + 30 : ev.clientY - 30 - S;
   Object.assign(c.style, { left: lx + 'px', top: ly + 'px', display: 'block' });
 }
@@ -3777,10 +3781,9 @@ function openViewer(p, s, i) {
   el.innerHTML = `<div class="vbar"><button class="iconbtn" id="vsluit" aria-label="Sluiten">${ic('close')}</button>
       <div class="t" id="vtitel"></div><i class="ldot" id="vldot" hidden></i><button class="vkant" id="vkantTop" hidden></button>${Native ? '' : '<button class="vlosknop" id="vlos" title="De foto in een eigen venster, dat je naar je andere scherm sleept">🖥️ Foto naar ander scherm</button>'}<button class="iconbtn" id="vweg" aria-label="Foto verwijderen">${ic('trash')}</button></div>
     <div class="stage" id="stage"><div class="surface" id="surf"><img id="vimg" alt=""><svg id="vsvg"></svg></div>
-      <div class="loep" id="vloep"><div class="li"><img alt=""><svg></svg></div><svg class="kruis" viewBox="0 0 100 100">
-        <g stroke="rgba(0,0,0,.55)" stroke-width="3.2" stroke-linecap="round"><path d="M50 26V43M50 57V74M26 50H43M57 50H74"/></g>
-        <g stroke="#fff" stroke-width="1.4" stroke-linecap="round"><path d="M50 26V43M50 57V74M26 50H43M57 50H74"/></g>
-        <circle cx="50" cy="50" r="2.2" fill="#D4AF37" stroke="#000" stroke-width=".6"/></svg><div class="lmaat" hidden></div></div>
+      <div class="loep" id="vloep"><div class="lvak"><div class="li"><img alt=""><svg></svg></div><svg class="kruis" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="M50 0V100M0 50H100" stroke="rgba(0,0,0,.5)" stroke-width="2.4" vector-effect="non-scaling-stroke"/>
+        <path d="M50 0V100M0 50H100" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div><div class="lmaat" hidden></div></div>
       <button class="navarrow l" id="vprev" aria-label="Vorige foto">${ic('left')}</button>
       <button class="navarrow r" id="vnext" aria-label="Volgende foto">${ic('right')}</button><span class="weg" id="vweg2" hidden>Foto ontbreekt</span>
       <div class="vbalk" id="vbalk" hidden></div></div>
@@ -5023,24 +5026,33 @@ function koppelZoom(stage) {
   stage.addEventListener('pointercancel', los, true);
 }
 // Vergrootglas zoals in ImageMeter: bij het tekenen van een lijn of het verslepen van een uiteinde zie je
-// het stukje foto onder je vinger vergroot, met een kruisje precies op het punt. Het rondje staat linksboven
-// en wijkt naar rechtsboven uit als je vinger daar in de buurt komt.
-const LOEP = 136, LOEP_VERGROTING = 2.5, LOEP_MUIS = 190, LOEP_VERGROTING_MUIS = 4;
+// het stukje foto onder je vinger vergroot, met dunne kruislijnen precies door het punt. Het glas is groot (ongeveer
+// een derde van het scherm), staat linksboven en wijkt naar rechtsboven uit als je vinger daar in de buurt komt.
+// De maat van de lijn staat klein onder het glas. Heeft de foto een scherpe kopie (HD), dan komt het beeld daaruit.
+const LOEP_VERGROTING = 2, LOEP_MUIS = 220, LOEP_VERGROTING_MUIS = 3;
+const loepMaat = st => Math.round(Math.max(150, Math.min(250, st.width * .38, st.height * .4)));
+function loepBron(bron) {
+  const f = foto(); if (!f?.scherp) return bron.src;
+  if (V.loepScherp?.id === f.id) return V.loepScherp.url || bron.src;
+  V.loepScherp = { id: f.id, url: null };
+  scherpData(f.id).then(u => { if (u && V?.loepScherp?.id === f.id) V.loepScherp.url = u; });
+  return bron.src;
+}
 function toonLoep(px, py, ax, ay, e, label = '') {
   const l = $('#vloep', V.el), st = $('#stage', V.el).getBoundingClientRect(), bron = $('#vimg', V.el);
   if (!l || !bron.src) return;
-  // Met de muis (laptop): groter, sterker vergroot en vlak naast de muis, zodat je precies op de hoek van het kozijn klikt.
-  const muis = e.pointerType === 'mouse', S = muis ? LOEP_MUIS : LOEP;
-  const li = l.firstElementChild, img = li.firstElementChild, binnen = S - 6;
-  if (img.getAttribute('src') !== bron.src) img.src = bron.src;
-  const Z = Math.min(muis ? 14 : 10, (V.zoom?.s || 1) * (muis ? LOEP_VERGROTING_MUIS : LOEP_VERGROTING));
+  // Met de muis (laptop): iets groter, sterker vergroot en vlak naast de muis, zodat je precies op de hoek van het kozijn klikt.
+  const muis = e.pointerType === 'mouse', LOEP = loepMaat(st), S = muis ? LOEP_MUIS : LOEP;
+  const li = $('.li', l), img = li.firstElementChild, binnen = S - 12, src = loepBron(bron);
+  if (img.getAttribute('src') !== src) img.src = src;
+  const Z = Math.min(muis ? 8 : 6, (V.zoom?.s || 1) * (muis ? LOEP_VERGROTING_MUIS : LOEP_VERGROTING));
   l.style.width = l.style.height = S + 'px'; l.style.transition = muis ? 'opacity .12s' : '';
   Object.assign(li.style, { width: V.w + 'px', height: V.h + 'px', transform: `translate(${binnen / 2 - px * Z}px, ${binnen / 2 - py * Z}px) scale(${Z})` });
   // De lijn zelf dun in het rondje, zodat hij de rand van het kozijn niet bedekt.
-  li.lastElementChild.innerHTML = ax == null ? '' : `<line x1="${ax}" y1="${ay}" x2="${px}" y2="${py}" stroke="#D4AF37" stroke-width="2" vector-effect="non-scaling-stroke" stroke-dasharray="6 4"/>`;
-  const fx = e.clientX - st.left, fy = e.clientY - st.top, rechts = fx < LOEP + 60 && fy < LOEP + 60;
+  li.lastElementChild.innerHTML = ax == null ? '' : `<line x1="${ax}" y1="${ay}" x2="${px}" y2="${py}" stroke="#D4AF37" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity=".8"/>`;
+  const fx = e.clientX - st.left, fy = e.clientY - st.top, rechts = fx < LOEP + 60 && fy < LOEP + 90;
   if (muis) { // rechtsboven de muis, en links of onder als daar geen plek is
-    const lx = fx + 28 + S > st.width ? fx - 28 - S : fx + 28, ly = fy - 28 - S < 0 ? fy + 28 : fy - 28 - S;
+    const lx = fx + 28 + S > st.width ? fx - 28 - S : fx + 28, ly = fy - 56 - S < 0 ? fy + 28 : fy - 56 - S;
     l.style.left = Math.max(0, lx) + 'px'; l.style.top = Math.max(0, ly) + 'px';
   } else { l.style.left = (rechts ? st.width - LOEP - 12 : 12) + 'px'; l.style.top = '12px'; }
   const m = $('.lmaat', l); m.hidden = !label; m.textContent = label;
@@ -5668,7 +5680,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.01-4';
+const APP_VERSIE = '2026.12.01-5';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -8468,7 +8480,7 @@ function fotoScherm(p, fotos, i) {
         <span class="tip">Pijltjes: vorige / volgende · klik een lijn aan voor de maat</span>
         <button id="lijnknop" hidden>✏️ Lijn trekken</button><button id="vorige">◀ Vorige</button><button id="volgende">Volgende ▶</button></div>
       <div class="maten" id="maten"></div>
-      <div class="vlak"><div class="doos"><div class="houder"><img id="img" alt=""><svg id="svg"></svg></div></div></div><canvas id="loep" width="260" height="260" style="position:fixed;display:none;pointer-events:none;border:3px solid #D4AF37;border-radius:50%;box-shadow:0 4px 18px #000a;z-index:9;background:#111"></canvas>
+      <div class="vlak"><div class="doos"><div class="houder"><img id="img" alt=""><svg id="svg"></svg></div></div></div><canvas id="loep" width="260" height="260" style="position:fixed;display:none;pointer-events:none;border:6px solid #9b9b9b;border-radius:24%;box-shadow:0 0 0 1.5px #3a3a3a,0 8px 24px #0009;z-index:9;background:#111"></canvas>
     </body></html>`);
     w.document.close();
   }
