@@ -3065,7 +3065,9 @@ function mpGebaren(stage) {
       sleep.d.b = [mpKlem(nu[0]), mpKlem(nu[1])]; mpRecht(sleep.d, 1); sleep.x.a = mpVanBeeld(sleep.d.a); sleep.x.b = mpVanBeeld(sleep.d.b);
       mpLoep(sleep.d.b, sleep.d, e.clientX); MP.sleept = true; mpTeken(); return; }
     if (sleep.muis && !sleep.bewogen && Math.hypot(e.clientX - sleep.muis[0], e.clientY - sleep.muis[1]) < 5) return;   // klik zonder slepen: alleen kiezen
-    const dx = nu[0] - sleep.start[0], dy = nu[1] - sleep.start[1];
+    // Hoeken en uiteinden met de muis: langzamer dan de muis (fijn richten met het vergrootglas), met Shift nog fijner.
+    const fijn = e.pointerType === 'mouse' && ['vtik', 'vhoek', 'rhoek', 'punt'].includes(sleep.soort) ? (e.shiftKey ? .08 : .3) : 1;
+    const dx = (nu[0] - sleep.start[0]) * fijn, dy = (nu[1] - sleep.start[1]) * fijn;
     if (sleep.soort === 'vtik' || sleep.soort === 'vhoek') { const q = [mpKlem(sleep.van[0] + dx), mpKlem(sleep.van[1] + dy)];
       if (sleep.soort === 'vtik') MP.vierNu = mpVanBeeld(q); else { sleep.q.p[sleep.i] = mpVanBeeld(q); mpVierZet(MP.s, sleep.q); }
       mpLoep(q, null, e.clientX); }
@@ -5982,7 +5984,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.02-1';
+const APP_VERSIE = '2026.12.02-2';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
