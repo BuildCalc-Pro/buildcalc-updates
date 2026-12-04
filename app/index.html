@@ -2883,7 +2883,10 @@ function mpLoep(pt, x, clientX) {
 // Bijna recht? Dan precies recht (binnen 3 graden, in echte pixels).
 function mpRecht(x, i) {
   const o = i ? x.a : x.b, m = i ? x.b : x.a, dx = (m[0] - o[0]) * MP.iw, dy = (m[1] - o[1]) * MP.ih, hoek = Math.abs(Math.atan2(dy, dx) * 180 / Math.PI);
-  if (Math.min(hoek, 180 - hoek) < 3) m[1] = o[1]; else if (Math.abs(hoek - 90) < 3) m[0] = o[0];
+  // Bijna recht = recht, maar alleen binnen 1 graad. Bij metselwerk niet: een tel-lijn moet de voeg volgen, ook op een
+  // iets scheve foto (met 3 graden sprong de lijn naar boven of beneden, als een magneet).
+  if (mpStenenLeidend(MP.s)) return;
+  if (Math.min(hoek, 180 - hoek) < 1) m[1] = o[1]; else if (Math.abs(hoek - 90) < 1) m[0] = o[0];
 }
 // Eén vinger op een lege plek = lijn trekken. Twee vingers = zoomen en schuiven. Punt van de gekozen lijn = verslepen.
 // ---------- Scherp inzoomen: ingezoomd tekent de app het stuk dat je ziet opnieuw uit de scherpe kopie ----------
