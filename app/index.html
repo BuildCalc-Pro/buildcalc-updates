@@ -2397,6 +2397,11 @@ const mpWaarde = (s, x) => x.soort === MP_REF ? x.cm ?? null : x.hand ?? mpSteen
 // Stenen tellen in Maatpijlen: een lijn langs het metselwerk naast of onder het kozijn. Staand = lagen × laaghoogte,
 // liggend = strekken (per halve) × strek. Maat met ≈; de lijn is daarna ook de maat voor die richting op deze foto
 // (draairamen, deuren en andere delen in het kozijn rekenen er in verhouding mee). Alleen op een lijn met x.stenen.
+// Metselwerk (stappenplan: Metselwerk, of een gevel met steenmaat die geen stucwerk is): stenen tellen is leidend.
+// Dan geen meldingen over referenties of koppelen, maar de hint om de stenen te tellen. Zelfde voorwaarde als de knop 🧱 Tel.
+const mpStenenLeidend = s => s?.inmeet?.soort === 'metsel' || (s?.inmeet?.soort !== 'stuc' && !!gmSteen(s)?.h);
+const mpZonderMaat = s => mpStenenLeidend(s) ? 'tel?' : 'ref?';   // tekst bij een lijn zonder maat
+const MP_TEL_HINT = 'Tel de stenen: trek een lijn langs de voegen naast of onder het kozijn en tik op 🧱 Tel lagen of 🧱 Tel strekken.';
 function mpSteenMaat(s, x) { const f = mpFotoVan(s, x); return mpRicht(x) === 'v' ? laagVoor(f) : { cm: steenLang(f), bron: gmSteen(s).l ? 'steenmaat' : 'standaard' }; }
 function mpSteenCm(s, x) { if (!(x?.stenen > 0) || x.soort === MP_REF) return null; const c = Math.round(x.stenen * mpSteenMaat(s, x).cm); return c > 0 && c < 5000 ? c : null; }
 const mpTicks = x => x?.stenen > 0 ? (mpRicht(x) === 'v' ? { n: Math.round(x.stenen), elke: 5, deel: 1 } : { n: Math.round(x.stenen * 2), elke: 10, deel: 2 }) : null;
@@ -2461,9 +2466,9 @@ function mpTekst(s, x) {
   // Losse lijn met lasermaat = referentie: geen naam (geen K1), alleen de maat. Herkenbaar aan de andere kleur.
   if (mpLosRef(x)) return `${v} cm`;
   if (mpOndVan(x)) { const f = mpFotoVan(s, x), o = v != null && f ? verstoptBij(f, (f.lijnen || []).find(l => l.mp === x.id)) : 0;
-    return `${mpIsLaser(x) ? '◉ ' : ''}${x.ond} ${v != null ? oz + (v + o) + ' cm' + (o ? ` (+${o})` : '') : 'ref?'}`; }
-  if (mpEenWeg()) return `${mpIsLaser(x) ? '◉ ' : ''}${v != null ? oz + v + ' cm' : 'ref?'}`;
-  return `${mpIsLaser(x) ? '◉ ' : ''}${x.soort === 'Kozijn' ? 'K' : x.soort === 'Draairaam' ? 'DR' : x.soort === 'Deur' ? 'D' : 'BD'}${x.nr || 1} ${v != null ? oz + v + ' cm' : 'ref?'}`;
+    return `${mpIsLaser(x) ? '◉ ' : ''}${x.ond} ${v != null ? oz + (v + o) + ' cm' + (o ? ` (+${o})` : '') : mpZonderMaat(s)}`; }
+  if (mpEenWeg()) return `${mpIsLaser(x) ? '◉ ' : ''}${v != null ? oz + v + ' cm' : mpZonderMaat(s)}`;
+  return `${mpIsLaser(x) ? '◉ ' : ''}${x.soort === 'Kozijn' ? 'K' : x.soort === 'Draairaam' ? 'DR' : x.soort === 'Deur' ? 'D' : 'BD'}${x.nr || 1} ${v != null ? oz + v + ' cm' : mpZonderMaat(s)}`;
 }
 // Referentie (losse lijn met lasermaat, niet bij een onderdeel): eigen kleur in plaats van een naam.
 const mpLosRef = x => mpIsLaser(x) && !mpOndVan(x);
@@ -2657,7 +2662,7 @@ async function mpLaad(fi) {
     if (!MP.R) mpVulGevel();
     // Detailfoto zonder eigen referentie terwijl een andere foto van deze gevel er wel een heeft: meteen zeggen.
     const elders = mpRefFotos(s, f.id);
-    if (!mpHeeftSchaal(s, f.id, 'h') && !mpHeeftSchaal(s, f.id, 'v') && elders.length) toast(`Let op: deze foto heeft een andere schaal dan foto ${elders.join(', ')}. Klik onderaan op Koppel (overzichtsfoto ernaast, 4 hoeken van hetzelfde kozijn), of trek hier een referentielijn op iets wat je gemeten hebt.`, 7000);
+    if (!mpStenenLeidend(s) && !mpHeeftSchaal(s, f.id, 'h') && !mpHeeftSchaal(s, f.id, 'v') && elders.length) toast(`Let op: deze foto heeft een andere schaal dan foto ${elders.join(', ')}. Klik onderaan op Koppel (overzichtsfoto ernaast, 4 hoeken van hetzelfde kozijn), of trek hier een referentielijn op iets wat je gemeten hebt.`, 7000);
   };
   img.src = u;
 }
@@ -3136,9 +3141,12 @@ function mpNieuweLijnKlaar(x) {
         y.paar = x.paar = true; mpSpiegelAlles(s, f.id); }
     } else x.ond = o.letter;
   } else if (MP.ond && mpOndOp(MP.f, MP.ond)) x.ond = MP.ond;
+  // Metselwerk op kantoor: stenen tellen is leidend, dus geen referentie-melding en geen toetsenbord. Op locatie (stappenplan) lasert je.
+  const tel = mpStenenLeidend(s) && !(typeof WZ !== 'undefined' && WZ);
   if (!mpHeeftSchaal(s, x.fotoId, r) && MP.geenSchaalMelding !== x.fotoId + r) { MP.geenSchaalMelding = x.fotoId + r;
-    toast(`Nog geen ${r === 'h' ? 'breedte' : 'hoogte'} bekend op deze foto. Typ je lasermaat in het vak: deze lijn wordt dan referentie (◉).`, 6000); }
-  if (!mpHeeftSchaal(s, x.fotoId, r)) setTimeout(() => { const i = $('#mpcm', MP?.el); if (i) i.focus(); }, 50);
+    toast(tel ? MP_TEL_HINT + ' Of typ een lasermaat in het vak.' : mpStenenLeidend(s) ? 'Druk op de DISTO of typ je lasermaat in het vak.'
+      : `Nog geen ${r === 'h' ? 'breedte' : 'hoogte'} bekend op deze foto. Typ je lasermaat in het vak: deze lijn wordt dan referentie (◉).`, 6000); }
+  if (!tel && !mpHeeftSchaal(s, x.fotoId, r)) setTimeout(() => { const i = $('#mpcm', MP?.el); if (i) i.focus(); }, 50);
   bewaar(); mpTeken();
   if (x.soort === MP_REF) setTimeout(() => { const i = $('#mpcm', MP?.el); if (i) i.focus(); }, 50);
 }
@@ -3469,7 +3477,8 @@ function mpVierKlaar(pts) {
     } else b.ond = h.ond = o.letter;
   } else if (MP.ond && mpOndOp(f, MP.ond)) b.ond = h.ond = MP.ond;
   const mist = ['h', 'v'].filter(r => !mpHeeftSchaal(s, f.id, r));
-  if (mist.length) toast(`Nog geen ${mist.length === 2 ? 'maat' : mist[0] === 'h' ? 'breedte' : 'hoogte'} bekend op deze foto. Typ je lasermaat in het vak: die lijn wordt dan referentie (◉).`, 6000);
+  if (mist.length) toast(mpStenenLeidend(s) ? (typeof WZ !== 'undefined' && WZ ? 'Druk op de DISTO of typ je lasermaat in het vak.' : MP_TEL_HINT + ' Of typ een lasermaat in het vak.')
+    : `Nog geen ${mist.length === 2 ? 'maat' : mist[0] === 'h' ? 'breedte' : 'hoogte'} bekend op deze foto. Typ je lasermaat in het vak: die lijn wordt dan referentie (◉).`, 6000);
   bewaar(); mpTeken();
 }
 // Tekenen: het vlak, de 4 hoeken en de maten. Maten van vlakken schuiven opzij als ze over een andere maat zouden vallen.
@@ -3554,7 +3563,7 @@ function mpBalk() {
     $('#mpdeelklaar', bk).onclick = () => { V.telDeel = null; V.telNu = null; V.ond = null; MP.ond = null; MP.ondV = null; MP.sel = null; tekenUI(); mpTeken(); }; return; }
   const stucTip = !x && s.inmeet?.soort === 'stuc' && isOverzicht(f) && !mpRasterGezet(s, f.id) && (wzGevel(s).B || wzGevel(s).H) ? `Stucwerk: zet het gevelraster (▦ rechtsonder) op de 4 hoeken van de gevel, stoep en onderkant goot. Je gelaserde gevel${wzGevel(s).B ? `breedte ${Math.round(wzGevel(s).B)}` : ''}${wzGevel(s).B && wzGevel(s).H ? ' en -' : ''}${wzGevel(s).H ? `hoogte ${Math.round(wzGevel(s).H)}` : ''} cm ${wzGevel(s).B && wzGevel(s).H ? 'zijn' : 'is'} dan de maat voor de hele gevel. ` : '';
   if (!x && mpKoppelNodig(s, f)) { const snel = knOverzichten(s, f).length > 0, oudK = mpKoppelKeuze(s, f).length > 0;
-    bk.innerHTML = `<div class="mphint">${stucTip}Deze foto heeft nog geen maat. ${snel ? 'Koppel: overzichtsfoto en deze foto naast elkaar, klik op beide de 4 hoeken van hetzelfde kozijn.' : 'Koppel hem aan een kozijn van de overzichtsfoto.'}</div><button class="mptc" id="mpkoppel" title="${snel ? 'Overzichtsfoto en detailfoto naast elkaar: klik op beide de 4 hoeken van hetzelfde kozijn' : 'Kies een kozijn van de overzichtsfoto'}">Koppel</button>${snel && oudK ? '<button class="mptc klaar" id="mpkoppelond" title="Kies een onderdeel dat al maten heeft en tik alleen hier de 4 hoeken">Via onderdeel</button>' : ''}${vierKnop}`;
+    bk.innerHTML = `<div class="mphint">${stucTip}${mpStenenLeidend(s) ? MP_TEL_HINT : 'Deze foto heeft nog geen maat. ' + (snel ? 'Koppel: overzichtsfoto en deze foto naast elkaar, klik op beide de 4 hoeken van hetzelfde kozijn.' : 'Koppel hem aan een kozijn van de overzichtsfoto.')}</div><button class="mptc" id="mpkoppel" title="${snel ? 'Overzichtsfoto en detailfoto naast elkaar: klik op beide de 4 hoeken van hetzelfde kozijn' : 'Kies een kozijn van de overzichtsfoto'}">${mpStenenLeidend(s) ? 'Geen stenen? Koppel' : 'Koppel'}</button>${snel && oudK ? '<button class="mptc klaar" id="mpkoppelond" title="Kies een onderdeel dat al maten heeft en tik alleen hier de 4 hoeken">Via onderdeel</button>' : ''}${vierKnop}`;
     $('#mpkoppel', bk).onclick = () => snel ? knOpen() : mpKoppelStart(); const ko = $('#mpkoppelond', bk); if (ko) ko.onclick = () => mpKoppelStart(); $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
   const gk = !x && s.mp.raster?.[f.id]?.koppel;
   if (gk) { bk.innerHTML = `<div class="mphint">Gekoppeld aan foto ${gk.foto}: de maten op deze foto komen uit de overzichtsfoto (≈).</div><button class="mptc klaar" id="mpkoppel" title="Overzichtsfoto en deze foto weer naast elkaar; de hoeken van de vorige keer staan er nog">↻ Koppel</button>${vierKnop}`;
@@ -3563,7 +3572,7 @@ function mpBalk() {
   const een = mpEenWeg(), ond = mpOndVan(x), ref = x.soort === MP_REF, v = mpWaarde(s, x), calc = mpCalc(s, x), hand = !ref && x.hand != null;
   const rij = !ref && mpGroep(s, x).map(y => mpTcRij(s, y)).find(Boolean), w = !ref && mpTcWaarden(s, x);
   const zelfde = rij && ['oms', 'b', 'h', 'st', 'n'].every(k => String(rij[k] ?? '') === w[k]);
-  bk.innerHTML = `<span class="mprich">${mpRicht(x) === 'h' ? '↔' : '↕'}</span><input id="mpcm" class="${hand ? 'hand' : ''}" inputmode="decimal" autocomplete="off" value="${esc(v ?? '')}" placeholder="${ref ? 'laser' : 'ref?'}" title="${hand ? 'Lasermaat: deze lijn is ook referentie' + (calc != null && calc !== x.hand ? ` (lijn zegt ${calc})` : '') : ''}">
+  bk.innerHTML = `<span class="mprich">${mpRicht(x) === 'h' ? '↔' : '↕'}</span><input id="mpcm" class="${hand ? 'hand' : ''}" inputmode="decimal" autocomplete="off" value="${esc(v ?? '')}" placeholder="${ref ? 'laser' : mpZonderMaat(s)}" title="${hand ? 'Lasermaat: deze lijn is ook referentie' + (calc != null && calc !== x.hand ? ` (lijn zegt ${calc})` : '') : ''}">
     <select id="mpsoort">${mpOndKeuze(f).length ? `<optgroup label="Onderdelen op deze foto">${mpOndKeuze(f).map(o => `<option value="o:${o.letter}"${x.ond === o.letter && ond ? ' selected' : ''}>${esc(o.letter)} · ${esc(ondKortNaam(o) || 'Onderdeel')}${o.codes?.[0]?.code ? ' (' + esc(o.codes[0].code) + ')' : ''}</option>`).join('')}</optgroup>` : ''}
       ${een && !ond && !ref ? '<option value="" selected disabled>Bij welk onderdeel?</option>' : ''}<option value="nieuw">＋ Nieuw onderdeel…</option>${een && !ref ? '' : `<optgroup label="Zonder onderdeel">${[MP_REF, ...MP_SOORTEN].map(k => `<option value="${k}"${k === x.soort && !ond ? ' selected' : ''}>${k === MP_REF ? k : `${k} ${k === x.soort ? x.nr || 1 : ''}`.trim()}</option>`).join('')}</optgroup>`}</select>
     <button class="iconbtn mpweg" id="mpweg" aria-label="Verwijderen" title="Verwijderen">${ic('trash')}</button>
@@ -3898,7 +3907,7 @@ function gmLijnenVullen(f) {
   if (n) bewaar();
   if (open && V.gmHint !== f.id && gmBeeld(f)) { V.gmHint = f.id; const r = V.s.gm?.ref, nr = r ? Object.keys(r.fotos || {}).map(id => V.s.fotos.findIndex(x => x.id === id) + 1).filter(x => x > 0)[0] : 0;
     const elders = typeof mpRefFotos === 'function' ? mpRefFotos(V.s, f.id) : [];
-    setTimeout(() => toast(elders.length ? `Nog geen maat: de referentiematen van ${V.s.naam} staan op foto ${elders.join(', ')}. Deze foto is van een andere plek of afstand en heeft een andere schaal. Meet op foto ${elders[0]}, of zet op deze foto één keer een referentie (Maatpijlen).`
+    setTimeout(() => toast(typeof mpStenenLeidend === 'function' && mpStenenLeidend(V.s) ? `Nog geen maat: ${V.s.naam} is metselwerk. Open Maatpijlen. ${MP_TEL_HINT}` : elders.length ? `Nog geen maat: de referentiematen van ${V.s.naam} staan op foto ${elders.join(', ')}. Deze foto is van een andere plek of afstand en heeft een andere schaal. Meet op foto ${elders[0]}, of zet op deze foto één keer een referentie (Maatpijlen).`
       : `Nog geen maat: ${V.s.naam} heeft nog geen referentiematen. Zet ze één keer op de foto (Lijn met de laser, of Maatpijlen), of tik op de lijn en typ de maat.`, 8000), 300); }
 }
 
@@ -6000,7 +6009,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.04-1';
+const APP_VERSIE = '2026.12.04-2';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
