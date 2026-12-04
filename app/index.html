@@ -3020,7 +3020,13 @@ function mpGebaren(stage) {
     if (rm) { sleep = { soort: 'tik' }; mpRasterKies(); e.preventDefault(); return; }
     if (vh) { const [qid, i] = vh.dataset.vhoek.split(':'), q = MP.s.mp.vier.find(y => y.id === qid), b = mpVierLijnen(MP.s, q).find(y => y.vk === 'b'), v0 = mpNaarBeeld(q.p[+i]);
       if (b && MP.sel !== b.id && !mpVierLijnen(MP.s, q).some(y => y.id === MP.sel)) { MP.sel = b.id; mpTeken(); }
-      sleep = { soort: 'vhoek', q, i: +i, start: mpNorm(e.clientX, e.clientY), van: v0 }; mpLoep(v0, null, e.clientX); e.preventDefault(); return; }
+      // De buren schuiven mee: de hoek ernaast op dezelfde rand (boven/onder) gaat even ver omhoog/omlaag, de hoek eronder/erboven
+      // even ver opzij. Zo blijft het kader recht. Eén hoek los: even vasthouden voor je schuift (muis: Alt ingedrukt).
+      const rol = mpVierRol(q), k = rol.indexOf(+i), mee = k < 0 ? [] : [[rol[[1, 0, 3, 2][k]], 'y'], [rol[[3, 2, 1, 0][k]], 'x']].map(([j, as]) => ({ j, as, van: mpNaarBeeld(q.p[j]) }));
+      const sl = sleep = { soort: 'vhoek', q, i: +i, start: mpNorm(e.clientX, e.clientY), van: v0, mee, c: [e.clientX, e.clientY] };
+      if (mee.length && e.pointerType !== 'mouse') sl.wacht = setTimeout(() => { if (sleep !== sl) return; sl.wacht = null; sl.los = true; trilKort();
+        for (const m of mee) q.p[m.j] = mpVanBeeld(m.van); mpVierZet(MP.s, q); mpTeken(); toast('Deze hoek los: de andere hoeken blijven staan.', 2000); }, 500);
+      mpLoep(v0, null, e.clientX); e.preventDefault(); return; }
     if (punt) { const x = lijn(punt.dataset.van), i = +punt.dataset.punt, d = mpBeeldLijn(x); sleep = { soort: 'punt', x, i, d, start: mpNorm(e.clientX, e.clientY), van: [...(i ? d.b : d.a)] }; mpLoep(i ? d.b : d.a, d, e.clientX); }
     else if (rh) { const r = MP.s.mp.raster[MP.f.id], i = +rh.dataset.rhoek; MP.sel = 'raster'; sleep = { soort: 'rhoek', r, i, start: mpNorm(e.clientX, e.clientY), van: [...r.p[i]] }; mpLoep(r.p[i], null, e.clientX); }
     else if (romp) { const x = lijn(romp.dataset.romp);
@@ -3069,7 +3075,13 @@ function mpGebaren(stage) {
     const fijn = e.pointerType === 'mouse' && ['vtik', 'vhoek', 'rhoek', 'punt'].includes(sleep.soort) ? (e.shiftKey ? .08 : .3) : 1;
     const dx = (nu[0] - sleep.start[0]) * fijn, dy = (nu[1] - sleep.start[1]) * fijn;
     if (sleep.soort === 'vtik' || sleep.soort === 'vhoek') { const q = [mpKlem(sleep.van[0] + dx), mpKlem(sleep.van[1] + dy)];
-      if (sleep.soort === 'vtik') MP.vierNu = mpVanBeeld(q); else { sleep.q.p[sleep.i] = mpVanBeeld(q); mpVierZet(MP.s, sleep.q); }
+      if (sleep.soort === 'vtik') MP.vierNu = mpVanBeeld(q); else { sleep.q.p[sleep.i] = mpVanBeeld(q);
+        if (sleep.wacht && Math.hypot(e.clientX - sleep.c[0], e.clientY - sleep.c[1]) > 8) { clearTimeout(sleep.wacht); sleep.wacht = null; }
+        const los = sleep.los || e.altKey;
+        for (const m of sleep.mee) sleep.q.p[m.j] = mpVanBeeld(los ? m.van : m.as === 'y' ? [m.van[0], mpKlem(m.van[1] + dy)] : [mpKlem(m.van[0] + dx), m.van[1]]);
+        if (!los && sleep.mee.length && !sleep.uitleg) { sleep.uitleg = true; let gezien = true; try { gezien = !!localStorage.getItem('bc_vierSamen'); localStorage.setItem('bc_vierSamen', '1'); } catch (x) {}
+          if (!gezien) toast('De hoek ernaast schuift mee, zodat het kader recht blijft. Eén hoek los: houd hem even vast voordat je schuift (met de muis: Alt ingedrukt).', 6000); }
+        mpVierZet(MP.s, sleep.q); }
       mpLoep(q, null, e.clientX); }
     else if (sleep.soort === 'rhoek') { const q = sleep.r.p[sleep.i]; q[0] = mpKlem(sleep.van[0] + dx); q[1] = mpKlem(sleep.van[1] + dy); mpLoep(q, null, e.clientX); }
     else if (sleep.soort === 'punt') { const d = sleep.d, q = sleep.i ? d.b : d.a; q[0] = mpKlem(sleep.van[0] + dx); q[1] = mpKlem(sleep.van[1] + dy); mpRecht(d, sleep.i);
@@ -3079,6 +3091,7 @@ function mpGebaren(stage) {
   });
   const los = e => {
     if (!vingers.has(e.pointerId)) return; vingers.delete(e.pointerId);
+    if (sleep?.wacht) { clearTimeout(sleep.wacht); sleep.wacht = null; }
     if (vingers.size < 2) knijp = null;
     if (MP) { MP.sleept = false; $('#mploep', MP.el).hidden = true;
       if (sleep?.soort === 'vtik') { if (MP.vier && MP.vierNu) { MP.vier.push(MP.vierNu); MP.vierNu = null; if (MP.vier.length === 4) mpVierKlaar(MP.vier); else mpTeken(); } }
@@ -3141,6 +3154,9 @@ function mpVierZet(s, q) {
   const mid = (a, b) => { if (r) { const g = mpOpGevel(r, a), h = mpOpGevel(r, b), m = g && h && mpVanGevel(r, [(g[0] + h[0]) / 2, (g[1] + h[1]) / 2]); if (m && isFinite(m[0]) && isFinite(m[1])) return m; } return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
   for (const x of mpVierLijnen(s, q)) { if (x.vk === 'b') { x.a = mid(tl, bl); x.b = mid(tr, br); } else { x.a = mid(tl, tr); x.b = mid(bl, br); } x.iw = q.iw; x.ih = q.ih; }
 }
+// Welke index in q.p is linksboven, rechtsboven, rechtsonder, linksonder (q.p staat in aantik-volgorde).
+function mpVierRol(q) { const v = hoekVolgorde(q.p, q.iw, q.ih), rol = v.map(a => q.p.findIndex(b => b[0] === a[0] && b[1] === a[1]));
+  return new Set(rol).size === 4 && !rol.includes(-1) ? rol : []; }
 function mpVierAlles(s, fid) { for (const q of mpVierOp(s, fid)) mpVierZet(s, q); }
 function mpVierStart(aan, gevel = false) {
   if (aan && gevel && MP.R) mpZetRecht(false, true);
@@ -5984,7 +6000,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.02-2';
+const APP_VERSIE = '2026.12.04-1';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
