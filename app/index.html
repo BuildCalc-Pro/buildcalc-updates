@@ -2883,7 +2883,10 @@ function mpLoep(pt, x, clientX) {
 // Bijna recht? Dan precies recht (binnen 3 graden, in echte pixels).
 function mpRecht(x, i) {
   const o = i ? x.a : x.b, m = i ? x.b : x.a, dx = (m[0] - o[0]) * MP.iw, dy = (m[1] - o[1]) * MP.ih, hoek = Math.abs(Math.atan2(dy, dx) * 180 / Math.PI);
-  if (Math.min(hoek, 180 - hoek) < 3) m[1] = o[1]; else if (Math.abs(hoek - 90) < 3) m[0] = o[0];
+  // Bijna recht = recht, maar alleen binnen 1 graad. Bij metselwerk niet: een tel-lijn moet de voeg volgen, ook op een
+  // iets scheve foto (met 3 graden sprong de lijn naar boven of beneden, als een magneet).
+  if (mpStenenLeidend(MP.s)) return;
+  if (Math.min(hoek, 180 - hoek) < 1) m[1] = o[1]; else if (Math.abs(hoek - 90) < 1) m[0] = o[0];
 }
 // Eén vinger op een lege plek = lijn trekken. Twee vingers = zoomen en schuiven. Punt van de gekozen lijn = verslepen.
 // ---------- Scherp inzoomen: ingezoomd tekent de app het stuk dat je ziet opnieuw uit de scherpe kopie ----------
@@ -3628,15 +3631,25 @@ function mpSteenKoppel(bk, s, f, x) {
   const klaar = () => { mpRasterVergeet(); bewaar(); mpTeken(); if (typeof V !== 'undefined' && V) tekenUI(); };
   const v = x && mpRicht(x) === 'v', stap = v ? 1 : .5;
   const aan = $('#mpsteenaan', bk); if (aan) aan.onclick = () => {
-    const sm = mpSteenMaat(s, x); let n = null;
+    const sm = mpSteenMaat(s, x); let n = null, rollaag = false;
     // Automatisch tellen op de originele foto (gewone weergave eronder): staand de lagen naast de lijn, liggend de voegen langs de lijn.
     try { const eigen = typeof V !== 'undefined' && V?.s === s && foto?.() === f, P = eigen ? telPixels(f) : null;
       if (v && P) { const xm = (x.a[0] + x.b[0]) / 2 * P.W, lg = telLagen(P, { top: Math.min(x.a[1], x.b[1]) * P.H, bottom: Math.max(x.a[1], x.b[1]) * P.H, left: xm - 2, right: xm + 2 }); if (lg) n = lg.count; }
-      if (!(n > 0) && eigen) n = stenenAuto($('#vimg', V.el), { x1: x.a[0], y1: x.a[1], x2: x.b[0], y2: x.b[1], richting: v ? 'verticaal' : 'horizontaal' }); } catch (e) { console.warn(e); }
+      // Strekken: eerst de lagen naast de lijn tellen (die vindt de app betrouwbaar). Lagen × verhouding strek/laag geeft de
+      // lengte van één strek in pixels; alleen een herhaling rond die lengte telt. Zo telt hij geen halve stenen, koppen of ruis.
+      let laagGok = null, bereik;
+      if (!v && P) { const L = Math.hypot((x.b[0] - x.a[0]) * P.W, (x.b[1] - x.a[1]) * P.H), ym = (x.a[1] + x.b[1]) / 2 * P.H;
+        const lg = [x.a[0], (x.a[0] + x.b[0]) / 2, x.b[0]].map(xx => telLagen(P, { top: ym - L * .3, bottom: ym + L * .3, left: xx * P.W - 2, right: xx * P.W + 2 })).filter(Boolean).sort((a, b) => b.score - a.score)[0];
+        if (lg && L > 0) { const strekPx = lg.lag * sm.cm / laagVoor(f).cm, kO = $('#vimg', V.el).naturalWidth / P.W;
+          laagGok = L / strekPx; bereik = [strekPx * .7 * kO, strekPx * 1.5 * kO]; } }
+      if (!(n > 0) && eigen) n = stenenAuto($('#vimg', V.el), { x1: x.a[0], y1: x.a[1], x2: x.b[0], y2: x.b[1], richting: v ? 'verticaal' : 'horizontaal', bereik });
+      const ruw = laagGok && eigen ? stenenAuto($('#vimg', V.el), { x1: x.a[0], y1: x.a[1], x2: x.b[0], y2: x.b[1], richting: 'horizontaal' }) : null;
+      if (ruw > 0 && ruw / laagGok > 2.5) rollaag = true;   // veel te veel voegen: de lijn ligt op een rollaag (staande stenen)
+      if (laagGok && (!(n > 0) || n / laagGok > 1.4 || laagGok / n > 1.4)) n = laagGok; } catch (e) { console.warn(e); }
     const c = mpCalc(s, x), gok = c ? c / sm.cm : null;
     if (!(n > 0) || (gok && (n / gok > 1.6 || gok / n > 1.6))) n = gok || (v ? 20 : 5);
     x.stenen = Math.max(stap, Math.round(n / stap) * stap); delete x.hand; klaar();
-    toast(`${v ? x.stenen + ' lagen' : mpHalf(x.stenen) + ' strekken'} geteld. Vallen de streepjes op de voegen? Zo niet: − of +, of sleep een eind van de lijn (met vergrootglas). Een rollaag telt niet mee.${sm.bron === 'standaard' ? ' Let op: nog geen gemeten steenmaat, de app rekent met de standaard.' : ''}`, 7000); };
+    toast(`${v ? x.stenen + ' lagen' : mpHalf(x.stenen) + ' strekken'} geteld. Vallen de streepjes op de voegen? Zo niet: − of +, of sleep een eind van de lijn (met vergrootglas). Een rollaag telt niet mee.${rollaag ? ' Deze lijn ligt waarschijnlijk op een rollaag (staande stenen): de app telde daarom met de lagen ernaast. Leg de lijn liever een laag hoger of lager, in gewoon metselwerk.' : ''}${sm.bron === 'standaard' ? ' Let op: nog geen gemeten steenmaat, de app rekent met de standaard.' : ''}`, 7000); };
   bk.querySelectorAll('[data-mpsteen]').forEach(b => b.onclick = () => { x.stenen = Math.max(stap, Math.min(400, x.stenen + +b.dataset.mpsteen * stap)); klaar(); });
   const uit = $('#mpsteenuit', bk); if (uit) uit.onclick = () => { delete x.stenen; klaar(); };
 }
@@ -4755,7 +4768,9 @@ function stenenAuto(img, l) {
     for (let p = Math.floor(minP); p <= maxP; p++) { let s = 0; for (let i = 0; i + p < n; i++) s += d[i] * d[i + p]; som[p] += s / e * n / (n - p); }
   }
   // Alle pieken; de kortste herhaling die bijna even sterk is als de sterkste, is de steen of laag (de rest zijn veelvouden).
-  const pieken = []; for (let p = Math.ceil(minP) + 1; p < maxP; p++) if (som[p] > 0 && som[p] > som[p - 1] && som[p] >= som[p + 1]) pieken.push(p);
+  // l.bereik: [min, max] lengte van één steen in pixels van de originele foto (uit de lagen); daarbuiten telt een piek niet.
+  const inB = p => !l.bereik || (p >= l.bereik[0] * k && p <= l.bereik[1] * k);
+  const pieken = []; for (let p = Math.ceil(minP) + 1; p < maxP; p++) if (som[p] > 0 && som[p] > som[p - 1] && som[p] >= som[p + 1] && inB(p)) pieken.push(p);
   if (!pieken.length) return null;
   const best = Math.max(...pieken.map(p => som[p])), rond = q => Math.max(...[-2, -1, 0, 1, 2].map(i => som[q + i] ?? -Infinity));
   // Een echte steen-herhaling komt ook terug op 2× die afstand; ruis (bijv. van een scherm) niet.
@@ -6009,7 +6024,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.04-2';
+const APP_VERSIE = '2026.12.04-3';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
