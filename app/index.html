@@ -688,6 +688,56 @@ setTimeout(async () => {
   try { localStorage.setItem('bc_fotomig2', '1'); } catch {}
 }, 3000);
 
+// ---------- prullenbak ----------
+// Verwijderde projecten, mappen en straten blijven 30 dagen staan, met hun foto's, en zijn terug te zetten.
+// Pas daarna (of met "Definitief weg") gaan de foto's echt uit de opslag.
+const PRUL_KEY = 'buildcalc.prullenbak', PRUL_DAGEN = 30;
+let prullenbak = []; try { prullenbak = JSON.parse(localStorage.getItem(PRUL_KEY) || '[]'); } catch { prullenbak = []; }
+const prulBewaar = () => { try { localStorage.setItem(PRUL_KEY, JSON.stringify(prullenbak)); return true; } catch { return false; } };
+const prulFotoIds = x => (x.project ? x.project.submappen : x.mappen || []).flatMap(s => (s.fotos || []).map(f => f.id));
+function naarPrullenbak(x) {
+  x.id = nieuwId(); x.weg = new Date().toISOString(); prullenbak.unshift(x);
+  if (!prulBewaar()) { prullenbak.shift(); return null; } return x.id;
+}
+function prulTerug(id) {
+  const i = prullenbak.findIndex(x => x.id === id); if (i < 0) return;
+  const x = prullenbak[i];
+  if (x.soort === 'project') { if (vind(x.project.id)) return toast('Dit project staat al in de app.'); projecten.unshift(x.project); }
+  else {
+    const p = vind(x.projectId); if (!p) return toast('Het project van deze map staat niet meer in de app. Zet eerst het project terug.', 5000);
+    if (x.groep && !(p.groepen ||= []).some(g => g.id === x.groep.id)) p.groepen.push(x.groep);
+    for (const s of x.mappen) { if (p.submappen.some(m => m.id === s.id)) continue; if (s.groep && !(p.groepen || []).some(g => g.id === s.groep)) delete s.groep; p.submappen.push(s); }
+    ordenMappen(p);
+  }
+  prullenbak.splice(i, 1); prulBewaar(); bewaar(); render(); toast(`"${x.naam}" is teruggezet.`);
+}
+async function prulWeg(lijst) {
+  const weg = new Set(lijst.map(x => x.id)); prullenbak = prullenbak.filter(x => !weg.has(x.id)); prulBewaar();
+  // Nooit een foto weggooien die nog ergens anders in gebruik is (bijv. hetzelfde project opnieuw ontvangen).
+  const inGebruik = new Set([...alleFotoIds(), ...prullenbak.flatMap(prulFotoIds)]);
+  await fotoWeg(lijst.flatMap(prulFotoIds).filter(id => !inGebruik.has(id)));
+}
+setTimeout(() => { const grens = Date.now() - PRUL_DAGEN * 864e5, oud = prullenbak.filter(x => !(Date.parse(x.weg) >= grens)); if (oud.length) prulWeg(oud); }, 5000);
+function prulScherm() {
+  const s = sheet(`<h2>Prullenbak</h2><div style="color:var(--muted);margin-bottom:10px">Verwijderde projecten, mappen en straten blijven ${PRUL_DAGEN} dagen staan, met hun foto's. Daarna gaan ze vanzelf weg.</div>
+    <div id="prulLijst"></div><div class="actions"><button id="prulDicht">Sluiten</button></div>`);
+  const soortNaam = { project: 'Project', map: 'Map', straat: 'Straat' };
+  const teken = () => { const l = $('#prulLijst', s);
+    if (!prullenbak.length) { l.innerHTML = '<div style="color:var(--muted);padding:8px 0">De prullenbak is leeg.</div>'; return; }
+    l.innerHTML = prullenbak.map(x => { const dagen = Math.max(0, PRUL_DAGEN - Math.floor((Date.now() - Date.parse(x.weg)) / 864e5)), fo = prulFotoIds(x).length, pp = x.projectId && vind(x.projectId);
+      return `<div style="display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line, rgba(127,127,127,.25))"><div style="flex:1;min-width:0"><b>${esc(x.naam)}</b><br>
+        <small style="color:var(--muted)">${soortNaam[x.soort] || ''}${pp ? ' in ' + esc(pp.adres) : ''} · ${fo === 1 ? '1 foto' : fo + " foto's"} · nog ${dagen} ${dagen === 1 ? 'dag' : 'dagen'}</small></div>
+        <button class="outline" data-terug="${x.id}" style="width:auto;flex:none;color:var(--gold);padding:8px 12px;margin:0">Terugzetten</button>
+        <button class="ghost" data-weg="${x.id}" aria-label="Definitief verwijderen" style="width:auto;flex:none;color:var(--danger);margin:0">${ic('trash')}</button></div>`; }).join(''); };
+  teken();
+  $('#prulLijst', s).onclick = async e => {
+    const t = e.target.closest('[data-terug]'); if (t) { prulTerug(t.dataset.terug); teken(); return; }
+    const w = e.target.closest('[data-weg]'); if (!w) return; const x = prullenbak.find(y => y.id === w.dataset.weg); if (!x) return;
+    if (!await bevestig('Definitief verwijderen?', `"${x.naam}" en de foto's erin zijn daarna echt weg. Dit kan niet meer terug.`)) return;
+    await prulWeg([x]); teken(); render(); };
+  $('#prulDicht', s).onclick = () => sluit(s);
+}
+
 // ---------- navigatie ----------
 // Onderbalk met twee tabs: Projecten en Inmeten.
 // Instellingen zit als tandwiel rechtsboven; onderin alleen Projecten en Inmeten.
@@ -779,6 +829,8 @@ function renderLijst(m) {
   koppelHerinnering(m);
   $('#haalP').onclick = () => Native ? projectOphalen() : ophalenPc();
   const st = document.createElement('div'); st.className = 'appstatus'; $('.pad', m).after(st); koppelAppStatus(st);
+  if (prullenbak.length) { const pb = document.createElement('div'); pb.style.cssText = 'text-align:center;padding:4px 0 16px';
+    pb.innerHTML = `<button class="ghost" id="prulOpen" style="width:auto;color:var(--muted)">${ic('trash')} Prullenbak (${prullenbak.length})</button>`; st.after(pb); $('#prulOpen', pb).onclick = prulScherm; }
 }
 // Waar een project staat, in de lijst: "Opnemen 3/11", "Kantoor", "Rapport verstuurd ✓".
 function projectStand(p, a) {
@@ -925,7 +977,8 @@ async function projectAfronden(p) {
   } catch (e) { return toast('Afronden mislukt: ' + e.message); }
   toast(mis.length ? `Opgeslagen, maar zonder ${mis.join(' en ')}.` : 'Alles staat in de zip.');
   if (await bevestig('Project uit de app halen?', `De zip met alles erin is gemaakt. Zet hem eerst in je projectmap of op Google Drive. Daarna kan "${p.adres}" hier weg. Later nodig? Open het projectbestand uit de zip met Project ontvangen.`, { ja: 'Verwijderen' })) {
-    projecten = projecten.filter(x => x !== p); bewaar(); fotoWeg(p.submappen.flatMap(s => s.fotos.map(f => f.id))); stapel = []; render(); toast('Project verwijderd uit de app.');
+    const pid = naarPrullenbak({ soort: 'project', naam: p.adres, project: p }); if (!pid) return toast('Verwijderen lukte niet: de opslag is vol. Het project blijft staan.', 6000);
+    projecten = projecten.filter(x => x !== p); bewaar(); stapel = []; render(); ongedaanToast(`Project uit de app. Het staat nog ${PRUL_DAGEN} dagen in de prullenbak.`, () => prulTerug(pid));
   }
 }
 async function fotoBestanden(p, voor = '') {
@@ -958,9 +1011,10 @@ function projectMenu(p) {
     ['check', 'Project afronden (alles in één zip)', () => projectAfronden(p)],
     ['edit', 'Project wijzigen', () => projectForm(p)], ['huis', 'Adressenlijst van een complex', () => adressenSheet(p)], ['stuur', Native ? 'Stuur naar laptop' : 'Project versturen', () => stuurNaarLaptop(p)],
     ['trash', 'Project verwijderen', async () => {
-      if (!await bevestig('Project verwijderen?', `"${p.adres}" en alle mappen en foto's worden verwijderd.`)) return;
-      projecten = projecten.filter(x => x !== p); bewaar();
-      fotoWeg(p.submappen.flatMap(s => s.fotos.map(f => f.id))); stapel = []; render();
+      if (!await bevestig('Project verwijderen?', `"${p.adres}" gaat met alle mappen en foto's naar de prullenbak. Daar kun je het ${PRUL_DAGEN} dagen terugzetten.`)) return;
+      const pid = naarPrullenbak({ soort: 'project', naam: p.adres, project: p }); if (!pid) return toast('Verwijderen lukte niet: de opslag is vol. Maak eerst een back-up.', 6000);
+      projecten = projecten.filter(x => x !== p); bewaar(); stapel = []; render();
+      ongedaanToast(`"${p.adres}" staat ${PRUL_DAGEN} dagen in de prullenbak.`, () => prulTerug(pid));
     }]]);
 }
 
@@ -977,8 +1031,9 @@ function mapMenu(p, s) {
       if (gid) s.groep = gid; else delete s.groep; ordenMappen(p); bewaar(); render(); };
     setTimeout(() => menu([...p.groepen.filter(g => g.id !== nu).map(g => ['folder', esc(g.naam), () => naar(g.id)]), ...(nu ? [['folder', 'Geen straat (losse map)', () => naar(null)]] : [])]), 50);
   }]] : []), ['folderPlus', 'Map kopiëren (bijv. flat 2 is hetzelfde)', () => mapKopieer(p, s)], ['trash', 'Map verwijderen', async () => {
-    if (!await bevestig('Map verwijderen?', s.fotos.length ? `"${volNaam(p, s)}" en de foto's erin worden verwijderd.` : `"${volNaam(p, s)}" wordt verwijderd.`)) return;
-    p.submappen = p.submappen.filter(x => x !== s); bewaar(); fotoWeg(s.fotos.map(f => f.id)); render();
+    if (!await bevestig('Map verwijderen?', `"${volNaam(p, s)}"${s.fotos.length ? " en de foto's erin gaan" : ' gaat'} naar de prullenbak. Daar kun je hem ${PRUL_DAGEN} dagen terugzetten.`)) return;
+    const pid = naarPrullenbak({ soort: 'map', naam: volNaam(p, s), projectId: p.id, mappen: [s] }); if (!pid) return toast('Verwijderen lukte niet: de opslag is vol. Maak eerst een back-up.', 6000);
+    p.submappen = p.submappen.filter(x => x !== s); bewaar(); render(); ongedaanToast(`"${volNaam(p, s)}" staat in de prullenbak.`, () => prulTerug(pid));
   }]]);
 }
 // Map kopiëren: foto's, onderdelen, codes, maten en aantallen. Naar dit project of een ander project.
@@ -1104,8 +1159,9 @@ function renderSimpelProject(m, p) {
       for (const s of ms) { s.naam = `${g.naam} ${s.naam}`; delete s.groep; }
       p.groepen = p.groepen.filter(x => x !== g); bewaar(); render(); }]] : []),
     ['trash', 'Straat verwijderen', async () => {
-      if (!await bevestig('Straat verwijderen?', !ms.length ? `"${g.naam}" wordt verwijderd.` : fo ? `"${g.naam}" met ${ms.length === 1 ? '1 map' : ms.length + ' mappen'} en ${fo === 1 ? '1 foto' : fo + " foto's"} wordt verwijderd.` : `"${g.naam}" en de lege mappen erin worden verwijderd.`)) return;
-      p.submappen = p.submappen.filter(s => !ms.includes(s)); p.groepen = p.groepen.filter(x => x !== g); bewaar(); fotoWeg(ms.flatMap(s => s.fotos.map(f => f.id))); render(); }]]); });
+      if (!await bevestig('Straat verwijderen?', `${!ms.length ? `"${g.naam}"` : fo ? `"${g.naam}" met ${ms.length === 1 ? '1 map' : ms.length + ' mappen'} en ${fo === 1 ? '1 foto' : fo + " foto's"}` : `"${g.naam}" en de lege mappen erin`} gaat naar de prullenbak. Daar kun je de straat ${PRUL_DAGEN} dagen terugzetten.`)) return;
+      const pid = naarPrullenbak({ soort: 'straat', naam: g.naam, projectId: p.id, mappen: ms, groep: g }); if (!pid) return toast('Verwijderen lukte niet: de opslag is vol. Maak eerst een back-up.', 6000);
+      p.submappen = p.submappen.filter(s => !ms.includes(s)); p.groepen = p.groepen.filter(x => x !== g); bewaar(); render(); ongedaanToast(`"${g.naam}" staat in de prullenbak.`, () => prulTerug(pid)); }]]); });
 }
 // Welke straten dichtgeklapt zijn, blijft bewaard (ook na herstart). Een nieuwe straat staat open.
 // Straten staan altijd dicht als je de app opent; je klapt ze open met het driehoekje (open blijven ze zolang de app aan staat).
@@ -5325,7 +5381,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.08-2';
+const APP_VERSIE = '2026.12.08-3';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -5701,6 +5757,8 @@ const getal = t => { const v = parseFloat(String(t).replace(',', '.')); return i
 function maatSheet(lijn) {
   const richting = lijn.richting === 'horizontaal' ? 'horizontale' : 'verticale';
   let bron = 'hand', soort = 'cm';
+  // Lagen en stenen tellen met de steenmaat van deze gevel (of het project), niet met vaste maten.
+  const fv = V ? foto() : null, stn = { laag: laagVoor(fv).cm, lang: steenLang(fv) }, perCm = { cm: 1, lagen: stn.laag, stenen: stn.lang };
   const kantoorTellen = opKantoorNu();   // stenen of lagen tellen kan alleen op kantoor
   const lengteO = V && lijn.kozijn ? ondVan(foto()).find(o => o.letter === lijn.kozijn) : null;
   const s = sheet(`<h2>${lengteO && isLengte(lengteO) ? `Lengte ${esc(ondKortNaam(lengteO) || lengteO.letter)} (bijv. uit Google Earth)` : `Maat voor ${richting} lijn`}</h2>
@@ -5714,14 +5772,14 @@ function maatSheet(lijn) {
     <div id="mLaser" style="margin-top:14px"></div>
     <div class="actions" style="justify-content:space-between">${lijn.maat != null ? '<button id="mWis">Maat wissen</button>' : '<span></span>'}<button class="primary" id="mOk" style="width:auto;padding:12px 24px;margin:0">Opslaan</button></div>`);
   const inp = $('#mt', s), melding = $('#mMelding', s);
-  const naarMaat = () => { const v = getal(inp.value); return v == null ? null : Math.round(v * STEEN[soort].w * 10000) / 10000; };
+  const naarMaat = () => { const v = leesCm(inp.value, stn); return v == null || !(v > 0) ? null : Math.round(v * perCm[soort] / 100 * 10000) / 10000; };
   const toon = () => {
     const soorten = Object.entries(STEEN).filter(([k]) => k === 'cm' || kantoorTellen || soort === k);
     $('#mSoort', s).hidden = soorten.length < 2;
     $('#mSoort', s).innerHTML = soorten.map(([k, o]) => `<button data-soort="${k}" class="${k === soort ? 'on' : ''}">${o.t}</button>`).join('');
-    $('#mLbl', s).textContent = soort === 'cm' ? 'Maat in cm' : `${STEEN[soort].ph} (${STEEN[soort].u})`;
+    $('#mLbl', s).textContent = soort === 'cm' ? 'Maat in cm' : `${STEEN[soort].ph} (${gmNl(perCm[soort])} cm per ${soort === 'lagen' ? 'laag' : 'steen'})`;
     inp.placeholder = STEEN[soort].ph;
-    const m = naarMaat(); $('#mUit', s).textContent = m != null && soort !== 'cm' ? `= ${maatLabel(m)}` : '';
+    const m = naarMaat(); $('#mUit', s).textContent = m != null && (soort !== 'cm' || !isKaalGetal(inp.value)) ? `= ${maatLabel(m)}` : '';
   };
   $('#mSoort', s).onclick = e => { const b = e.target.closest('[data-soort]'); if (!b) return; soort = b.dataset.soort; inp.value = ''; toon(); inp.focus(); };
   inp.oninput = () => { bron = 'hand'; toon(); };
@@ -5731,7 +5789,7 @@ function maatSheet(lijn) {
     // "4 stijlen" mag ook, eventueel met een maat ervoor: "120 4 stijlen".
     const { aantal, rest } = splitsAantal(inp.value.trim());
     // Getypte maat is altijd in cm. Lijkt hij in meters getypt (2,45), dan eerst vragen.
-    if (rest && soort === 'cm' && bron === 'hand' && gevraagd !== inp.value) { const v = getal(rest);
+    if (rest && soort === 'cm' && bron === 'hand' && gevraagd !== inp.value && isKaalGetal(rest)) { const v = getal(rest);
       const dec = (/[.,](\d+)\s*$/.exec(rest) || [, ''])[1].length;
       // In meters getypt herken je aan twee of meer cijfers achter de komma (2,45 of 2,453 van de laser), of een heel kleine maat (2,5).
       // Een plint van 7,5 cm is gewoon een maat.
@@ -5739,7 +5797,7 @@ function maatSheet(lijn) {
       const vraag = v == null ? '' : v > 0 && v < 10 && dec && (dec >= 2 || v < 5) ? `${rest} cm is erg klein. Bedoel je ${String(Math.round(v * 100))} cm (${rest} meter)? Typ dan ${String(Math.round(v * 100))}.` : '';
       if (vraag) { gevraagd = inp.value; melding.textContent = `${vraag} Klopt ${rest} cm toch, tik dan nog een keer op Opslaan.`; melding.classList.add('fout'); return; } }
     if (aantal != null) lijn.aantal = aantal;
-    if (rest) { inp.value = rest; const maat = naarMaat(); if (maat == null) { melding.textContent = soort === 'cm' ? 'Vul een maat in cm in, bijvoorbeeld 120.' : 'Vul een aantal in, bijvoorbeeld 12.'; melding.classList.add('fout'); return; }
+    if (rest) { inp.value = rest; const maat = naarMaat(); if (maat == null) { melding.textContent = soort === 'cm' ? 'Vul een maat in cm in, bijvoorbeeld 120, of een som zoals 590+125.' : 'Vul een aantal in, bijvoorbeeld 12.'; melding.classList.add('fout'); return; }
       if (lijn.stenen && Math.abs(maat - lijn.maat) > 0.004) delete lijn.stenen; delete lijn.uitRef; lijn.maat = maat; lijn.bron = bron; }
     else if (aantal == null) { delete lijn.uitRef; lijn.maat = null; lijn.bron = null; delete lijn.stenen; }
     bewaar(); afsluiten(); tekenUI();
@@ -8190,13 +8248,20 @@ function renderTopcalc(m) {
       toonInfo(tr); zetUitkomst(tr); bewaarStraks(); });
     body.addEventListener('focusin', e => { const tr = e.target.closest('tr'); if (!tr) return; toonInfo(tr);
       // Strekkend: de cursor achteraan, zodat je meteen +125 (een stijl erbij) of -125 kunt typen. Niets typen en Tab = verder.
-      if (['b', 'h'].includes(e.target.dataset.v)) info.insertAdjacentHTML('beforeend', '<div style="margin-top:4px">Stenen tellen: <b>12x6,2</b> of kort <b>12L</b> = 12 lagen (6,2 cm), <b>5S</b> = 5 stenen lang (22 cm). Ook samen: <b>5S+12L</b>.</div>');
+      if (['b', 'h'].includes(e.target.dataset.v)) { const st = steenVan(s); info.insertAdjacentHTML('beforeend', `<div style="margin-top:4px">Stenen tellen: <b>12x${gmNl(st.laag)}</b> of kort <b>12L</b> = 12 lagen (${gmNl(st.laag)} cm), <b>5S</b> = 5 stenen lang (${gmNl(st.lang)} cm). Ook samen: <b>5S+12L</b>.</div>`); }
       if (e.target.dataset.v === 'st') { const inp = e.target; setTimeout(() => { const n = inp.value.length; inp.setSelectionRange?.(n, n); }, 0);
         info.insertAdjacentHTML('beforeend', '<div style="margin-top:4px">Rekenen: typ achter het getal bijv. <b>+125</b> voor een stijl erbij, <b>-125</b> eraf of <b>+2*125</b> voor twee. Tab = verder.</div>'); }
     });
     // Sommen in de getallen (590+125, 2*125) uitrekenen zodra je het vakje verlaat.
     body.addEventListener('change', e => { const inp = e.target, v = inp.dataset.v; if (!['b', 'h', 'st', 'n'].includes(v)) return;
-      const uit = rekenSom(inp.value); if (uit == null || uit === inp.value) return;
+      let uit;
+      if (v === 'n') uit = rekenSom(inp.value, steenVan(s));
+      else { const t = inp.value.trim(); if (!t) return; const c = leesCm(t, steenVan(s));
+        // Geen maat, of een maat die in meters lijkt (1,20): niet stil omzetten, wel melden. De CSV waarschuwt ook nog.
+        if (c == null || c < 0) return toast(`"${t}" is geen maat. Typ hele cm, bijvoorbeeld 120, of een som zoals 590+125.`, 6000);
+        if (c > 0 && c < 5 && /[.,]\d/.test(t) && isKaalGetal(t)) return toast(`${t} cm is erg klein. Bedoel je ${Math.round(c * 100)} cm (${t} meter)? Typ dan ${Math.round(c * 100)}.`, 7000);
+        uit = String(Math.round(c)); }
+      if (uit == null || uit === inp.value) return;
       const tr = inp.closest('tr'), r = rijVan(tr); if (!r) return;
       inp.value = uit; r[v] = uit; if (v !== 'st' && !r.bron) autoStrekkend(r, tr); toonInfo(tr); zetUitkomst(tr); bewaar(); });
     body.addEventListener('focusout', bewaarNu);
@@ -8227,7 +8292,10 @@ function renderTopcalc(m) {
     b.disabled = false;
   };
   $('#tcCsv', m).onclick = async () => {
-    bewaar(); const { csv, zonder, n } = topcalcCsv(p);
+    bewaar(); const { csv, zonder, n, raar } = topcalcCsv(p);
+    if (n && raar.length && !await bevestig(`${raar.length} ${raar.length === 1 ? 'maat klopt' : 'maten kloppen'} waarschijnlijk niet`,
+      `${raar.slice(0, 6).join(' · ')}${raar.length > 6 ? ` · en nog ${raar.length - 6}` : ''}. Topcalc wil hele cm (bijv. 120, niet 1,20). Een maat die geen getal is gaat als 0 de CSV in.`,
+      { ja: 'Toch CSV maken', nee: 'Eerst verbeteren', klasse: 'primary' })) return;
     if (!n) return toast(zonder ? `Nog geen regels met een code (${zonder} zonder code).` : 'Er staan nog geen regels in de lijst.');
     if (zonder && !await bevestig(`${zonder} ${zonder === 1 ? 'regel' : 'regels'} zonder code`, 'Regels zonder Topcalc-code kan Topcalc niet inlezen. Die laat de CSV weg. Kies eerst een code, of maak de CSV zonder die regels.',
       { ja: 'CSV zonder die regels', nee: 'Eerst codes kiezen', klasse: 'primary' })) return;
@@ -8240,13 +8308,27 @@ function renderTopcalc(m) {
 // 12L = 12 lagen (kopse kant, 6,2 cm per laag), 5S = 5 stenen (lange kant, 22 cm). Bijv. "12L+3". Anders null.
 // Maten worden hele cm, net als in Topcalc.
 const STEEN_LAAG = 6.2, STEEN_LANG = 22;
-function rekenSom(t) {
+// Laag en strek (cm) van een gevelmap: de steenmaat van de gevel of het project, anders gelaserde 10 lagen op die gevel, anders standaard.
+function steenVan(s) { const st = s ? gmSteen(s) : {}; return { laag: st.h || (s ? mediaan((s.fotos || []).map(laagUitRef)) : null) || STEEN_LAAG, lang: st.l || STEEN_LANG }; }
+// Som uitrekenen (in cm, niet afgerond). st = { laag, lang } van de gevel; zonder st de standaardmaten.
+function rekenWaarde(t, st) {
+  const laag = st?.laag || STEEN_LAAG, lang = st?.lang || STEEN_LANG;
   let x = String(t || '').toLowerCase().replace(/,/g, '.').replace(/\s*(keer|x|×)\s*/g, '*')
-    .replace(/(\d+(?:\.\d+)?)\s*(lagen|laag|l)(?![a-z])/g, `($1*${STEEN_LAAG})`).replace(/(\d+(?:\.\d+)?)\s*(stenen|steen|s)(?![a-z])/g, `($1*${STEEN_LANG})`)
+    .replace(/(\d+(?:\.\d+)?)\s*(lagen|laag|l)(?![a-z])/g, `($1*${laag})`).replace(/(\d+(?:\.\d+)?)\s*(stenen|steen|s)(?![a-z])/g, `($1*${lang})`)
     .replace(/\s+/g, '');
   if (!/^[\d.+\-*/()]+$/.test(x) || !/[-+*/]/.test(x.replace(/^[-+]/, ''))) return null;
-  try { const v = Function(`"use strict";return (${x})`)(); return isFinite(v) ? String(Math.round(v)) : null; } catch { return null; }
+  try { const v = Function(`"use strict";return (${x})`)(); return isFinite(v) ? v : null; } catch { return null; }
 }
+function rekenSom(t, st) { const v = rekenWaarde(t, st); return v == null ? null : String(Math.round(v)); }
+// Eén maatlezer voor de hele app. Uitkomst in cm, of null als het geen maat is (dus nooit stil "120abc" = 120).
+// "120", "120,5", "120 cm", "1,20 m", "1200 mm", "590+125", "12L" (lagen), "5S+12L" (stenen en lagen, met de steenmaat van de gevel).
+function leesCm(t, st) {
+  const z = String(t ?? '').trim().toLowerCase(); if (!z) return null;
+  const e = /^(.*?)\s*(mm|cm|m)$/.exec(z), kern = e ? e[1] : z, f = e ? { mm: 0.1, cm: 1, m: 100 }[e[2]] : 1;
+  if (/^-?\d+(?:[.,]\d+)?$/.test(kern)) return parseFloat(kern.replace(',', '.')) * f;
+  const v = rekenWaarde(kern, st); return v == null ? null : v * f;
+}
+const isKaalGetal = t => /^\s*\d+(?:[.,]\d+)?\s*$/.test(String(t ?? ''));
 // Uitleg zolang code + type nog niet kloppen: eerst de code (001), dan het type (N). Pas een melding als het echt niet bestaat.
 // Een map met RDO (of 'reiniging') in de naam is reinigingswerk: in Topcalc een apart bestek (RDO), na schilderwerk (ONB).
 const isRdo = s => /\bRDO\b|reinig/i.test(s?.naam || '');
@@ -8274,7 +8356,9 @@ function topcalcMappen(p) {
 // onderdeel 3 cijfers (001), maten in hele cm (leeg = 0), aantal minstens 1, bestek = wat je in het vakje Bestek typte.
 const TC_CSV_KOP = 'projectcode;projectsoort;projectdeel;projectsubdeel;onderdeel;onderdeeltype;omschrijving;breed;hoog;strek;aantal;bestek';
 const csvVak = v => String(v ?? '').replace(/[;\r\n\t"]+/g, ' ').replace(/\s+/g, ' ').trim();
-const csvCm = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? String(Math.max(0, Math.round(x))) : '0'; };
+const csvCm = (v, st) => { const x = leesCm(v, st); return x != null && isFinite(x) ? String(Math.max(0, Math.round(x))) : '0'; };
+// Een maat die de CSV niet goed kan doorgeven: geen getal, negatief, of zo klein dat hij in meters lijkt (1,20).
+const csvMaatRaar = (v, k, st) => { const t = String(v ?? '').trim(); if (!t) return false; const x = leesCm(t, st); return x == null || !isFinite(x) || x < 0 || (k !== 'st' && x > 0 && x < 5); };
 const csvCode = c => { c = csvVak(c).toUpperCase(); return /^\d{1,3}$/.test(c) ? c.padStart(3, '0') : c; };
 const CP1252 = { 0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E,
   0x2018: 0x91, 0x2019: 0x92, 0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97, 0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C, 0x017E: 0x9E, 0x0178: 0x9F };
@@ -8286,16 +8370,18 @@ function naarAnsi(t) {
   return new Uint8Array(uit);
 }
 function topcalcCsv(p) {
-  let zonder = 0; const rijen = [];
+  let zonder = 0; const rijen = [], raar = [];
   for (const g of topcalcMappen(p).groepen) {
     const keer = keerVan(p, g.s), gevel = (kaalMap(g.s.naam) || g.s.naam) + (keer > 1 ? ` (${keer} x)` : '');
+    const st = steenVan(g.s);
     for (const x of g.regels) { const r = x.r;
       if (!String(r.code || '').trim()) { zonder++; continue; }
+      for (const [k, w] of [['b', 'breedte'], ['h', 'hoogte'], ['st', 'strekkend']]) if (csvMaatRaar(r[k], k, st)) raar.push(`${g.s.naam}, ${r.oms || r.code}: ${w} "${String(r[k]).trim()}"`);
       const n = Math.max(1, Math.round(parseFloat(String(r.n || '1').replace(',', '.')) || 1));
       rijen.push(['0', g.bestek, tcStraat(p, g.s), gevel, csvCode(r.code), csvVak(r.type).toUpperCase(), csvVak(r.oms),
-        csvCm(r.b), csvCm(r.h), csvCm(r.st), String(n), csvVak(rijVariant(r))].map(csvVak).join(';')); }
+        csvCm(r.b, st), csvCm(r.h, st), csvCm(r.st, st), String(n), csvVak(rijVariant(r))].map(csvVak).join(';')); }
   }
-  return { csv: naarAnsi([TC_CSV_KOP, ...rijen].map(l => l + '\r\n').join('')), zonder, n: rijen.length };
+  return { csv: naarAnsi([TC_CSV_KOP, ...rijen].map(l => l + '\r\n').join('')), zonder, n: rijen.length, raar };
 }
 const BESTEK_KNOPPEN = ['ONB', 'ONI', 'RCB', 'RDO', 'GOB', 'GOI'];
 const oudBestek = v => v === 'reinigen' ? 'RDO' : v === 'hout' ? 'ONB' : BESTEKKEN[v] ? v : null;
@@ -8993,6 +9079,7 @@ function renderInstellingen(m) {
       <div style="display:flex;gap:8px"><button class="outline" id="iMaak" style="color:var(--gold)">${ic('opslaan')} Back-up maken</button>
       <button class="outline" id="iTerug" style="color:var(--gold)">${ic('terugzet')} Terugzetten</button></div>
       <button class="outline" id="iDrive" style="color:var(--gold);margin-top:8px;width:100%">${ic('opslaan')} Back-up naar Google Drive</button>
+      <button class="outline" id="iPrul" style="margin-top:8px;width:100%">${ic('trash')} Prullenbak (${prullenbak.length})</button>
       <small style="display:block;margin-top:8px">${Native ? 'Na elk verstuurd project komt er automatisch een back-up van dat project in het BuildCalc-mapje in de app.' : 'In de browser maak je een back-up met de knop Back-up maken; die komt in Downloads.'}</small></div>
     ${inmInstHtml()}
     <div class="isec"><h4>${ic('bt')} LASERMETER</h4><div id="iLaser"></div></div>
@@ -9024,6 +9111,7 @@ function renderInstellingen(m) {
   inmInstKoppel(m);
   toonFotoOpslag(m);
   $('#iMaak', m).onclick = () => backupMaken();
+  $('#iPrul', m).onclick = prulScherm;
   $('#iTerug', m).onclick = backupTerugzetten;
   $('#iDrive', m).onclick = backupNaarDrive;
   if ($('#iUpd', m)) $('#iUpd', m).onclick = () => zoekUpdate(true);
