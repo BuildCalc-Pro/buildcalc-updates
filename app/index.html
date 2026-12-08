@@ -2265,8 +2265,8 @@ function mpDeelKopie() {
       const doel = t.id ? $('#' + t.id, sv) : a ? sv.querySelector(`[${a.name}="${CSS.escape(a.value)}"]`) : null; if (doel) doel.click(); setTimeout(mpDeelKopie, 30); });
     d.addEventListener('change', e => { const t = e.target, a = t && [...t.attributes].find(a => a.name.startsWith('data-')); if (!a) return;
       const doel = $('#vstatus', V.el).querySelector(`[${a.name}="${CSS.escape(a.value)}"]`); if (doel) { doel.value = t.value; doel.dispatchEvent(new Event('change', { bubbles: true })); } setTimeout(mpDeelKopie, 30); }); }
-  d.hidden = !aan; if (!aan) { if (d.dataset.h) { d.dataset.h = ''; d.innerHTML = ''; mpSchik(); mpVulGevel(); } return; }
-  const h = st.innerHTML; if (d.dataset.h !== h) { d.dataset.h = h; const was = d.offsetHeight; d.innerHTML = h; if (d.offsetHeight !== was) { mpSchik(); mpVulGevel(); } }
+  d.hidden = !aan; if (!aan) { if (d.dataset.h) { d.dataset.h = ''; d.innerHTML = ''; mpSchik(); } return; }
+  const h = st.innerHTML; if (d.dataset.h !== h) { d.dataset.h = h; const was = d.offsetHeight; d.innerHTML = h; if (d.offsetHeight !== was) { mpSchik(); } }
 }
 function mpPaneelKopie() {
   if (!MP || typeof V === 'undefined' || !V || V.s !== MP.s) return;
@@ -2351,7 +2351,7 @@ async function mpLaad(fi) {
   if (typeof V !== 'undefined' && V?.s === s && V.i !== fi) await naarFoto(fi);
   img.onload = () => { if (!MP || MP.f !== f) return; MP.iw = MP.ow = img.naturalWidth; MP.ih = MP.oh = img.naturalHeight; MP.orig = img; mpIngebrand(f, img); mpSchik();
     if (s.mp.rechtAan && mpRasterRuw(s, f.id)) mpZetRecht(true, true);
-    if (!MP.R) mpVulGevel();
+    // Openen: altijd de hele foto passend in beeld. Inzoomen op de gevel kan met ⤢, scrollen of knijpen.
     // Detailfoto zonder eigen referentie terwijl een andere foto van deze gevel er wel een heeft: meteen zeggen.
     const elders = mpRefFotos(s, f.id);
     if (!mpStenenLeidend(s) && !mpHeeftSchaal(s, f.id, 'h') && !mpHeeftSchaal(s, f.id, 'v') && elders.length) toast(`Let op: deze foto heeft een andere schaal dan foto ${elders.join(', ')}. Klik onderaan op Koppel (overzichtsfoto ernaast, 4 hoeken van hetzelfde kozijn), of trek hier een referentielijn op iets wat je gemeten hebt.`, 7000);
@@ -5392,7 +5392,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.08-4';
+const APP_VERSIE = '2026.12.08-5';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
