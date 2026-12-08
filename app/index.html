@@ -1864,7 +1864,7 @@ function mpBekend(s, f) {
   const uit = []; if (!f) return uit;
   for (const x of mpRefsOp(s, f.id).filter(x => x.cm > 0)) uit.push({ a: x.a, b: x.b, r: mpRicht(x), cm: x.cm });
   for (const x of mpLaserOp(s, f.id)) uit.push({ a: x.a, b: x.b, r: mpRicht(x), cm: x.hand });
-  for (const x of f.ingebrand?.lijst || []) uit.push({ a: x.a, b: x.b, r: x.r, cm: x.cm });
+  for (const x of mpIngebrandLijst(f)) uit.push({ a: x.a, b: x.b, r: x.r, cm: x.cm });
   for (const l of gmFotoMaten(f).filter(l => ['horizontaal', 'verticaal'].includes(l.richting) && l.maat > 0 && !l.lagen10 && !l.vlakRef && !l.hoek && !l.aftrek))
     uit.push({ a: [l.x1, l.y1], b: [l.x2, l.y2], r: l.richting === 'horizontaal' ? 'h' : 'v', cm: Math.round(l.maat * 1000) / 10 });
   const rf = typeof gmRefOp === 'function' ? gmRefOp(s, f.id) : null, R = s?.gm?.ref;
@@ -1992,7 +1992,7 @@ function mpBronnen(s, fid, r, dims) {
     if (iw && ih) for (const l of gmFotoMaten(f).filter(l => l.richting === (r === 'h' ? 'horizontaal' : 'verticaal') && !l.lagen10 && !l.vlakRef && !l.hoek && !l.aftrek)) {
       const px = Math.hypot((l.x2 - l.x1) * iw, (l.y2 - l.y1) * ih); uit.push({ y: (l.y1 + l.y2) / 2, k: px / (l.maat * 100), w: px }); } }
   // 4. Maatpijlen die al op de foto staan (ingebrand door een andere meet-app), automatisch herkend.
-  for (const x of f?.ingebrand?.lijst || []) if (x.r === r) { const px = Math.hypot((x.b[0] - x.a[0]) * f.ingebrand.iw, (x.b[1] - x.a[1]) * f.ingebrand.ih); uit.push({ y: (x.a[1] + x.b[1]) / 2, k: px / x.cm, w: px }); }
+  for (const x of mpIngebrandLijst(f)) if (x.r === r) { const px = Math.hypot((x.b[0] - x.a[0]) * f.ingebrand.iw, (x.b[1] - x.a[1]) * f.ingebrand.ih); uit.push({ y: (x.a[1] + x.b[1]) / 2, k: px / x.cm, w: px }); }
   for (const x of mpRefsOp(s, fid, r).filter(x => x.cm > 0)) uit.push({ y: mpMidY(x), k: mpPx(x) / x.cm, w: mpPx(x) });
   for (const x of mpLaserOp(s, fid, r)) uit.push({ y: mpMidY(x), k: mpPx(x) / x.hand, w: mpPx(x) });
   for (const x of mpLijnenOp(s, fid).filter(x => !(x.hand > 0) && x.stenen > 0 && x.soort !== MP_REF && mpRicht(x) === r)) { const c = mpSteenCm(s, x); if (c) uit.push({ y: mpMidY(x), k: mpPx(x) / c, w: mpPx(x) }); }
@@ -2012,11 +2012,11 @@ function mpSchaal(s, fid, r, y, dims) {
 // gevelmap op deze foto en met referenties die je met Maatpijlen hebt gezet. Maat in meters, of null.
 function mpLijnMaat(s, f, l) {
   if (!s || !f || !l || !['horizontaal', 'verticaal'].includes(l.richting)) return null;
+  const img = typeof V !== 'undefined' && V?.el && foto?.() === f ? $('#vimg', V.el) : null;
+  const dims = img?.naturalWidth ? [img.naturalWidth, img.naturalHeight] : null; if (dims) mpIngebrand(f, img);
   const ras = mpRaster(s, f.id);
   if (ras) { const cm = mpRasterCm(ras, [l.x1, l.y1], [l.x2, l.y2], l.richting === 'horizontaal' ? 'h' : 'v'); return cm != null ? Math.round(cm) / 100 : null; }
-  const img = typeof V !== 'undefined' && V?.el && foto?.() === f ? $('#vimg', V.el) : null;
-  const dims = img?.naturalWidth ? [img.naturalWidth, img.naturalHeight] : null; if (!dims) return null;
-  mpIngebrand(f, img);
+  if (!dims) return null;
   const r = l.richting === 'horizontaal' ? 'h' : 'v', sc = mpSchaal(s, f.id, r, (l.y1 + l.y2) / 2, dims); if (!sc) return null;
   const cm = Math.hypot((l.x2 - l.x1) * dims[0], (l.y2 - l.y1) * dims[1]) / sc.k;
   return isFinite(cm) && cm > 0 && cm < 5000 ? Math.round(cm) / 100 : null;
@@ -3362,10 +3362,21 @@ function mpLeesGetal(wit, W, H) {
       if (!best || e < best.e) { if (best && best.d !== t.d) tweede = best; best = { d: t.d, e }; } else if (t.d !== best.d && (!tweede || e < tweede.e)) tweede = { d: t.d, e }; }
     tekst += best.d; zeker += best.e;
   }
-  // Daarna moet "cm" staan: twee lagere tekens rechts van de cijfers.
+  // Decimaalteken (punt of komma) tussen twee cijfers: klein, onderaan bij de voet van de cijfers. "1.095 m" is 109,5 cm, geen 1095.
+  const voet = Math.max(...cijf.map(c => c.y1));
+  const punt = comps.find(c => !cijf.includes(c) && c.h <= hMax * .4 && c.w <= hMax * .4 && c.y0 > voet - hMax * .45 && c.y1 < voet + hMax * .4
+    && cijf.some((d, i) => i && (c.x0 + c.x1) / 2 > cijf[i - 1].x1 - 1 && (c.x0 + c.x1) / 2 < d.x0 + 1));
+  const komma = punt ? cijf.filter(d => d.x1 < (punt.x0 + punt.x1) / 2).length : cijf.length;
+  // Daarna de eenheid: lagere tekens rechts van de cijfers. "cm" is ongeveer twee keer zo breed als "m".
   const na = comps.filter(c => c.x0 > cijf.at(-1).x1 && c.h >= hMax * .45 && c.h <= hMax * .8 && Math.abs(c.y1 - cijf.at(-1).y1) <= hMax * .2);
-  if (na.length < 2) return null;
-  const n = +tekst; return n >= 10 && n < 5000 ? { cm: n, fout: zeker / cijf.length } : null;
+  if (!na.length) return null;
+  const breed = Math.max(...na.map(c => c.x1)) - Math.min(...na.map(c => c.x0)) + 1, dec = cijf.length - komma;
+  const getal = +(tekst.slice(0, komma) + '.' + tekst.slice(komma));
+  // Meters: "m" (smal) of 2-3 decimalen (1.095 m, 2.16 m). Centimeters: "cm" zonder of met 1 decimaal (294 cm, 109.5 cm).
+  const meter = dec >= 2 || (breed < hMax * 1.4 && dec >= 1);
+  if (!meter && breed < hMax * 1.4) return null;   // alleen "m" zonder decimaalteken: liever niets dan 100× fout
+  const n = Math.round((meter ? getal * 100 : getal) * 10) / 10;
+  return n >= 10 && n < 5000 ? { cm: n, fout: zeker / cijf.length } : null;
 }
 // Een vak van de foto (punten 0-1) op ware grootte uitsnijden, eventueel draaien (graden), en de cijfers lezen.
 function mpLeesVak(img, [x0, y0, x1, y1], rot) {
@@ -3441,15 +3452,17 @@ function mpZoekIngebrand(img, dbg) {
 
 // Eén keer per foto zoeken (en bewaren bij de foto). Kloppen twee gevonden pijlen in één richting niet met elkaar, dan
 // liever geen dan een verkeerde: dan de vreemde eend eruit (of beide weg als het er maar twee zijn).
+// Alleen pijlen van de huidige herkenning (v2: leest ook "1.095 m" goed); oude, mogelijk 10× te grote waarden tellen niet.
+const mpIngebrandLijst = f => f?.ingebrand?.v === 2 ? f.ingebrand.lijst || [] : [];
 function mpIngebrand(f, img) {
-  if (!f || !img?.naturalWidth || f.ingebrand?.v === 1) return;
+  if (!f || !img?.naturalWidth || f.ingebrand?.v === 2) return;
   let lijst = []; try { lijst = mpZoekIngebrand(img); } catch (e) { console.warn(e); }
   const iw = img.naturalWidth, ih = img.naturalHeight, k = x => Math.hypot((x.b[0] - x.a[0]) * iw, (x.b[1] - x.a[1]) * ih) / x.cm;
   for (const r of ['h', 'v']) { const l = lijst.filter(x => x.r === r); if (l.length < 2) continue;
     const ks = l.map(k).sort((a, b) => a - b), med = ks[ks.length >> 1];
     const weg = l.filter(x => Math.abs(k(x) / med - 1) > .3);
     if (l.length === 2 && weg.length) lijst = lijst.filter(x => x.r !== r); else lijst = lijst.filter(x => !weg.includes(x)); }
-  f.ingebrand = { v: 1, iw, ih, lijst }; bewaar();
+  f.ingebrand = { v: 2, iw, ih, lijst }; bewaar();
   if (lijst.length) setTimeout(() => toast(`Maatpijlen op de foto gevonden: ${lijst.map(x => `${x.r === 'h' ? '↔' : '↕'} ${x.cm} cm`).join(', ')}. Daarmee rekent de app nu.`, 6000), 400);
 }
 
@@ -3798,7 +3811,10 @@ async function naarFoto(i) {
   tekenUI();
   const u = await fotoUrl(V.s.fotos[i].id);
   if (!V || V.i !== i) return; // intussen al verder geveegd
-  img.onload = () => { if (V?.i === i) { V.maat = { w: img.naturalWidth, h: img.naturalHeight }; schik(); } };
+  img.onload = () => { if (V?.i === i) { V.maat = { w: img.naturalWidth, h: img.naturalHeight };
+    // Eerder herkende maatpijlen op de foto (oude herkenning): opnieuw lezen, zodat "1.095 m" niet meer als 1095 cm telt.
+    const f = V.s.fotos[i]; if (f?.ingebrand && f.ingebrand.v !== 2) { mpIngebrand(f, img); mpRasterVergeet(); }
+    schik(); } };
   if (u) img.src = u; else wegEl.hidden = false;
   // De buren alvast laden, zodat vegen meteen de foto laat zien.
   for (const j of [i - 1, i + 1]) if (V.s.fotos[j]) fotoData(V.s.fotos[j].id);
@@ -5309,7 +5325,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.08-1';
+const APP_VERSIE = '2026.12.08-2';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
