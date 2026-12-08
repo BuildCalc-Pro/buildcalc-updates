@@ -2491,14 +2491,17 @@ function mpRechtBeeld0(img, r) {
   const k = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight)), SW = Math.round(img.naturalWidth * k), SH = Math.round(img.naturalHeight * k);
   const c0 = document.createElement('canvas'); c0.width = SW; c0.height = SH; const g0 = c0.getContext('2d', { willReadFrequently: true }); g0.drawImage(img, 0, 0, SW, SH);
   const src = g0.getImageData(0, 0, SW, SH).data, h = mpRasterH(r); if (!h) return null;
-  // Waar liggen de randen van de foto op de gevel? Per kant zoveel rand als de foto heeft (min. 3%, max. 60%).
-  let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity;
-  for (let i = 0; i <= 20; i++) for (const [x, y] of [[i / 20, 0], [i / 20, 1], [0, i / 20], [1, i / 20]]) {
-    const M = h.s2d, X = x * r.iw, Y = y * r.ih, w = M[6] * X + M[7] * Y + M[8]; if (w <= 0) continue;
-    const u = (M[0] * X + M[1] * Y + M[2]) / w, v = (M[3] * X + M[4] * Y + M[5]) / w; if (!isFinite(u) || !isFinite(v)) continue;
-    u0 = Math.min(u0, u); v0 = Math.min(v0, v); u1 = Math.max(u1, u); v1 = Math.max(v1, v); }
-  const kl = (a, m) => Math.max(.03 * m, Math.min(MP_RANDMAX * m, isFinite(a) ? a : MP_RANDMAX * m));
-  const L = kl(-u0, r.B), T = kl(-v0, r.H), Rr = kl(u1 - r.B, r.B), Bo = kl(v1 - r.H, r.H);
+  // Rand rond de gevel: zo groot als kan zonder zwarte hoeken. Elke kant groeit in stapjes zolang de hele rechthoek
+  // nog op de foto valt (een schuin omhoog genomen gevel wordt anders een omgekeerde trapezium met zwarte vlakken).
+  // Max. 60% van de gevelmaat per kant.
+  const D = h.d2s, opFoto = (u, v) => { const w = D[6] * u + D[7] * v + D[8]; if (w <= 0) return false;
+    const x = (D[0] * u + D[1] * v + D[2]) / w / r.iw, y = (D[3] * u + D[4] * v + D[5]) / w / r.ih; return x >= -.005 && x <= 1.005 && y >= -.005 && y <= 1.005; };
+  const past = (l, t, rr, b) => { for (let k = 0; k <= 4; k++) { const a = k / 4;
+    if (!opFoto(-l + a * (r.B + l + rr), -t) || !opFoto(-l + a * (r.B + l + rr), r.H + b) || !opFoto(-l, -t + a * (r.H + t + b)) || !opFoto(r.B + rr, -t + a * (r.H + t + b))) return false; } return true; };
+  const m = [0, 0, 0, 0], stap = [.01 * r.B, .01 * r.H, .01 * r.B, .01 * r.H], max = [MP_RANDMAX * r.B, MP_RANDMAX * r.H, MP_RANDMAX * r.B, MP_RANDMAX * r.H], vast = [false, false, false, false];
+  for (let n = 0; n < 400 && vast.includes(false); n++) for (let k = 0; k < 4; k++) { if (vast[k]) continue;
+    const t = [...m]; t[k] = Math.min(max[k], t[k] + stap[k]); if (t[k] > m[k] && past(...t)) m[k] = t[k]; else vast[k] = true; }
+  const [L, T, Rr, Bo] = m;
   const bw = r.B + L + Rr, bh = r.H + T + Bo; let sc = Math.min(1600 / bw, 2200 / bh);
   const OW = Math.round(bw * sc), OH = Math.round(bh * sc);
   const c = document.createElement('canvas'); c.width = OW; c.height = OH; const g = c.getContext('2d'), out = g.createImageData(OW, OH), o = out.data;
@@ -5392,7 +5395,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.08-5';
+const APP_VERSIE = '2026.12.08-6';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
