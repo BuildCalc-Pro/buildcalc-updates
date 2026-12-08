@@ -2363,8 +2363,10 @@ function mpZetRecht(aan, stil) {
   const s = MP.s, f = MP.f, r = mpRasterBeeld(s, f.id), img = $('#mpimg', MP.el);
   if (aan && (!r || !mpRasterGezet(s, f.id))) return mpVierStart(true, true);
   s.mp.rechtAan = !!aan; bewaar();
-  const klaar = (src, R, w, h) => { if (img.src === src && img.complete) { MP.R = R; MP.iw = w; MP.ih = h; mpTeken(); return; }
-    img.onload = () => { if (!MP || MP.f !== f) return; MP.R = R; MP.iw = w; MP.ih = h; MP.z = { s: 1, tx: 0, ty: 0 }; MP.stH = null; mpSchik(); mpVulGevel(); }; img.src = src; };
+  // Aan en uit: altijd de hele foto passend in beeld (niet ingezoomd), zodat er niets van de gevel wegvalt.
+  const toon = (R, w, h) => { MP.R = R; MP.iw = w; MP.ih = h; MP.z = { s: 1, tx: 0, ty: 0 }; MP.stH = null; mpSchik(); };
+  const klaar = (src, R, w, h) => { if (img.src === src && img.complete) return toon(R, w, h);
+    img.onload = () => { if (!MP || MP.f !== f) return; toon(R, w, h); }; img.src = src; };
   if (!aan) { klaar(MP.bron, null, MP.ow, MP.oh); if (!stil) toast('Originele foto.'); return; }
   const R = mpRechtBeeld(MP.orig, r); if (!R) return toast('Rechttrekken lukt niet: kijk of de 4 hoeken van het raster goed staan.');
   klaar(R.url, R, R.OW, R.OH); if (!stil) toast(mpRaster(s, f.id) ? 'Gevel rechtgetrokken, schaal staat vast. Trek nu je lijnen.' : 'Gevel rechtgetrokken. Nog geen maat bekend: typ op één lijn je lasermaat, dan rekent de hele gevel.', 5000);
@@ -2427,7 +2429,7 @@ function mpZoom(sc, rond = null, reset = false) {
 // naast een staande foto op een liggend laptopscherm). De knop ⤢ wisselt tussen gevel en hele foto.
 function mpGevelVak() {
   // Rechtgetrokken: de gevel (het raster) zo groot mogelijk in beeld, de rand eromheen erbuiten.
-  if (MP.R) { const k = MP_RAND / (1 + 2 * MP_RAND); return [k - .01, k - .01, 1 - k + .01, 1 - k + .01]; }
+  if (MP.R) { const R = MP.R; return [(R.u0 - .01 * R.r.B) * R.sc / R.OW, (R.v0 - .01 * R.r.H) * R.sc / R.OH, (R.u0 + 1.01 * R.r.B) * R.sc / R.OW, (R.v0 + 1.01 * R.r.H) * R.sc / R.OH]; }
   // Bezig met een kozijn (en zijn delen): dat kozijn in beeld houden, niet de hele gevel.
   const fam = !MP.alles && mpFamilie();
   if (fam) { const pts = mpLijnenOp(MP.s, MP.f.id).filter(x => x.ond && (mpOndOp(MP.f, x.ond)?.in || x.ond) === fam).flatMap(x => { const d = mpBeeldLijn(x); return [d.a, d.b]; });
@@ -2465,21 +2467,22 @@ const mpNorm = (cx, cy) => { const r = $('#mpsurf', MP.el).getBoundingClientRect
 const mpKlem = v => Math.max(-.02, Math.min(1.02, v));
 // Weergave: gewone foto, of de gevel rechtgetrokken. Lijnen staan altijd in de punten van de echte foto;
 // alleen het tekenen en slepen gaat via de weergave. Zo klopt de maat in beide weergaven.
-const MP_RAND = .2;
+const MP_RANDMAX = .6;
 function mpNaarBeeld(p) {
   const R = MP?.R; if (!R) return p;
-  const g = mpOpGevel(R.r, p); return g ? [(g[0] + MP_RAND * R.r.B) * R.sc / R.OW, (g[1] + MP_RAND * R.r.H) * R.sc / R.OH] : [-9, -9];
+  const g = mpOpGevel(R.r, p); return g ? [(g[0] + R.u0) * R.sc / R.OW, (g[1] + R.v0) * R.sc / R.OH] : [-9, -9];
 }
 function mpVanBeeld(q) {
   const R = MP?.R; if (!R) return q;
-  return mpVanGevel(R.r, [q[0] * R.OW / R.sc - MP_RAND * R.r.B, q[1] * R.OH / R.sc - MP_RAND * R.r.H]) || q;
+  return mpVanGevel(R.r, [q[0] * R.OW / R.sc - R.u0, q[1] * R.OH / R.sc - R.v0]) || q;
 }
 const mpBeeldLijn = x => ({ a: mpNaarBeeld(x.a), b: mpNaarBeeld(x.b) });
-// De gevel rechttrekken: elke beeldpixel komt van zijn plek op de foto (met een randje rond de gevel).
+// De gevel rechttrekken: elke beeldpixel komt van zijn plek op de foto. Rond de gevel komt zoveel van de foto mee als
+// er is (tot 60% van de gevelmaat per kant), zodat er niets van de gevel wegvalt.
 // Rechtgetrokken foto onthouden (per foto en raster): de tweede keer ⊡ is meteen klaar.
 const MP_RECHT = new Map();
 function mpRechtBeeld(img, r) {
-  const key = `${MP?.f?.id}|${img.naturalWidth}|${JSON.stringify([r.p, Math.round(r.B * 10), Math.round(r.H * 10), MP_RAND])}`;
+  const key = `${MP?.f?.id}|${img.naturalWidth}|${JSON.stringify([r.p, Math.round(r.B * 10), Math.round(r.H * 10), 'heel'])}`;
   if (MP_RECHT.has(key)) return MP_RECHT.get(key);
   const uit = mpRechtBeeld0(img, r); if (uit) { if (MP_RECHT.size >= 6) MP_RECHT.delete(MP_RECHT.keys().next().value); MP_RECHT.set(key, uit); }
   return uit;
@@ -2488,17 +2491,25 @@ function mpRechtBeeld0(img, r) {
   const k = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight)), SW = Math.round(img.naturalWidth * k), SH = Math.round(img.naturalHeight * k);
   const c0 = document.createElement('canvas'); c0.width = SW; c0.height = SH; const g0 = c0.getContext('2d', { willReadFrequently: true }); g0.drawImage(img, 0, 0, SW, SH);
   const src = g0.getImageData(0, 0, SW, SH).data, h = mpRasterH(r); if (!h) return null;
-  const bw = r.B * (1 + 2 * MP_RAND), bh = r.H * (1 + 2 * MP_RAND); let sc = Math.min(1600 / bw, 2200 / bh);
+  // Waar liggen de randen van de foto op de gevel? Per kant zoveel rand als de foto heeft (min. 3%, max. 60%).
+  let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity;
+  for (let i = 0; i <= 20; i++) for (const [x, y] of [[i / 20, 0], [i / 20, 1], [0, i / 20], [1, i / 20]]) {
+    const M = h.s2d, X = x * r.iw, Y = y * r.ih, w = M[6] * X + M[7] * Y + M[8]; if (w <= 0) continue;
+    const u = (M[0] * X + M[1] * Y + M[2]) / w, v = (M[3] * X + M[4] * Y + M[5]) / w; if (!isFinite(u) || !isFinite(v)) continue;
+    u0 = Math.min(u0, u); v0 = Math.min(v0, v); u1 = Math.max(u1, u); v1 = Math.max(v1, v); }
+  const kl = (a, m) => Math.max(.03 * m, Math.min(MP_RANDMAX * m, isFinite(a) ? a : MP_RANDMAX * m));
+  const L = kl(-u0, r.B), T = kl(-v0, r.H), Rr = kl(u1 - r.B, r.B), Bo = kl(v1 - r.H, r.H);
+  const bw = r.B + L + Rr, bh = r.H + T + Bo; let sc = Math.min(1600 / bw, 2200 / bh);
   const OW = Math.round(bw * sc), OH = Math.round(bh * sc);
   const c = document.createElement('canvas'); c.width = OW; c.height = OH; const g = c.getContext('2d'), out = g.createImageData(OW, OH), o = out.data;
   const fx = SW / r.iw, fy = SH / r.ih, M = h.d2s;
-  for (let y = 0; y < OH; y++) { const v = y / sc - MP_RAND * r.H;
-    for (let x = 0; x < OW; x++) { const u = x / sc - MP_RAND * r.B, w = M[6] * u + M[7] * v + M[8]; if (w <= 0) continue;
+  for (let y = 0; y < OH; y++) { const v = y / sc - T;
+    for (let x = 0; x < OW; x++) { const u = x / sc - L, w = M[6] * u + M[7] * v + M[8]; if (w <= 0) continue;
       const sx = Math.round((M[0] * u + M[1] * v + M[2]) / w * fx), sy = Math.round((M[3] * u + M[4] * v + M[5]) / w * fy);
       if (sx < 0 || sy < 0 || sx >= SW || sy >= SH) continue;
       const i = (sy * SW + sx) * 4, j = (y * OW + x) * 4; o[j] = src[i]; o[j + 1] = src[i + 1]; o[j + 2] = src[i + 2]; o[j + 3] = 255; } }
   g.putImageData(out, 0, 0);
-  return { url: c.toDataURL('image/jpeg', .9), OW, OH, sc, r };
+  return { url: c.toDataURL('image/jpeg', .9), OW, OH, sc, r, u0: L, v0: T };
 }
 const mpNu = () => MP && mpLijnenOp(MP.s, MP.f.id).find(x => x.id === MP.sel) || null;
 function mpTeken() {
@@ -2619,7 +2630,7 @@ async function mpScherpTegel() {
     // Rechtgetrokken: elke pixel van het stukje komt van zijn plek op de scherpe foto (zelfde rekenwerk als Recht trekken).
     const R = MP.R, rr = R.r, h = mpRasterH(rr); if (!h) return;
     const M = h.d2s, fx = SW / rr.iw, fy = SH / rr.ih;
-    const bron = (X, Y) => { const u = X / R.sc - MP_RAND * rr.B, v = Y / R.sc - MP_RAND * rr.H, w = M[6] * u + M[7] * v + M[8]; return w > 0 ? [(M[0] * u + M[1] * v + M[2]) / w * fx, (M[3] * u + M[4] * v + M[5]) / w * fy] : null; };
+    const bron = (X, Y) => { const u = X / R.sc - R.u0, v = Y / R.sc - R.v0, w = M[6] * u + M[7] * v + M[8]; return w > 0 ? [(M[0] * u + M[1] * v + M[2]) / w * fx, (M[3] * u + M[4] * v + M[5]) / w * fy] : null; };
     let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
     for (const a of [0, .25, .5, .75, 1]) for (const b of [0, .25, .5, .75, 1]) { const q = bron((q0 + a * (q1 - q0)) * R.OW, (p0 + b * (p1 - p0)) * R.OH); if (!q) continue;
       bx0 = Math.min(bx0, q[0]); by0 = Math.min(by0, q[1]); bx1 = Math.max(bx1, q[0]); by1 = Math.max(by1, q[1]); }
@@ -5381,7 +5392,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.08-3';
+const APP_VERSIE = '2026.12.08-4';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
