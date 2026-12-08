@@ -64,12 +64,6 @@ main { flex: 1; overflow-y: auto; position: relative; }
 .pagina { position: fixed; inset: 0; background: var(--bg); z-index: 45; display: flex; flex-direction: column; }
 .pagina > .pbody { flex: 1; overflow-y: auto; }
 .pagina label:has(#spP), .pagina label:has(#rpP) { display: none; }
-.pagina .selects { grid-template-columns: 1fr; }
-.acties { display: flex; gap: 8px; padding: 10px 12px 0; }
-.acties button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: 12px; background: var(--surface); color: var(--text); font-size: 12px; font-weight: 600; border: 1px solid transparent; }
-.acties button .i { color: var(--gold); }
-.acties button.aan { border-color: var(--ok); color: var(--ok); }
-.acties button.aan .i { color: var(--ok); }
 nav.tabs { flex: none; display: flex; background: var(--surface); border-top: 1px solid color-mix(in srgb, var(--gold) 25%, transparent); padding: 6px 8px calc(env(safe-area-inset-bottom, 0px) + 6px); }
 /* Instellingen: tandwiel rechtsboven. Onderin staan Projecten en Inmeten. */
 nav.tabs .ico { position: relative; }
@@ -100,8 +94,6 @@ nav.tabs .ico { position: relative; }
 .inmverd b { color: var(--text); font-weight: 600; }
 .inmvt { width: 100%; border-collapse: collapse; font-size: 15px; } .inmvt td, .inmvt th { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--surface-high); } .inmvt td:first-child, .inmvt th:first-child { text-align: left; }
 .inmvt th { font-size: 13px; color: var(--muted); font-weight: 600; } .inmbar { height: 6px; border-radius: 3px; background: var(--surface-high); margin-top: 4px; overflow: hidden; } .inmbar i { display: block; height: 100%; background: var(--gold); }
-.inmdag { display: flex; justify-content: space-between; align-items: baseline; margin: 16px 2px 8px; font-size: 16px; }
-.inmdag a { color: var(--a2); font-weight: 600; text-decoration: none; }
 .lijstkop { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 4px; }
 .lijstkop .count { margin: 0; }
 .lijstkop .ghost { white-space: nowrap; }
@@ -112,9 +104,6 @@ nav.tabs .ico { position: relative; }
 .appstatus span { display: inline-flex; align-items: center; gap: 6px; }
 .appstatus i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
 .appstatus i.ok { background: var(--ok); } .appstatus i.let { background: var(--gold); }
-.rcard { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; }
-.rcard .txt { flex: 1; min-width: 0; }
-.rcard .a { font-weight: 600; } .rcard .m { color: var(--muted); font-size: 13px; }
 .isec { background: var(--surface); border-radius: 14px; padding: 14px; margin-top: 12px; }
 .isec.klap > h4:first-child { cursor: pointer; margin: 0; min-height: 28px; }
 .isec.klap > h4:first-child::after { content: '▾'; margin-left: auto; font-size: 14px; transition: transform .2s; }
@@ -156,8 +145,6 @@ svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-widt
 .empty .big { color: var(--gold-dark); margin-bottom: 12px; }
 .empty .big svg { width: 72px; height: 72px; stroke-width: 1.5; }
 .empty h3 { color: var(--gold); margin: 0 0 8px; font-size: 20px; font-weight: 600; }
-.fab { position: absolute; right: 16px; bottom: 16px; background: var(--gold); color: #000; border-radius: 16px;
-  padding: 16px 20px; display: flex; align-items: center; gap: 8px; font-weight: 500; box-shadow: 0 4px 12px rgba(0,0,0,.5); }
 .camfab { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: 76px; height: 76px; border-radius: 38px;
   background: var(--gold); color: #000; border: 4px solid var(--gold-dark); display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0,0,0,.5); }
 .camfab svg { width: 36px; height: 36px; }
@@ -173,44 +160,22 @@ svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-widt
 .info .row .l { width: 96px; color: var(--muted); flex: none; }
 .info .row .v { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .btype { display: grid; grid-template-columns: auto 1fr auto auto; gap: 2px 10px; align-items: center; cursor: pointer; width: 100%; text-align: left; padding: 9px 2px; border-top: 1px solid var(--surface-high); margin-top: 8px; }
-.btype .bt { font-weight: 600; } .btype .bm { color: var(--muted); } .btype .ba { color: var(--gold); font-weight: 700; }
-.binfo { width: 30px; height: 30px; border-radius: 15px; border: 1.5px solid var(--gold-dark); color: var(--gold); font: italic 700 15px Georgia, serif; display: grid; place-items: center; }
-.binfo.on { background: var(--gold); color: #000; }
+.btype .bt { font-weight: 600; } .btype .bm { color: var(--muted); }
 .btype small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .plan { padding: 12px 14px; margin-top: 12px; }
-.plan .pkop { display: flex; align-items: center; gap: 8px; } .plan .pkop > div { flex: 1; min-width: 0; } .plan .pkop small { display: block; color: var(--muted); font-size: 12px; }
-.plan .label { margin-top: 12px; } .plan .primary { margin-top: 12px; } .pklaar { color: var(--ok); margin-top: 10px; font-size: 14px; }
-.bar { height: 6px; background: var(--surface-high); border-radius: 3px; overflow: hidden; margin: 8px 0 2px; } .bar i { display: block; height: 100%; background: var(--gold); }
-.werk { margin-top: 12px; padding: 14px; } .wbar { display: flex; gap: 4px; } .wbar i { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-high); }
-.wbar i.ok { background: var(--ok); } .wbar i.nu { background: var(--gold); }
-.wlbl { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 6px; } .wlbl .ok { color: var(--ok); } .wlbl .nu { color: var(--gold); font-weight: 600; }
-.werk .primary { margin-top: 14px; } .wk { color: var(--muted); font-size: 13px; text-align: center; margin-top: 6px; }
+.plan .label { margin-top: 12px; } .plan .primary { margin-top: 12px; }
+.werk { margin-top: 12px; padding: 14px; }
+.werk .primary { margin-top: 14px; }
 .gevels { padding: 2px 14px; margin-top: 8px; } .gevel { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--surface-high); width: 100%; text-align: left; }
 .gevel:first-child { border-top: 0; } .gevel .t { flex: 1; min-width: 0; } .gevel .t small { display: block; color: var(--muted); font-size: 12px; }
-.gevel .gfoto { width: auto; margin: 0; padding: 8px 12px; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
 .vak { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-top: 10px; text-align: left; width: 100%; }
 .vak .t { flex: 1; min-width: 0; } .vak .t small { display: block; color: var(--muted); font-size: 12px; } .vak .pijl { color: var(--muted); transition: transform .15s; } .vak.open .pijl { transform: rotate(90deg); }
-.planleeg { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-top: 12px; text-align: left; width: 100%; border-color: var(--gold-dark); }
-.planleeg > span:nth-child(2) { flex: 1; } .planleeg small { display: block; color: var(--muted); font-size: 12px; } .planleeg > svg { color: var(--muted); }
-.wzuitleg { color: var(--muted); font-size: 13px; margin-top: 4px; }
-.wzlink { color: var(--gold); padding: 10px 4px; text-align: center; font-weight: 500; } .wzlink.stil { color: var(--muted); font-weight: 400; font-size: 13px; }
 .eind { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 2px; border-top: 1px solid var(--surface-high); }
 .eind:first-child { border-top: 0; } .eind > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; } .eind > svg { color: var(--muted); width: 18px; height: 18px; flex: none; }
 .eind .d { width: 10px; height: 10px; border-radius: 5px; background: var(--open); flex: none; }
-.wzhand { padding: 8px 0; border-top: 1px solid var(--surface-high); margin-top: 8px; color: var(--text); } .wzhand b { flex: 1; font-size: 15px; }
 .stapuitleg { background: color-mix(in srgb, var(--gold) 10%, transparent); border-left: 3px solid var(--gold); border-radius: 8px; padding: 10px 12px; } .stapuitleg small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; overflow-wrap: anywhere; }
 .ctl { padding: 10px 12px; } .ctl > b { display: block; margin-bottom: 4px; }
-.cextra { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
-.cextra input { flex: 1; min-width: 0; background: var(--surface-high); border: 1.5px solid transparent; border-radius: 10px; color: var(--text); padding: 10px 12px; outline: none; font: inherit; } .cextra input:focus { border-color: var(--gold); }
-.cfoto { color: var(--gold); border: 1px solid var(--gold-dark); border-radius: 10px; }
-.cfotos { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; } .cfotos img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; }
-.tile.plus { border-style: dashed; border-color: var(--gold-dark); }
-.stapvoet { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; padding: 14px 16px 16px; background: linear-gradient(to top, var(--bg) 70%, transparent); }
-.stapvoet button { flex: 1; margin: 0; border-radius: 24px; padding: 13px 10px; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
-.stapvoet .sec { flex: .65; background: var(--surface); border: 1px solid var(--gold-dark); color: var(--gold); }
-.ksom { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 8px 0 4px; font-size: 14px; color: var(--muted); } .ksom b { color: var(--gold); text-align: right; }
 .chip.on { background: var(--gold); color: #000; border-color: var(--gold); } .chip.on small { color: #333 !important; }
-.tile .keer { position: absolute; right: 12px; bottom: 12px; color: var(--gold); font-weight: 700; font-size: 13px; }
 .label { color: var(--a2-dark); font-size: 12px; font-weight: 600; letter-spacing: 1.2px; margin-top: 14px; }
 .srij { display: flex; align-items: center; gap: 12px; padding: 12px 14px; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; }
 .srij + .srij, .smap + .smap { border-top: 1px solid var(--surface-high); }
@@ -224,11 +189,6 @@ svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-widt
 .sfoto { border: 1px solid var(--gold-dark); background: var(--surface-high); color: var(--a2); border-radius: 10px; padding: 8px 12px; font-weight: 600; display: flex; gap: 6px; align-items: center; }
 .sfoto .i { width: 18px; height: 18px; }
 .seg.groot button { padding: 12px 4px; font-size: 15px; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.tile { position: relative; aspect-ratio: 1.5; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; }
-.tile .n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.tile .c { color: var(--muted); font-size: 12px; }
-.tile .more { position: absolute; top: 2px; right: 2px; color: var(--muted); }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 12px 12px 120px; }
 .thumb { aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: var(--surface-high); position: relative; padding: 0; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -272,9 +232,7 @@ button.ghost { display: inline-flex; align-items: center; gap: 6px; padding: 8px
 button.ghost .i { width: 18px; height: 18px; }
 .post { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid transparent; border-radius: 10px; padding: 12px; margin-bottom: 8px; }
 .post.open { border-color: var(--open); } .post.open > b { color: var(--open); }
-.pcode { min-width: 52px; text-align: center; background: var(--gold); color: #000; font-weight: 600; font-size: 13px; border-radius: 6px; padding: 4px; }
-.pcode.leeg { background: var(--surface-high); color: var(--muted); }
-.pinfo { flex: 1; min-width: 0; } .pinfo small { color: var(--muted); font-size: 12px; } .post > b { white-space: nowrap; }
+ .post > b { white-space: nowrap; }
 .codes { padding: 4px 0; } .codes button { display: flex; justify-content: space-between; width: 100%; padding: 11px 16px; text-align: left; }
 .codes button b { color: var(--muted); font-variant-numeric: tabular-nums; } .codes button b.eigen { color: var(--gold); }
 .toast { position: fixed; left: 16px; right: 16px; bottom: 96px; background: var(--surface-high); padding: 12px 16px; border-radius: 8px; z-index: 80; }
@@ -341,8 +299,8 @@ table.form td { padding: 4px 2px; vertical-align: top; border-bottom: 1px dashed
 table.form .r { text-align: right; font-variant-numeric: tabular-nums; }
 table.form td.open { color: var(--open); font-weight: 700; }
 .meetstaat { padding: 10px 12px; }
-.meetstaat tr:has(.tcmini) td { vertical-align: middle; } .meetstaat tr.tcactief td { background: rgba(212,175,55,.18); }
-.meetstaat tr.tcgroep td { padding-top: 10px; border-top: 1px solid var(--line, #444); } .tcfotos { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 8px; } .tcfotos img { width: 72px; height: 54px; object-fit: cover; border-radius: 6px; cursor: zoom-in; flex: none; background: var(--surface-high); }
+ .meetstaat tr.tcactief td { background: rgba(212,175,55,.18); }
+ .tcfotos { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 8px; } .tcfotos img { width: 72px; height: 54px; object-fit: cover; border-radius: 6px; cursor: zoom-in; flex: none; background: var(--surface-high); }
 .tcscroll { overflow-x: auto; } table.tcgrid { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.tcgrid th { color: var(--gold); font-weight: 600; font-size: 11px; text-align: left; padding: 3px 2px; border-bottom: 1px solid var(--gold-dark); white-space: nowrap; }
 table.tcgrid td { padding: 1px; border-bottom: 1px solid var(--line, #333); } table.tcgrid tr.tcactief td { background: rgba(212,175,55,.14); }
@@ -354,9 +312,7 @@ table.tcgrid input[data-v=code], table.tcgrid input[data-v=type] { font-weight: 
 .tcweg { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 4px 6px; } .tcweg:hover { color: var(--danger); }
 .tckz { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; font-size: 14px; } .tckz .tcknop { margin-left: 0; }
 .tcinfo { font-size: 13px; color: var(--muted); padding: 8px 2px 0; min-height: 1.4em; }
-.tclos { display: block; width: 60px; font-size: 10px; color: var(--muted); text-align: center; } .tcnieuw { margin: 8px 0 14px; padding: 8px !important; font-size: 14px; }
-.tcknop { padding: 2px 8px !important; font-size: 13px; color: var(--a2); margin-left: 6px; } .tcsoort { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
-.tcmini { width: 64px; padding: 4px 6px 4px 0 !important; } .tcmini img { width: 60px; height: 60px; object-fit: cover; border-radius: 6px; display: block; background: var(--surface-high); cursor: zoom-in; }
+.tcknop { padding: 2px 8px !important; font-size: 13px; color: var(--a2); margin-left: 6px; }
 .meetstaat .gevel { font-weight: 700; margin: 14px 0 2px; }
 .meetstaat .gevel:first-child { margin-top: 0; }
 .meetstaat .gevel span { color: var(--muted); font-weight: 400; margin-left: 6px; }
@@ -373,8 +329,6 @@ table.form td[data-ncode] { cursor: pointer; text-decoration: underline dotted v
 .status.uitleg { display: block; height: auto; min-height: 0; }
 .vuitleg { background: color-mix(in srgb, var(--gold) 15%, transparent); border: 1px solid var(--gold-dark); color: var(--text); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; font-size: 14px; text-align: left; }
 @keyframes knipper { 50% { opacity: .3; } }
-.schakel { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; }
-.schakel input { width: 20px; height: 20px; accent-color: var(--gold); }
 .status.sel { height: auto; min-height: 48px; flex-direction: column; align-items: stretch; gap: 6px; }
 .teller { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); padding: 0 4px; }
 .status.sel .teller > span { flex: 1; }
@@ -419,18 +373,8 @@ table.form td[data-ncode] { cursor: pointer; text-decoration: underline dotted v
 .gmloep { position: absolute; top: 12px; width: 150px; height: 150px; border-radius: 50%; border: 2px solid #D4AF37; box-shadow: 0 2px 12px rgba(0,0,0,.6); pointer-events: none; }
 .gmzoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
 .gmzoom button { width: 40px; height: 40px; border-radius: 20px; border: 1px solid #555; background: rgba(20,20,20,.8); color: #fff; font-size: 20px; line-height: 1; padding: 0; }
-.gmpaneel { background: var(--surface); padding: 10px 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); max-height: 46vh; overflow-y: auto; }
-.gmuitleg { font-size: 14px; color: var(--muted); margin-bottom: 8px; line-height: 1.4; }
-.gmuitleg b { color: var(--text); }
-.gmklein { font-size: 13px; color: var(--muted); margin: 2px 0 8px; }
-.gmklein b { color: #57E0D2; }
 .gmrij { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
 .gmrij label { font-size: 14px; color: var(--muted); }
-.gmknop { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--gold-dark); background: var(--surface-high); color: var(--text); font: inherit; font-weight: 600; }
-.gmknop.hoofd { background: var(--gold); border-color: var(--gold); color: #000; flex: 1; }
-.gmmaat { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; padding: 8px; border-radius: 10px; background: color-mix(in srgb, var(--gold) 12%, transparent); border: 1px solid var(--gold-dark); }
-.gmmaat label { font-size: 14px; color: var(--muted); } .gmmaat input { font-size: 20px !important; }
-.gmmaat .gmknop.hoofd { flex: 1 1 10em; }
 /*mpbalk*/.mpbalk { display: flex; align-items: center; gap: 6px; padding: 6px 8px; padding-bottom: max(6px, env(safe-area-inset-bottom)); background: var(--surface); min-height: 52px; }
 .mpbalk .mphint { flex: 1; color: var(--muted); font-size: 14px; text-align: center; }
 .mpbalk .mprich { color: var(--gold); font-size: 18px; width: 14px; text-align: center; }
@@ -446,15 +390,7 @@ table.form td[data-ncode] { cursor: pointer; text-decoration: underline dotted v
 .mpbalk .mpijk { flex: none; padding: 7px 6px; border-radius: 8px; border: 1px solid #57E0D2; background: transparent; color: #57E0D2; font: inherit; font-size: 13px; white-space: nowrap; }
 .mped .gmzoom button.aan { border-color: #57E0D2; color: #57E0D2; }
 @media (hover: hover) and (pointer: fine) { .mped .gmzoom [data-z] { display: none; } }
-.mpwaarschuw { font-size: 14px; line-height: 1.4; color: #FFB74D; background: rgba(255,152,0,.12); border: 1px solid #FFA726; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
-.mpwaarschuw b { color: #FFD180; }
-.mpkop { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
-.gmknop.mpref { border-color: #57E0D2; color: #57E0D2; }
 .mped .gmbar .iconbtn:disabled { opacity: .3; }
-.gmchips { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; padding-bottom: 2px; }
-.gmfijn span { font-size: 13px; color: var(--muted); } .gmfijn small { font-size: 12px; color: var(--muted); }
-.gmfijn button:disabled { opacity: .35; }
-.gmfijn button { width: 40px; height: 36px; border-radius: 8px; border: 1px solid var(--gold-dark); background: var(--surface-high); color: var(--text); font-size: 18px; padding: 0; }
 .gmloep { width: 170px !important; height: 170px !important; image-rendering: pixelated; }
 .kantoorknop { width: 100%; margin: 0 0 8px; padding: 10px; border-radius: 10px; border: 1px solid var(--gold-dark); background: var(--surface-high); color: var(--a2); font-weight: 600; }
 .ondrij { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 8px; padding-bottom: 2px; }
@@ -465,7 +401,6 @@ table.form td[data-ncode] { cursor: pointer; text-decoration: underline dotted v
 .modes button { flex: 1; min-width: 0; background: var(--surface-high); border-radius: 10px; padding: 5px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11px; white-space: nowrap; }
 .modes button .i { width: 20px; height: 20px; }
 .modes button.on { background: var(--gold); color: #000; font-weight: 600; }
-.selects { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .field select, .field textarea { width: 100%; background: var(--surface-high); border: 1.5px solid transparent; border-radius: 10px; color: var(--text); padding: 13px 14px; outline: none; font: inherit; resize: vertical; }
 .field textarea:focus, .field select:focus { border-color: var(--gold); }
 .melding { color: var(--muted); font-size: 13px; margin-top: 6px; min-height: 1em; }
@@ -569,15 +504,10 @@ const IC = {
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   more: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
   huis: '<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
-  pin: '<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
-  hash: '<path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/>',
-  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   gallery: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
   hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7c-2.5 0-4-1-5.5-3L3 14.5a1.5 1.5 0 0 1 2.4-1.8L8 15"/>',
-  horiz: '<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>',
-  vert: '<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>',
   ballon: '<path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M7 9h10M7 12h6"/>',
   ruler: '<rect x="2" y="8" width="20" height="8" rx="1"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>',
   bt: '<path d="M7 7l10 10-5 5V2l5 5L7 17"/>',
@@ -589,7 +519,6 @@ const IC = {
   opslaan: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/>',
   terugzet: '<path d="M12 15V4"/><path d="M7 9l5-5 5 5"/><path d="M4 19h16"/>',
   tandwiel: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
-  ster: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
   left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>',
 };
 const ic = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24">${IC[n]}</svg>`;
@@ -957,14 +886,6 @@ const SUGGESTIES = ['Voorgevel', 'Achtergevel', 'Linkergevel', 'Rechtergevel', '
 
 // Alle foto's van een project als één zip, met een mapje per gevel. Om op kantoor in de projectmap te zetten.
 const schoonNaam = t => String(t || '').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'map';
-async function fotosZip(p) {
-  if (!p.submappen.some(s => s.fotos.length)) return toast("Dit project heeft nog geen foto's.");
-  const bestanden = await fotoBestanden(p);
-  if (!bestanden.length) return toast("De foto's konden niet gelezen worden.");
-  const naam = `${schoonNaam([p.werknummer, p.adres].filter(Boolean).join(' '))} - Foto's.zip`;
-  try { await download(new Blob([maakZip(bestanden)], { type: 'application/zip' }), naam); toast(`${bestanden.length} foto's opgeslagen in ${naam}`); }
-  catch (e) { toast('Opslaan mislukt: ' + e.message); }
-}
 // Zip naar Google Drive. App en telefoon: het deelmenu van Android opent, daar kies je Drive (met je eigen account).
 // Browser die geen zip kan delen (pc): de zip komt in Downloads en Drive gaat open om hem te uploaden.
 async function zipNaarDrive(blob, naam, titel) {
@@ -1034,9 +955,8 @@ function projectMenu(p) {
   menu([['pdf', 'Rapport openen', () => openPagina('rapport', p)], ['opslaan', 'PDF opslaan', async () => {
       if (!await eerstControle(p)) return; toast('PDF maken…');
       try { await download(await maakRapportPdf(p), bestandsnaam(p, 'pdf')); } catch (e) { toast('PDF maken mislukt: ' + e.message); } }],
-    ['gallery', "Foto's opslaan (zip)", () => fotosZip(p)],
     ['check', 'Project afronden (alles in één zip)', () => projectAfronden(p)],
-    ['edit', 'Project wijzigen', () => projectForm(p)], ['huis', 'Adressenlijst van een complex', () => adressenSheet(p)], ...(Native ? [['stuur', 'Stuur naar laptop', () => stuurNaarLaptop(p)]] : []), ['terugzet', 'Naar kantoor of telefoon sturen', () => projectVersturen(p)], ['opslaan', 'Back-up van dit project', () => backupMaken(p)],
+    ['edit', 'Project wijzigen', () => projectForm(p)], ['huis', 'Adressenlijst van een complex', () => adressenSheet(p)], ['stuur', Native ? 'Stuur naar laptop' : 'Project versturen', () => stuurNaarLaptop(p)],
     ['trash', 'Project verwijderen', async () => {
       if (!await bevestig('Project verwijderen?', `"${p.adres}" en alle mappen en foto's worden verwijderd.`)) return;
       projecten = projecten.filter(x => x !== p); bewaar();
@@ -1836,7 +1756,6 @@ function gmMaat(s, fid, p, iw, ih) {
   const B = w / rw * r.B, H = h / rh * r.H;
   return isFinite(B) && isFinite(H) && B > 0 && H > 0 && B < 10000 && H < 10000 ? { B: Math.round(B), H: Math.round(H) } : null;
 }
-const gmFoutTekst = () => '';
 // Stenen tellen (optioneel, per sjabloon): hoogte = aantal lagen × laagmaat, breedte = aantal stenen × steenmaat (per gevelmap).
 // Telt maar één richting? Dan de andere richting met dezelfde schaal (verhouding van de referentie, anders van het kader zelf).
 // Eigen steenmaat per gevelmap (zelf opgemeten op de locatie). Niet ingevuld = niet met stenen rekenen.
@@ -1852,11 +1771,6 @@ function gmSteenMigreer(p) {
 }
 const gmSteen = s => { const st = s?.gm?.steen, p = gmProj(s); gmSteenMigreer(p);
   const b = st?.zelf ? st : p?.steen || {}; return { h: b.h > 0 ? b.h : null, l: b.l > 0 ? b.l : null }; };
-// Zet laag (h) of steen (l): in de eigen maat van de gevelmap als die er is, anders voor het hele project.
-function gmSteenZet(s, k, v) {
-  const p = gmProj(s), doel = gmEigenSteen(s) || !p ? (gmVan(s).steen ??= { zelf: true }) : (p.steen ??= {});
-  if (v) doel[k] = v; else delete doel[k]; gmSteenHerreken(p, s);
-}
 function gmSteenHerreken(p, s) { for (const x of p?.submappen || [s]) if (x?.gm?.sj) for (const sj of x.gm.sj) gmHerreken(x, sj); }
 function gmSteenMaat(s, sj, m) {
   const st = gmSteen(s), H = sj.lagen > 0 && st.h ? sj.lagen * st.h : null, B = sj.stenen > 0 && st.l ? sj.stenen * st.l : null;
@@ -1890,12 +1804,6 @@ function gmHerreken(s, sj) {
 const gmGetal = v => { const n = getal(String(v ?? '').replace(/[^\d.,]/g, '')) ?? NaN; return n > 0 && n < 1000 ? n : null; };
 const gmNl = v => String(Math.round(v * 100) / 100).replace('.', ',');
 const gmSjOp = (s, fid) => (s.gm?.sj || []).filter(x => x.fotoId === fid);
-function gmTcRij(s, sj) { return sj.tc ? (s.tc || []).find(r => r.id === sj.tc) || null : null; }
-function gmNaarTopcalc(s, sj) {
-  const lijst = tcLijst(s); let r = gmTcRij(s, sj);
-  if (!r) { r = { id: nieuwId(), code: '', type: '', oms: '', b: '', h: '', st: '', n: '1', bestek: isRdo(s) ? 'RDO' : 'ONB' }; lijst.push(r); sj.tc = r.id; }
-  r.oms = sj.naam || 'Sjabloon'; r.b = String(sj.B); r.h = String(sj.H); r.gm = sj.id; bewaar(); return r;
-}
 // In de gewone fotoweergave: referentie (lichtblauw) en sjablonen (goud) met hun maat, alleen om te zien.
 function gmSvg(s, f, W, H) {
   if (!s?.gm || !f) return '';
@@ -1908,285 +1816,13 @@ function gmSvg(s, f, W, H) {
     gmSjOp(s, f.id).map(sj => vak(sj.p, '#D4AF37', `${sj.naam || 'Sjabloon'} ${sj.B ?? '?'} × ${sj.H ?? '?'}`, 2)).join('');
 }
 
-let GM = null;
-// Een foto van deze map in de editor laden (ook bij het koppelen: even naar de foto met de referentie).
-async function gmLaad(fi, klaar) {
-  const f = GM.s.fotos[fi], img = $('#gmimg', GM.el), u = f && await fotoUrl(f.id);
-  if (!u) { toast('Foto ontbreekt.'); return gmSluit(); }
-  GM.f = f; GM.fi = fi; GM.iw = 0; GM.hk = null; GM.z = { s: 1, tx: 0, ty: 0 }; GM.stH = null; $('#gmsvg', GM.el).innerHTML = '';
-  img.onload = () => { if (!GM || GM.f !== f) return; GM.iw = img.naturalWidth; GM.ih = img.naturalHeight; klaar(); gmSchik(); };
-  img.src = u;
-}
-// Fijn verschuiven van de laatst gepakte hoek: pijltjestoetsen (Shift = 5 pixels) of de knopjes onder de foto.
-function gmDuw(dx, dy) {
-  const hk = GM?.hk, v = hk && gmVakken().find(x => x.id === hk.id && x.actief); if (!v) return;
-  const c = v.p[hk.i]; c[0] = gmKlem(c[0] + dx / GM.iw); c[1] = gmKlem(c[1] + dy / GM.ih);
-  gmNaSlepen(true); gmLoep(c, v, 0); clearTimeout(GM.loepWeg); GM.loepWeg = setTimeout(() => { if (GM) $('#gmloep', GM.el).hidden = true; }, 1500);
-}
-function gmToets(e) {
-  if (!GM || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) return;
-  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || !GM.hk) return;
-  e.preventDefault(); const n = e.shiftKey ? 5 : 1; gmDuw(d[0] * n, d[1] * n);
-}
-function gmSluit() {
-  window.removeEventListener('resize', gmSchik); window.removeEventListener('keydown', gmToets);
-  GM?.el.remove(); GM = null;
-  if (V) { tekenUI(); tekenLijnen(); } else render();
-}
-// Startstand: in Referentie het bestaande kader (of een rechthoek midden-onder), in Sjabloon het eerste sjabloon.
-function gmBegin() {
-  const { s, f } = GM, r = s.gm.ref, rf = gmRefOp(s, f.id), vs = gmFotoVoorstel(f);
-  const cm = l => l ? Math.round(l.maat * 100) : '';
-  // Nog geen referentie in deze map: de maten die al op de foto staan (bijv. 331 en 248) staan meteen in de vakjes,
-  // en het vak begint op de plek van die maatpijlen. Je sleept de hoeken daarna precies goed.
-  let start = gmStartVak(.3, .55, .7, .9);
-  if (!rf && vs.b && vs.h) start = gmStartVak(Math.min(vs.b.x1, vs.b.x2), Math.min(vs.h.y1, vs.h.y2), Math.max(vs.b.x1, vs.b.x2), Math.max(vs.h.y1, vs.h.y2));
-  GM.draft = { p: rf ? rf.p.map(a => [...a]) : start, B: r?.B ?? cm(vs.b), H: r?.H ?? cm(vs.h), naam: r?.naam || '', nieuw: !rf, uitFoto: !r && !!(vs.b || vs.h) };
-  for (const sj of gmSjOp(s, f.id)) gmHerreken(s, sj);
-  GM.sel = gmSjOp(s, f.id).at(-1)?.id || null;
-}
-const gmStartVak = (x1, y1, x2, y2) => [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
-// Maten die al op deze foto staan (gelaserd of getypt, niet uit de foto berekend). Die blijven altijd staan.
+
+// Maten die al op deze foto staan (gelaserd of getypt, niet uit de foto berekend).
 const gmFotoMaten = f => (f.lijnen || []).filter(l => l.maat > 0 && !l.uitRef && !['foto', 'stenen', 'deel'].includes(l.bron) && ['horizontaal', 'verticaal'].includes(l.richting));
-// De langste liggende en staande maat op de foto: voorstel voor breedte en hoogte van het referentievak.
-function gmFotoVoorstel(f) {
-  const m = gmFotoMaten(f), grootst = r => m.filter(l => l.richting === r).sort((a, b) => b.maat - a.maat)[0] || null;
-  return { b: grootst('horizontaal'), h: grootst('verticaal') };
-}
-function gmSchik() {
-  if (!GM?.iw) return;
-  const st = $('#gmstage', GM.el).getBoundingClientRect(), rand = 14;
-  const k = Math.min((st.width - 2 * rand) / GM.iw, (st.height - 2 * rand) / GM.ih);
-  GM.w = GM.iw * k; GM.h = GM.ih * k; GM.ox = (st.width - GM.w) / 2; GM.oy = (st.height - GM.h) / 2;
-  Object.assign($('#gmsurf', GM.el).style, { width: GM.w + 'px', height: GM.h + 'px' });
-  gmZoom(GM.z.s, null, GM.z.s === 1);
-}
-function gmZoom(sc, rond = null, reset = false) {
-  if (!GM?.w) return;
-  const st = $('#gmstage', GM.el).getBoundingClientRect(), z = GM.z, oud = z.s;
-  sc = Math.max(1, Math.min(12, sc));
-  if (reset || sc === 1) { z.s = 1; z.tx = GM.ox; z.ty = GM.oy; }
-  else { const [cx, cy] = rond || [st.width / 2, st.height / 2];
-    z.tx = cx - (cx - z.tx) * sc / oud; z.ty = cy - (cy - z.ty) * sc / oud; z.s = sc; }
-  $('#gmsurf', GM.el).style.transform = `translate(${z.tx}px,${z.ty}px) scale(${z.s})`;
-  gmTeken();
-}
-// Schermpunt -> fotopunt (0-1).
-function gmNorm(cx, cy) {
-  const r = $('#gmsurf', GM.el).getBoundingClientRect();
-  return [(cx - r.left) / r.width, (cy - r.top) / r.height];
-}
-const gmKlem = v => Math.max(-.05, Math.min(1.05, v));
-function gmSjNu() { return gmSjOp(GM.s, GM.f.id).find(x => x.id === GM.sel) || null; }
-// Welke vakken op dit scherm versleepbaar zijn.
-function gmVakken() {
-  const { s, f, modus } = GM, uit = [];
-  if (modus === 'sj') { const opp = p => (Math.max(...p.map(a => a[0])) - Math.min(...p.map(a => a[0]))) * (Math.max(...p.map(a => a[1])) - Math.min(...p.map(a => a[1])));
-    for (const x of gmSjOp(s, f.id).sort((a, b) => opp(b.p) - opp(a.p))) gmHerreken(s, x); }
-  if (modus === 'ref') uit.push({ id: 'ref', p: GM.draft.p, kl: '#57E0D2', actief: true, tekst: 'Referentie' });
-  else if (modus === 'koppelA') {
-    for (const sj of gmSjOp(s, f.id)) uit.push({ id: sj.id, p: sj.p, kl: '#D4AF37', actief: false, tekst: sj.naam || 'Sjabloon' });
-    uit.push({ id: 'kvan', p: GM.ka.van, kl: '#9FE7FF', actief: true, tekst: 'Koppelpunten' });
-  } else if (modus === 'koppel') {
-    const rf = gmRefOp(s, f.id), r = s.gm.ref, m = gmMaat(s, f.id, GM.kd.p, GM.iw, GM.ih);
-    if (rf) uit.push({ id: 'ref', p: rf.p, kl: '#57E0D2', actief: false, tekst: `Referentie ${r.B} × ${r.H} cm` });
-    uit.push({ id: 'koppel', p: GM.kd.p, kl: '#9FE7FF', actief: true, tekst: `Koppelpunten ${m ? m.B + ' × ' + m.H + ' cm' : ''}` });
-  } else {
-    const rf = gmRefOp(s, f.id), r = s.gm.ref;
-    if (rf) uit.push({ id: 'ref', p: rf.p, kl: '#57E0D2', actief: false, tekst: `Referentie ${r.B} × ${r.H} cm` });
-    const kp = !rf && gmKoppel(s, f.id); if (kp) uit.push({ id: 'kvan', p: kp.van, kl: '#9FE7FF', actief: false, tekst: 'Koppelpunten' });
-    for (const sj of gmSjOp(s, f.id)) uit.push({ id: sj.id, p: sj.p, kl: '#D4AF37', actief: sj.id === GM.sel, tekst: `${sj.naam || 'Sjabloon'}${sj.B && sj.H ? ` ${sj.B} × ${sj.H} cm` : ''}` });
-  }
-  return uit;
-}
-function gmTeken() {
-  if (!GM?.w) return;
-  if (V?.los && !GM.sleept) setTimeout(() => FS.teken?.(), 0);
-  const W = GM.w, H = GM.h, zs = GM.z.s, svg = $('#gmsvg', GM.el);
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
-  const rh = 9 / zs, hit = 26 / zs, lw = 2.2 / zs, fs = 14 / zs;
-  const maten = gmFotoMaten(GM.f).map(l => { const x1 = l.x1 * W, y1 = l.y1 * H, x2 = l.x2 * W, y2 = l.y2 * H;
-    return `<g pointer-events="none" opacity=".85"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="${1.6 / zs}"/><text x="${(x1 + x2) / 2 + 4 / zs}" y="${(y1 + y2) / 2 - 4 / zs}" fill="#fff" stroke="#000" stroke-width="${3 / zs}" paint-order="stroke" font-size="${13 / zs}" font-weight="700">${Math.round(l.maat * 100)} cm</text></g>`; }).join('');
-  svg.innerHTML = maten + gmVakken().sort((a, b) => a.actief - b.actief).map(v => {
-    const xy = v.p.map(([x, y]) => [x * W, y * H]), pts = xy.map(a => a.join(',')).join(' ');
-    const lx = Math.min(...xy.map(a => a[0])), ly = Math.min(...xy.map(a => a[1]));
-    return `<g data-vak="${v.id}"><polygon points="${pts}" fill="${v.actief ? (v.kl === '#57E0D2' ? 'rgba(87,224,210,.12)' : 'rgba(212,175,55,.14)') : 'rgba(0,0,0,0)'}" stroke="${v.kl}" stroke-width="${v.actief ? lw * 1.2 : lw * .8}" ${v.actief ? '' : `stroke-dasharray="${6 / zs} ${4 / zs}"`} data-romp="${v.id}"/>
-      <text x="${lx + 4 / zs}" y="${ly - 6 / zs}" fill="${v.kl}" stroke="#000" stroke-width="${3 / zs}" paint-order="stroke" font-size="${fs}" font-weight="700" pointer-events="none">${esc(v.tekst)}</text>
-      ${v.actief ? xy.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${hit}" fill="rgba(0,0,0,0)" data-hoek="${i}" data-van="${v.id}"/><circle cx="${x}" cy="${y}" r="${rh}" fill="rgba(0,0,0,.25)" stroke="${v.kl}" stroke-width="${lw}" pointer-events="none"/><circle cx="${x}" cy="${y}" r="${1.6 / zs}" fill="#fff" pointer-events="none"/><text x="${x + 11 / zs}" y="${y - 11 / zs}" fill="#fff" stroke="#000" stroke-width="${3 / zs}" paint-order="stroke" font-size="${12 / zs}" font-weight="700" pointer-events="none">${i + 1}</text>`).join('') : ''}</g>`;
-  }).join('');
-  gmPaneel();
-  // Het paneel onder de foto verandert van hoogte: dan de foto opnieuw passend maken.
-  const sh = Math.round($('#gmstage', GM.el).getBoundingClientRect().height);
-  // Nooit tijdens het slepen: dan zou de foto onder je vinger verschuiven.
-  if (sh !== GM.stH && !GM.sleept) { GM.stH = sh; if (GM.z.s === 1) gmSchik(); }
-}
-// Vergrootglas bij het slepen van een hoek: 3× de foto rond het punt, met een kruisje.
-function gmLoep(pt, vak, clientX) {
-  const c = $('#gmloep', GM.el), img = $('#gmimg', GM.el); if (!c || !pt) { if (c) c.hidden = true; return; }
-  const st = $('#gmstage', GM.el).getBoundingClientRect();
-  c.hidden = false; c.style.left = (clientX - st.left < st.width / 2 ? st.width - 182 : 12) + 'px';
-  // Minstens 5 schermpixels per fotopixel: je ziet de echte pixels van de foto en zet de hoek op 1 pixel nauwkeurig.
-  const g = c.getContext('2d'), S = 170, schaal = Math.max(5, GM.w * GM.z.s / GM.iw * 3), bron = S / schaal;
-  g.imageSmoothingEnabled = false;
-  const cx = pt[0] * GM.iw, cy = pt[1] * GM.ih;
-  g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
-  try { g.drawImage(img, cx - bron / 2, cy - bron / 2, bron, bron, 0, 0, S, S); } catch (e) {}
-  if (vak) { g.strokeStyle = vak.kl; g.lineWidth = 1.5; g.beginPath();
-    vak.p.forEach(([x, y], i) => { const X = (x * GM.iw - cx) * schaal + S / 2, Y = (y * GM.ih - cy) * schaal + S / 2; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); g.stroke(); }
-  loepKruis(g, S);
-}
-// Dunne kruislijnen van rand tot rand (zoals ImageMeter), met een donker randje zodat ze ook op een lichte muur te zien zijn.
+// Dunne kruislijnen in het vergrootglas, met een donker randje zodat ze ook op een lichte muur te zien zijn.
 function loepKruis(g, S, kl = '#fff') {
   const m = Math.round(S / 2) + .5;
   for (const [k, w] of [['rgba(0,0,0,.5)', 2.4], [kl, 1]]) { g.strokeStyle = k; g.lineWidth = w; g.beginPath(); g.moveTo(m, 0); g.lineTo(m, S); g.moveTo(0, m); g.lineTo(S, m); g.stroke(); }
-}
-// Na slepen: sjabloon direct herrekenen (en bewaren bij loslaten). Het referentiekader bewaar je met Opslaan.
-function gmNaSlepen(klaar) {
-  if (GM.modus === 'sj') { const sj = gmSjNu(); if (sj) { gmHerreken(GM.s, sj); if (klaar) bewaar(); } }
-  else GM.draft.veranderd = true;
-  gmTeken();
-}
-const gmInp = (id, w, v, ph = '') => `<input id="${id}" inputmode="numeric" autocomplete="off" value="${esc(v ?? '')}" placeholder="${ph}" style="width:${w};text-align:center;padding:8px 6px;font:inherit;font-size:17px;font-weight:700;color:var(--text);background:var(--surface-high);border:1px solid var(--gold-dark);border-radius:8px">`;
-const gmCm = v => { const n = Math.round(getal(String(v ?? '').replace(/[^\d.,]/g, '')) ?? NaN); return n > 0 && n < 10000 ? n : null; };
-function gmPaneel() {
-  const pn = $('#gmpaneel', GM.el), { s, f, fi, modus } = GM, r = s.gm.ref, rf = gmRefOp(s, f.id);
-  const actief = document.activeElement?.id, waarde = actief && pn.contains(document.activeElement) ? document.activeElement.value : null;
-  $('#gmtitel', GM.el).textContent = `${modus === 'ref' ? 'Referentie' : /^koppel/.test(modus) ? 'Koppelen' : 'Sjabloon'} · ${s.naam} · foto ${fi + 1}`;
-  const kp = modus === 'sj' && !rf ? gmKoppel(s, f.id) : null, kpNr = kp ? s.fotos.findIndex(x => x.id === kp.naar) + 1 : 0;
-  const elders = r ? Object.keys(r.fotos || {}).filter(id => id !== f.id).map(id => s.fotos.findIndex(x => x.id === id) + 1).filter(n => n > 0) : [];
-  let h = '';
-  if (modus === 'ref') {
-    const d = GM.draft;
-    h = `<div class="gmuitleg">Sleep de 4 hoeken precies op de 4 <b>buitenhoeken</b> van het kozijn of de pui die je gelaserd hebt (ook als de foto scheef staat). ${d.uitFoto ? ' De maten die al op deze foto stonden zijn ingevuld; pas ze aan als het een ander kozijn is.' : ' Vul de gelaserde maat in.'} Tik Opslaan.${gmFotoMaten(f).length > 2 ? `<br><small>Op deze foto: ${gmFotoMaten(f).map(l => `<button class="ghost" data-gmmaat="${l.richting === 'horizontaal' ? 'B' : 'H'}:${Math.round(l.maat * 100)}" style="color:var(--gold);padding:0 3px;font-size:13px">${l.richting === 'horizontaal' ? '↔' : '↕'} ${Math.round(l.maat * 100)}</button>`).join('')}</small>` : ''}${elders.length ? ` <br><small>Deze referentie van ${esc(s.naam)} staat ook op foto ${elders.join(', ')}.</small>` : ''}</div>
-      <div class="gmrij"><input id="gmrnaam" placeholder="Naam, bijv. Pui beneden" value="${esc(d.naam)}" autocomplete="off" style="flex:1;min-width:0;padding:8px;font:inherit;color:var(--text);background:var(--surface-high);border:1px solid var(--surface-high);border-radius:8px"></div>
-      <div class="gmrij"><label>Breedte</label>${gmInp('gmrb', '5.5em', d.B, 'cm')}<span>×</span><label>Hoogte</label>${gmInp('gmrh', '5.5em', d.H, 'cm')}<span>cm</span></div>
-      <div class="gmrij"><button class="gmknop hoofd" id="gmropslaan">Opslaan</button>${rf ? '<button class="gmknop" id="gmrweg" style="color:var(--danger)">Weghalen van deze foto</button>' : ''}${opKantoorNu() && rf ? '<button class="gmknop" id="gmnaarsj">Naar sjabloon</button>' : ''}</div>`;
-  } else if ((!r || !(r.B > 0 && r.H > 0)) && !GM.alleenSteen) {
-    h = `<div class="gmuitleg">${esc(s.naam)} heeft nog geen referentie. Zet eerst op een benedenfoto het referentiekader op een gelaserd kozijn of pui.</div>
-      <div class="gmrij"><button class="gmknop hoofd" id="gmnaarref">Referentie op deze foto zetten</button><button class="gmknop" id="gmalleensteen">Of: alleen stenen tellen</button></div>`;
-  } else if (modus === 'koppelA') {
-    h = `<div class="gmuitleg"><b>Stap 1 van 2.</b> Zet de 4 blauwe koppelpunten op 4 punten van de gevel die je ook op foto ${elders[0] || '?'} goed ziet: bijvoorbeeld de buitenhoeken van dit kozijn, of nog beter hoeken die <b>ver uit elkaar</b> liggen (twee ramen, een lateibalk). Hoe groter het vak, hoe nauwkeuriger. Zoom in en zet ze precies.</div>
-      <div class="gmrij"><button class="gmknop hoofd" id="gmkvolgende">Volgende: dezelfde 4 punten op foto ${elders[0] || '?'}</button><button class="gmknop" id="gmkastop">Annuleren</button></div>`;
-  } else if (modus === 'koppel') {
-    const m = gmMaat(s, f.id, GM.kd.p, GM.iw, GM.ih);
-    h = `<div class="gmuitleg"><b>Stap 2 van 2.</b> Sleep de 4 blauwe hoeken op <b>dezelfde 4 punten</b> als op foto ${GM.kd.terugFi + 1}: 1 linksboven, 2 rechtsboven, 3 rechtsonder, 4 linksonder. Zoom in: op deze foto is het vak kleiner, dus elke pixel telt.</div>
-      <div class="gmklein">${m ? `Dit vak volgens de referentie: <b>${m.B} × ${m.H} cm</b> ${gmFoutTekst(m)}` : ''}</div>
-      <div class="gmrij"><button class="gmknop hoofd" id="gmkklaar">Klaar, terug naar foto ${GM.kd.terugFi + 1}</button><button class="gmknop" id="gmkstop">Annuleren</button></div>`;
-  } else {
-    const lijst = gmSjOp(s, f.id), sj = gmSjNu(), rij = sj && gmTcRij(s, sj), geenRef = !gmRefKlaar(s), st = gmSteen(s);
-    const steenOpen = sj && (GM.steenOpen || sj.lagen > 0 || sj.stenen > 0 || geenRef);
-    const sc = sj?.calc?.steen ? sj.calc : null;
-    const ouderTekst = sj?.calc?.ouder ? `Berekend uit ${esc(sj.calc.ouder)} ${sj.calc.oB} × ${sj.calc.oH} cm (het kozijn eromheen): <b>${sj.calc.B} breed × ${sj.calc.H} hoog</b>` : '';
-    const steenTekst = sc ? `Met stenen: ${sj.lagen > 0 ? `${gmNl(sj.lagen)} lagen × ${gmNl(st.h)} = <b>${sc.H} hoog</b>` : `hoogte ${sc.H} (zelfde schaal)`}, ${sj.stenen > 0 ? `${gmNl(sj.stenen)} stenen × ${gmNl(st.l)} = <b>${sc.B} breed</b>` : `breedte ${sc.B} (zelfde schaal)`}${sj.refCalc ? ` · ${sj.refCalc.ouder ? 'kozijn eromheen' : 'referentie'} gaf ${sj.refCalc.B} × ${sj.refCalc.H}` : ''}` : '';
-    const steenBlok = !sj ? '' : !steenOpen ? `<div class="gmrij"><button class="ghost" id="gmsteenopen" style="color:var(--gold);font-size:13px;padding:0">+ Stenen tellen (optioneel, vaak nauwkeuriger)</button></div>` :
-      `<div class="gmsteen"><div class="gmrij"><label>Lagen</label>${gmInp('gmlagen', '3.6em', sj.lagen > 0 ? gmNl(sj.lagen) : '', 'hoog')}<label>Stenen</label>${gmInp('gmstenen', '3.6em', sj.stenen > 0 ? gmNl(sj.stenen) : '', 'breed')}
-        <small style="color:var(--muted)">laag ${gmInp('gmlh', '3.4em', st.h ? gmNl(st.h) : '', 'cm')} steen+voeg ${gmInp('gmsl', '3.4em', st.l ? gmNl(st.l) : '', 'cm')} cm</small></div>
-        <div class="gmklein">Laag (steen + lintvoeg) en steen (lengte + stootvoeg) meet je zelf op. ${gmEigenSteen(s) ? `Eigen steenmaat voor ${esc(s.naam)}.` : 'Geldt voor het hele project.'}</div>
-        <div class="gmklein">Tel de lagen naast het kozijn van onderkant tot bovenkant (hoogte) en de stenen erboven of eronder van links naar rechts (breedte). Halve mag: 23,5. Eén van de twee is genoeg.</div></div>`;
-    const zelfde = rij && rij.b === String(sj.B) && rij.h === String(sj.H) && rij.oms === (sj.naam || 'Sjabloon');
-    const chips = `<div class="gmchips">${lijst.map(x => `<button class="ondchip${x.id === GM.sel ? ' on' : ''}" data-gmsj="${x.id}">${esc(x.naam || 'Sjabloon')} <b>${x.B ?? '?'}×${x.H ?? '?'}</b>${gmTcRij(s, x) ? ' ✓' : ''}</button>`).join('')}<button class="ondchip plus" id="gmnieuw">+ Sjabloon</button></div>`;
-    // Bovenaan, altijd in beeld: breedte × hoogte (berekend, direct zelf aan te passen) en de knop naar Topcalc.
-    h = sj ? `<div class="gmmaat"><label>Breedte</label>${gmInp('gmb', '4.6em', sj.B, 'cm')}<span>×</span><label>Hoogte</label>${gmInp('gmh', '4.6em', sj.H, 'cm')}<span>cm</span>
-        <button class="gmknop hoofd" id="gmtc">${!rij ? '+ Naar Topcalc' : zelfde ? '✓ In Topcalc' : '↻ Topcalc bijwerken'}</button></div>
-      <div class="gmklein">${sc ? steenTekst + (sj.handB || sj.handH ? ' · <button class="ghost" id="gmterug" style="color:var(--gold);padding:0;font-size:13px">terug naar berekend</button>' : '') : ouderTekst ? ouderTekst + (sj.handB || sj.handH ? ' · <button class="ghost" id="gmterug" style="color:var(--gold);padding:0;font-size:13px">terug naar berekend</button>' : '') : geenRef ? 'Geen referentie: tel stenen hieronder, of typ breedte en hoogte zelf in.' : !rf && !kp ? `Nog geen berekende maat: tik <b>Zelfde kozijn op foto ${elders[0] || '?'} aanwijzen</b>, tel stenen, of typ breedte en hoogte zelf in.` : sj.calc ? `Berekend uit de referentie ${esc(r.naam || '')} ${r.B} × ${r.H} cm: <b>${sj.calc.B} breed × ${sj.calc.H} hoog</b>${sj.handB || sj.handH ? ' · <button class="ghost" id="gmterug" style="color:var(--gold);padding:0;font-size:13px">terug naar berekend</button>' : ''}` : 'Kan niet rekenen: kijk of de hoeken goed staan.'}</div>
-      ${steenBlok}
-      ${chips}
-      <div class="gmrij"><input id="gmnaam" placeholder="Naam, bijv. Raam boven links" value="${esc(sj.naam || '')}" autocomplete="off" style="flex:1;min-width:0;padding:8px;font:inherit;color:var(--text);background:var(--surface-high);border:1px solid var(--surface-high);border-radius:8px"><button class="gmknop" id="gmweg" style="color:var(--danger)">Verwijderen</button></div>
-      ${!rf && !kp && !geenRef ? `<div class="gmrij"><button class="gmknop" id="gmkoppel" style="flex:1">Zelfde kozijn op foto ${elders[0] || '?'} aanwijzen</button></div>` : ''}
-      ${kp ? `<div class="gmklein">Gekoppeld aan foto ${kpNr}. <button class="ghost" id="gmkopnieuw" style="color:var(--gold);padding:0;font-size:13px">opnieuw koppelen</button></div>` : ''}
-      <div class="gmklein">Sleep de 4 hoeken op de hoeken van het kozijn; binnen het vak slepen verschuift het hele sjabloon.</div>`
-      : `${chips}${geenRef ? `<div class="gmuitleg">Geen referentie in ${esc(s.naam)}: leg een sjabloon op en tel de stenen.</div>` : !rf && !kp ? `<div class="gmuitleg">De referentie van ${esc(s.naam)} (${r.B} × ${r.H} cm) staat op foto ${elders.join(', ') || '?'}. Leg een sjabloon op het kozijn; daarna koppel je deze foto één keer.</div><div class="gmrij"><button class="ghost" id="gmnaarref" style="color:var(--muted);font-size:13px">Of: referentiekader op deze foto zetten</button></div>` : ''}<div class="gmuitleg">Tik op <b>+ Sjabloon</b> en sleep de 4 hoeken op een raam, deur of kozijn.</div>`;
-  }
-  pn.innerHTML = h;
-  if (actief && $('#' + actief, pn)) { const i = $('#' + actief, pn); if (waarde != null) i.value = waarde; i.focus(); }
-  const knop = (id, fn) => { const b = $('#' + id, pn); if (b) b.onclick = fn; };
-  knop('gmnaarref', () => { GM.modus = 'ref'; gmBegin(); gmTeken(); });
-  knop('gmnaarsj', () => { GM.modus = 'sj'; gmBegin(); gmTeken(); });
-  knop('gmalleensteen', () => { GM.alleenSteen = true; GM.steenOpen = true; gmTeken(); });
-  if (modus === 'koppel') {
-    const kd = GM.kd, terug = sel => gmLaad(kd.terugFi, () => { GM.modus = 'sj'; gmBegin(); GM.sel = sel; });
-    knop('gmkstop', () => terug(kd.sjId));
-    knop('gmkklaar', () => {
-      const g = gmVan(s); g.koppel ??= {};
-      g.koppel[kd.terugId] = { naar: f.id, van: kd.van, iw: kd.iw, ih: kd.ih, p: kd.p.map(a => [...a]) };
-      for (const x of gmSjOp(s, kd.terugId)) gmHerreken(s, x);
-      bewaar(); toast(`Foto ${kd.terugFi + 1} is gekoppeld aan de referentie van ${s.naam}.`); terug(kd.sjId);
-    });
-    return;
-  }
-  // Koppelen in 2 stappen: eerst 4 punten op deze foto (stap 1), dan dezelfde 4 punten op de foto met de referentie (stap 2).
-  const oudK = s.gm.koppel?.[f.id];
-  const koppelStart = () => { const sj = gmSjNu(); if (!sj && !oudK) return toast('Leg eerst een sjabloon op het kozijn.');
-    GM.ka = { van: (oudK ? oudK.van : sj.p).map(a => [...a]), sjId: sj?.id || null }; GM.hk = null; GM.modus = 'koppelA'; gmTeken(); };
-  knop('gmkastop', () => { GM.modus = 'sj'; GM.hk = null; gmTeken(); });
-  knop('gmkvolgende', () => {
-    const naar = Object.keys(r.fotos || {}).find(id => s.fotos.some(x => x.id === id)); if (!naar) return;
-    GM.kd = { terugFi: fi, terugId: f.id, sjId: GM.ka.sjId, van: GM.ka.van.map(a => [...a]), iw: GM.iw, ih: GM.ih,
-      p: oudK && oudK.naar === naar ? oudK.p.map(a => [...a]) : gmStartVak(.35, .2, .65, .42) };
-    gmLaad(s.fotos.findIndex(x => x.id === naar), () => { GM.modus = 'koppel'; }); });
-  if (modus === 'koppelA') return;
-  knop('gmkoppel', koppelStart);
-  knop('gmkopnieuw', koppelStart);
-  if (modus === 'ref') {
-    const d = GM.draft;
-    $('#gmrnaam', pn).oninput = e => d.naam = e.target.value;
-    $('#gmrb', pn).oninput = e => d.B = e.target.value; $('#gmrh', pn).oninput = e => d.H = e.target.value;
-    pn.querySelectorAll('[data-gmmaat]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.gmmaat.split(':'); d[k] = v; gmTeken(); });
-    knop('gmropslaan', () => {
-      const B = gmCm(d.B), H = gmCm(d.H);
-      if (!B || !H) return toast('Vul de gelaserde breedte en hoogte in (cm).');
-      const g = gmVan(s); g.ref ??= { fotos: {} }; g.ref.fotos ??= {};
-      g.ref.B = B; g.ref.H = H; g.ref.naam = d.naam.trim();
-      g.ref.fotos[f.id] = { p: d.p.map(a => [...a]), iw: GM.iw, ih: GM.ih };
-      for (const x of g.sj) gmHerreken(s, x);
-      bewaar(); d.B = B; d.H = H;
-      toast(`Referentie ${s.naam} opgeslagen: ${B} × ${H} cm.${opKantoorNu() ? ' Leg nu een sjabloon op.' : ''}`);
-      if (opKantoorNu()) { GM.modus = 'sj'; gmBegin(); }
-      gmTeken();
-    });
-    knop('gmrweg', async () => {
-      if (!await bevestig('Referentie weghalen?', `Het referentiekader op deze foto gaat weg. Sjablonen op deze foto rekenen dan niet meer.`)) return;
-      delete s.gm.ref.fotos[f.id]; if (!Object.keys(s.gm.ref.fotos).length) s.gm.ref = null;
-      for (const x of gmSjOp(s, f.id)) gmHerreken(s, x);
-      bewaar(); gmBegin(); gmTeken();
-    });
-    return;
-  }
-  pn.querySelectorAll('[data-gmsj]').forEach(b => b.onclick = () => { GM.sel = b.dataset.gmsj; gmTeken(); });
-  knop('gmnieuw', () => {
-    // Nieuw sjabloon midden in wat je nu ziet, even groot als een raam.
-    const st = $('#gmstage', GM.el).getBoundingClientRect(), [cx, cy] = gmNorm(st.left + st.width / 2, st.top + st.height * .45);
-    const bw = .12 / GM.z.s, bh = .1 / GM.z.s * (GM.w / GM.h);
-    const sj = { id: nieuwId(), fotoId: f.id, iw: GM.iw, ih: GM.ih, p: gmStartVak(cx - bw, cy - bh, cx + bw, cy + bh), naam: `Sjabloon ${s.gm.sj.length + 1}` };
-    gmHerreken(s, sj); s.gm.sj.push(sj); GM.sel = sj.id; bewaar(); gmTeken();
-  });
-  const sj = gmSjNu(); if (!sj) return;
-  $('#gmnaam', pn).oninput = e => { sj.naam = e.target.value; bewaar(); };
-  // Na het typen pas even later opnieuw tekenen: anders verdwijnt de knop waar je net op tikt (Topcalc, Koppelen).
-  $('#gmnaam', pn).onchange = () => setTimeout(() => GM && gmTeken(), 250);
-  for (const [id, k, hk] of [['gmb', 'B', 'handB'], ['gmh', 'H', 'handH']]) $('#' + id, pn).onchange = e => {
-    const v = gmCm(e.target.value); if (!v) { e.target.value = sj[k] ?? ''; return; }
-    sj[k] = v; sj[hk] = !sj.calc || v !== sj.calc[k]; bewaar(); setTimeout(() => GM && gmTeken(), 250); };
-  knop('gmsteenopen', () => { GM.steenOpen = true; gmTeken(); });
-  // Stenen tellen: aantallen per sjabloon, laag- en steenmaat per gevelmap. Leeg = niet gebruiken.
-  for (const [id, k] of [['gmlagen', 'lagen'], ['gmstenen', 'stenen']]) { const i = $('#' + id, pn); if (i) { i.inputMode = 'decimal'; i.onchange = e => {
-    const v = gmGetal(e.target.value); if (v) sj[k] = v; else delete sj[k];
-    gmHerreken(s, sj); bewaar(); setTimeout(() => GM && gmTeken(), 250); }; } }
-  for (const [id, k] of [['gmlh', 'h'], ['gmsl', 'l']]) { const i = $('#' + id, pn); if (i) { i.inputMode = 'decimal'; i.onchange = e => {
-    gmSteenZet(s, k, gmGetal(e.target.value)); bewaar(); setTimeout(() => GM && gmTeken(), 250); }; } }
-  knop('gmterug', () => { delete sj.handB; delete sj.handH; gmHerreken(s, sj); bewaar(); gmTeken(); });
-  knop('gmtc', () => {
-    const b = gmCm($('#gmb', pn).value), hh = gmCm($('#gmh', pn).value);
-    if (!b || !hh) return toast('Vul eerst een breedte en hoogte in.');
-    if (b !== sj.B) { sj.B = b; sj.handB = !sj.calc || b !== sj.calc.B; } if (hh !== sj.H) { sj.H = hh; sj.handH = !sj.calc || hh !== sj.calc.H; }
-    const al = !!gmTcRij(s, sj); gmNaarTopcalc(s, sj); gmTeken();
-    toast(`${sj.naam || 'Sjabloon'} ${sj.B} × ${sj.H} cm ${al ? 'bijgewerkt in' : 'staat nu in'} de Topcalc-lijst van ${s.naam}. Code kies je in de Topcalc-lijst.`, 5000);
-  });
-  knop('gmweg', async () => {
-    const rij = gmTcRij(s, sj);
-    if (!await bevestig('Sjabloon verwijderen?', `${sj.naam || 'Sjabloon'} gaat weg van deze foto.${rij ? ' De regel in de Topcalc-lijst blijft staan.' : ''}`)) return;
-    s.gm.sj = s.gm.sj.filter(x => x !== sj); GM.sel = gmSjOp(s, f.id).at(-1)?.id || null; bewaar(); gmTeken();
-  });
 }
 
 // ---------- Maatpijlen: één lijn-tool per gevelmap, zoals een gewone meet-app ----------
@@ -2229,7 +1865,7 @@ function mpBekend(s, f) {
   for (const x of mpRefsOp(s, f.id).filter(x => x.cm > 0)) uit.push({ a: x.a, b: x.b, r: mpRicht(x), cm: x.cm });
   for (const x of mpLaserOp(s, f.id)) uit.push({ a: x.a, b: x.b, r: mpRicht(x), cm: x.hand });
   for (const x of f.ingebrand?.lijst || []) uit.push({ a: x.a, b: x.b, r: x.r, cm: x.cm });
-  for (const l of (typeof gmFotoMaten === 'function' ? gmFotoMaten(f) : []).filter(l => ['horizontaal', 'verticaal'].includes(l.richting) && l.maat > 0 && !l.lagen10 && !l.vlakRef && !l.hoek && !l.aftrek))
+  for (const l of gmFotoMaten(f).filter(l => ['horizontaal', 'verticaal'].includes(l.richting) && l.maat > 0 && !l.lagen10 && !l.vlakRef && !l.hoek && !l.aftrek))
     uit.push({ a: [l.x1, l.y1], b: [l.x2, l.y2], r: l.richting === 'horizontaal' ? 'h' : 'v', cm: Math.round(l.maat * 1000) / 10 });
   const rf = typeof gmRefOp === 'function' ? gmRefOp(s, f.id) : null, R = s?.gm?.ref;
   if (rf?.p?.length === 4 && R) { const [tl, tr, br, bl] = hoekVolgorde(rf.p, rf.iw || 1, rf.ih || 1);
@@ -2706,13 +2342,6 @@ function mpRasterKies() {
 // Raster dat nog op de beginplek staat (nooit op de gevel gezet) telt niet: rechttrekken daarmee geeft een raar beeld.
 const MP_RASTER_START = [[.12, .08], [.88, .08], [.88, .8], [.12, .8]];
 const mpRasterGezet = (s, fid) => { const r = s.mp.raster?.[fid]; return !!r?.p && JSON.stringify(r.p) !== JSON.stringify(MP_RASTER_START); };
-function mpNieuwRaster() {
-  if (MP.R) mpZetRecht(false, true);
-  const s = MP.s; s.mp.raster ??= {};
-  s.mp.raster[MP.f.id] = { p: MP_RASTER_START.map(q => [...q]), iw: MP.ow, ih: MP.oh, B: null, H: null };
-  s.mp.rasterZien = true; MP.sel = 'raster'; bewaar(); mpTeken();
-  toast('Sleep de 4 hoeken op stoep, dakgoot en de gevelranden. Breedte en hoogte hoeven niet: de lasermaten op je lijnen zetten de schaal.', 6000);
-}
 function mpSluit() {
   if (KN) knSluit();
   window.removeEventListener('resize', mpSchik); window.removeEventListener('resize', mpPaneel);
@@ -4039,19 +3668,6 @@ function gmFotosNaarLijst(m, p, alleen) {
     toast(`${n} regel${n === 1 ? '' : 's'} van ${alleen ? alleen.naam : "alle gevels"} staan in de lijst.${zonder ? ` ${zonder} nog zonder code: klik op Code in die regel.` : ''} Daarna "CSV voor Topcalc".`, 7000); }
 }
 
-// "Losse maten" (lijnen zonder onderdeel, vaak lasermaten): met één tik referentie maken (telt niet mee in Topcalc),
-// of er een kozijn van maken (dan telt het wel mee).
-const losLijnen = f => f.lijnen.filter(l => !l.kozijn && !l.ref && l.maat != null);
-function losKoppel(vx, f) {
-  const oud = () => ({ lijnen: JSON.parse(JSON.stringify(f.lijnen)), ond: JSON.parse(JSON.stringify(f.onderdelen || [])) });
-  const terug = o => () => { f.lijnen = o.lijnen; f.onderdelen = o.ond; bewaar(); tekenUI(); };
-  vx.querySelectorAll('[data-losref]').forEach(b => b.onclick = e => { e.stopPropagation(); const o = oud(), ls = losLijnen(f); ls.forEach(l => { l.ref = true; });
-    bewaar(); tekenUI(); ongedaanToast(`${ls.length} losse ${ls.length === 1 ? 'maat is' : 'maten zijn'} nu referentie: telt niet mee in Topcalc. Tonen met de knop "Lasermaten".`, terug(o)); });
-  vx.querySelectorAll('[data-loskoz]').forEach(b => b.onclick = e => { e.stopPropagation(); const o = oud(), ls = losLijnen(f), L = volgendeLetter(f);
-    nieuwOnderdeel(f, L, `Kozijn ${volgNr(f, 'Kozijn')}`, ls); ls.forEach(l => { l.kozijn = L; });
-    V.ond = L; bewaar(); tekenUI(); ongedaanToast(`De losse maten zijn nu kozijn ${L}. Code kiezen: tik twee keer op het kozijn.`, terug(o)); });
-}
-
 // "Andere foto's in deze map": tik op een kozijn = snel zien welke delen erin zitten (alleen kijken).
 function anderDelenHtml(g, o, key, kort) {
   const delen = ondKinderen(g, o.letter); if (!delen.length || V?.anderOpen !== key) return '';
@@ -4088,33 +3704,6 @@ function fsLoep(d, img, ev, aan) {
   Object.assign(c.style, { left: lx + 'px', top: ly + 'px', display: 'block' });
 }
 
-// Fotoscherm (andere scherm) met Referentie/Sjabloon open: daar ook de hoeken en het vak verslepen, met vergrootglas.
-const fsGmAan = f => !!(GM?.w && GM.f === f && V?.los);
-function fsGmSvg(s, f, W, H) {
-  if (!fsGmAan(f)) return typeof gmSvg === 'function' ? gmSvg(s, f, W, H) : '';
-  return gmVakken().sort((a, b) => a.actief - b.actief).map(v => { const xy = v.p.map(([x, y]) => [x * W, y * H]);
-    const lx = Math.min(...xy.map(a => a[0])), ly = Math.min(...xy.map(a => a[1]));
-    return `<polygon points="${xy.map(a => a.join(',')).join(' ')}" fill="${v.actief ? 'rgba(212,175,55,.12)' : 'none'}" stroke="${v.kl}" stroke-width="${v.actief ? 2.4 : 1.6}"${v.actief ? '' : ' stroke-dasharray="6 4"'}/>
-      <text x="${lx + 4}" y="${ly - 6}" fill="${v.kl}" stroke="#000" stroke-width="3" paint-order="stroke" font-size="14" font-weight="700">${esc(v.tekst)}</text>
-      ${v.actief ? xy.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="rgba(0,0,0,.3)" stroke="${v.kl}" stroke-width="2"/>`).join('') : ''}`; }).join('');
-}
-function fsGmDown(f, nx, ny, img) {
-  if (!fsGmAan(f)) return null;
-  const b = img.getBoundingClientRect(), vakken = gmVakken().filter(v => v.actief);
-  for (const v of vakken) for (let i = 0; i < 4; i++) { const [x, y] = v.p[i];
-    if (Math.hypot((x - nx) * b.width, (y - ny) * b.height) < 16) { GM.hk = { id: v.id, i }; return { soort: 'hoek', v, i, start: [nx, ny], van: [...v.p[i]] }; } }
-  const binnen = (p, x, y) => { let c = false; for (let i = 0, j = 3; i < 4; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
-  const v = vakken.find(v => binnen(v.p, nx, ny)); if (v) return { soort: 'vak', v, start: [nx, ny], van: v.p.map(a => [...a]) };
-  if (GM.modus === 'sj') { const ander = gmVakken().find(x => !x.actief && x.id !== 'ref' && x.id !== 'kvan' && binnen(x.p, nx, ny)); if (ander) { GM.sel = ander.id; gmTeken(); FS.teken?.(); return { soort: 'niets' }; } }
-  return { soort: 'niets' };
-}
-function fsGmMove(g, nx, ny) {
-  if (!GM || g.soort === 'niets') return; const dx = nx - g.start[0], dy = ny - g.start[1];
-  if (g.soort === 'hoek') { g.v.p[g.i][0] = gmKlem(g.van[0] + dx); g.v.p[g.i][1] = gmKlem(g.van[1] + dy); }
-  else g.v.p.forEach((a, i) => { a[0] = gmKlem(g.van[i][0] + dx); a[1] = gmKlem(g.van[i][1] + dy); });
-  g.bewogen = true; GM.sleept = true; gmNaSlepen(false); FS.teken?.();
-}
-function fsGmUp(g) { if (!GM) return; GM.sleept = false; if (g.bewogen) gmNaSlepen(true); FS.teken?.(); }
 
 // ---------- full-screen foto met maatlijnen ----------
 let V = null; // { p, s, i, modus, sel, el, maat, nieuw, greep }
@@ -4197,21 +3786,19 @@ function laserOpLijn(m) {
   if (lijn.rol) { trilKort(); V.sel = null; tekenUI(); return; }
   const volgende = volgendeOpenLijn(lijnen, lijn);
   V.sel = volgende?.id ?? null; tekenUI();
-  const afw = afwijking(foto(), lijn);
-  if (afw != null) return toast(`${formatMeter(m)} opgeslagen. Let op: volgens de foto is dit ongeveer ${formatMeter(afw)}, klopt dat?`);
   toast(`${formatMeter(m)} opgeslagen` + (volgende ? `. Nu de ${volgende.richting === 'horizontaal' ? 'horizontale' : 'verticale'} lijn` : '. Alle lijnen op deze foto zijn gemeten'));
 }
 function losUit() { if (!V) return; V.los = false; V.el.classList.remove('los'); tekenUI(); requestAnimationFrame(() => V && schik()); }
 function sluitViewer() { Laser.opMeting = null; window.removeEventListener('resize', schik); V?.el.remove(); V = null; render(); }
 async function naarFoto(i) {
   if (!V || i < 0 || i >= V.s.fotos.length) return;
-  V.i = i; V.sel = null; V.maat = null; V.w = 0; V.telNu = null; V.telDeel = null; if (V.hoeken?.soort !== 'tel') V.hoeken = null; else V.hoeken.p = [];
+  V.i = i; V.sel = null; V.maat = null; V.w = 0; V.telNu = null; V.telDeel = null;
   if (V.los && FS.win && !FS.win.closed && FS.i !== i && FS.fotos?.[i]?.s === V.s) { FS.i = i; toonFotoScherm(); }
   const img = $('#vimg', V.el), wegEl = $('#vweg2', V.el); img.removeAttribute('src'); wegEl.hidden = true; $('#vsvg', V.el).innerHTML = '';
   tekenUI();
   const u = await fotoUrl(V.s.fotos[i].id);
   if (!V || V.i !== i) return; // intussen al verder geveegd
-  img.onload = () => { if (V?.i === i) { V.maat = { w: img.naturalWidth, h: img.naturalHeight }; schik(); berekenVlak(V.s.fotos[i], img); } };
+  img.onload = () => { if (V?.i === i) { V.maat = { w: img.naturalWidth, h: img.naturalHeight }; schik(); } };
   if (u) img.src = u; else wegEl.hidden = false;
   // De buren alvast laden, zodat vegen meteen de foto laat zien.
   for (const j of [i - 1, i + 1]) if (V.s.fotos[j]) fotoData(V.s.fotos[j].id);
@@ -4241,23 +3828,10 @@ function tekenUI2() {
   $('#vtitel', V.el).textContent = `${volNaam(V.p, V.s)} • ${V.i + 1} / ${n}`;
   $('#vprev', V.el).hidden = V.i === 0 || V.modus !== 'bekijken';
   $('#vnext', V.el).hidden = V.i === n - 1 || V.modus !== 'bekijken';
-  V.el.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === V.modus && !V.hoeken && !V.telNu));
-  $('#vtel', V.el)?.classList.toggle('on', V.hoeken?.soort === 'tel' || !!V.telNu);
+  V.el.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === V.modus && !V.telNu));
   const st = $('#vstatus', V.el);
   herrekenRef(f);
-  if (V.hoeken) {
-    const n = V.hoeken.p.length;
-    st.className = 'status uitleg';
-    const soort = V.hoeken.soort, lv = soort === 'tel' && laagVoor(f);
-    st.innerHTML = `<div class="vuitleg">${soort === 'tel' && V.telDeel ? `Deel in ${esc(V.telDeel)}: tik <b>${['linksboven', 'rechtsonder'][n]}</b> van het raam of paneel aan (binnen het kozijn). Het wordt een ${esc(V.deelSoort || 'Draairaam')}; de soort kies je daarna.`
-      : soort === 'tel' ? `Tellen: tik <b>${['linksboven', 'rechtsonder'][n]}</b> van het kozijn aan (buitenkant)${n ? '' : `. Laaghoogte ${cmKort(lv.cm)} cm, ${laagUitleg(lv)}`}.`
-      : soort === 'vlak' ? `Vlak zonder stenen: tik hoek ${n + 1} van 4 aan, <b>${HOEK_NAMEN[n]}</b>, van een vlak dat je met de laser gemeten hebt (breedte en hoogte).`
-      : `Referentie ${V.hoeken.L ? V.hoeken.L + ' ' : ''}: tik hoek ${n + 1} van 4 aan, <b>${HOEK_NAMEN[n]}</b> (buitenkant kozijn).`} Houd je vinger op de foto voor het vergrootglas; loslaten zet de hoek. Knijp om in te zoomen.</div>
-      <div style="display:flex;gap:8px;margin-top:6px">${n ? '<button class="ghost" id="hterug">Vorige hoek terug</button>' : ''}<button class="ghost" id="hstop" style="color:var(--open)">Stoppen</button>${soort === 'tel' && !n ? '<button class="ghost" id="hvlak" style="color:var(--gold);margin-left:auto">Vlak zonder stenen</button>' : ''}</div>`;
-    if ($('#hvlak', st)) $('#hvlak', st).onclick = () => vlakStart();
-    if ($('#hterug', st)) $('#hterug', st).onclick = () => { V.hoeken.p.pop(); tekenUI(); };
-    $('#hstop', st).onclick = () => { V.hoeken = null; V.telDeel = null; tekenUI(); };
-  } else if (V.telNu && !V.sel && telPaneel(f, st)) {
+  if (V.telNu && !V.sel && telPaneel(f, st)) {
     // Tellen: het laatst getelde raam met + en −, het aantal gelijke ramen en "Volgend raam".
   } else if (V.sel) {
     st.className = 'status sel';
@@ -4277,9 +3851,6 @@ function tekenUI2() {
       ${lijn?.lagen10 ? `<div style="font-size:12px;color:#81D4FA;padding:0 4px">${lijn.maat > 0 ? `10 lagen = ${maatLabel(lijn.maat)}: laaghoogte ${cmKort(laagUitRef(f))} cm. Telt nergens mee, is de maat voor het tellen op deze gevel.` : 'Laser 10 lagen steen, van voeg tot voeg. Schuif de lijn op die plek.'}</div>` : ''}
       ${lijn?.vlakRef ? '<div style="font-size:12px;color:#81D4FA;padding:0 4px">Gemeten maat van het referentievlak. Telt nergens mee, zet de foto recht.</div>' : ''}
       ${lijn?.bron === 'deel' ? `<div style="font-size:12px;color:#57E0D2;padding:0 4px">≈ ${lijn.hand ? 'zelf bijgesteld' : `uit de maat van ${esc(ondVan(f).find(o => o.letter === lijn.kozijn)?.in || '')}. Verschuif de lijn, dan rekent hij mee`}.</div>` : ''}
-      ${false ? `<div class="teller"><span>${ligtLijn(lijn) ? 'Stenen tellen <small style="color:var(--muted)">(22 cm, per halve)</small>' : `Lagen tellen <small style="color:var(--muted)">(${cmKort(laagVoor(f).cm)} cm)</small>`}</span>
-        ${lijn.stenen ? `<button data-smin aria-label="Minder">−</button><input data-snum inputmode="decimal" style="width:3.6em;text-align:center" value="${String(lijn.stenen).replace('.', ',')}"><button data-splus aria-label="Meer">+</button>`
-          : `<button class="ghost" data-sauto style="color:var(--gold);font-weight:600;white-space:nowrap">Tel automatisch</button>`}</div>` : ''}
       ${lijn && (lijn.ref || lijn.telt) && !lijn.lagen10 && !lijn.vlakRef ? `<div class="teller"><span>Lasermaat</span><button class="ondchip${lijn.ref ? ' on' : ''}" data-lref="1" style="width:auto;padding:4px 10px;font-size:13px;color:#81D4FA">Alleen referentie</button><button class="ondchip${!lijn.ref ? ' on' : ''}" data-lref="0" style="width:auto;padding:4px 10px;font-size:13px">Telt mee</button></div>` : ''}
       ${lijn && isWand(ondVan(f).find(o => o.letter === lijn.kozijn)) ? `<div class="teller"><span>Deze lijn</span><button class="ondchip${!lijn.aftrek && !lijn.hoek ? ' on' : ''}" data-aftrek="0" style="width:auto;padding:4px 10px;font-size:13px">Telt mee</button><button class="ondchip${lijn.aftrek ? ' on' : ''}" data-aftrek="1" style="width:auto;padding:4px 10px;font-size:13px;color:#FF8A50">− Eraf</button><button class="ondchip${lijn.hoek ? ' on' : ''}" data-aftrek="2" style="width:auto;padding:4px 10px;font-size:13px;color:#FF8A50">◣ Schuine hoek eraf</button></div>
         ${lijn.hoek ? `<div style="font-size:12px;padding:0 4px;color:${lijn.hoekB ? '#57E0D2' : '#FFA726'}">${lijn.hoekB ? `≈ ${Math.round(lijn.hoekB * 100)} cm breed × ${Math.round(lijn.hoekD * 100)} cm diep, schatting uit de foto. De driehoek (breed × diep ÷ 2) gaat van de wand af.` : 'Nog geen maat: meet eerst met de laser een breedte of hoogte op deze foto, dan rekent de app de schuine hoek uit. Trek de lijn precies langs de schuine rand.'}</div>` : ''}
@@ -4288,10 +3859,7 @@ function tekenUI2() {
       : lijn && lijn !== richtingLijn(lijn.richting) ? `<div class="teller"><span>Soort stuk</span><button class="ondchip${stukSoort(lijn) === 'stijl' ? ' on' : ''}" data-soort="stijl" style="width:auto;padding:4px 10px;font-size:13px">↕ Stijl</button><button class="ondchip${stukSoort(lijn) === 'dorpel' ? ' on' : ''}" data-soort="dorpel" style="width:auto;padding:4px 10px;font-size:13px">↔ Dorpel</button></div>
         ${stukAantal(lijn) !== 1 ? `<div class="teller"><span>Aantal van dit stuk <small style="color:var(--muted)">(zelfde lengte)</small></span><button data-kmin aria-label="Minder">−</button><input data-knum type="number" inputmode="numeric" min="0" max="20" value="${stukAantal(lijn)}"><button data-kplus aria-label="Meer">+</button></div>` : ''}`
         : `${extraRij('verticaal', 'Extra stijlen', 'verticaal')}${extraRij('horizontaal', 'Extra dorpels', 'horizontaal')}`}
-      ${false ? `<button class="ghost" id="lschaal" style="color:var(--gold);font-weight:600;text-align:left;padding:2px 4px">Uitrekenen uit de foto (${refMaat(f, lijn) != null ? '≈ ' + maatLabel(refMaat(f, lijn)) + ', rechtgezet' : '± ' + maatLabel(schaalMaat(f, lijn))})</button>` : ''}
-      ${lijn?.uitRef && lijn.maat != null && gmLijnMaat(V.s, f, lijn) != null ? `<div style="font-size:12px;color:#57E0D2;padding:0 4px">≈ ${esc(gmLijnBron(V.s, f, lijn).tekst)}. Klopt het niet? Typ, laser of tel zelf (Lagen hoog / Stenen plat), dan telt die.</div>` : ''}${lijn?.uitRef && lijn.maat != null && gmLijnMaat(V.s, f, lijn) == null ? `<div style="font-size:12px;color:#57E0D2;padding:0 4px">≈ Uit de foto, ${fotoMeter(f)?.soort === 'ref' ? `rechtgezet met referentie ${f.ref?.L || ''}` : fotoMeter(f)?.soort === 'stenen' ? `vanzelf rechtgezet, met de stenen als schaal (${cmKort(fotoMeter(f).laag)} cm per laag, ${laagUitleg({ bron: fotoMeter(f).laagBron })})` : !fotoMeter(f) && lijn.tik ? 'grove schatting met standaard stenen (6,2 cm per laag). Meet op deze foto één lijn met de laser voor een goede maat' : 'vanzelf rechtgezet, met je gemeten maten als schaal'}. Meet je hem met de laser, dan telt de laser.</div>` : ''}
-      ${lijn?.uitRef && lijn.maat != null && lijn.richting === 'horizontaal' && fotoMeter(f)?.breedteGok ? `<div style="font-size:12px;color:#FFA726;padding:0 4px">⚠ Op deze foto is geen breedte gemeten, dus deze breedte is onzeker (soms de helft te klein of te groot). Typ of laser op deze foto één breedte, bijvoorbeeld van het raam beneden, dan klopt hij.</div>` : ''}
-      ${lijn && afwijking(f, lijn) != null ? `<div style="font-size:12px;color:#FFA726;padding:0 4px">⚠ Volgens de foto is dit ongeveer ${maatLabel(afwijking(f, lijn))}. Dat scheelt ${Math.round(Math.abs(afwijking(f, lijn) - lijn.maat) * 100)} cm met je maat. Klopt je maat? Zo ja, dan hoef je niks te doen.</div>` : ''}
+      ${lijn?.uitRef && lijn.maat != null && gmLijnMaat(V.s, f, lijn) != null ? `<div style="font-size:12px;color:#57E0D2;padding:0 4px">≈ ${esc(gmLijnBron(V.s, f, lijn).tekst)}. Klopt het niet? Typ, laser of tel zelf (Lagen hoog / Stenen plat), dan telt die.</div>` : ''}${lijn?.uitRef && lijn.maat != null && gmLijnMaat(V.s, f, lijn) == null ? `<div style="font-size:12px;color:#57E0D2;padding:0 4px">≈ Uit de foto, ${lijn.tik ? 'grove schatting met standaard stenen (6,2 cm per laag). Meet op deze foto één lijn met de laser voor een goede maat' : 'vanzelf rechtgezet, met je gemeten maten als schaal'}. Meet je hem met de laser, dan telt de laser.</div>` : ''}
       ${lijn && lijn !== richtingLijn(lijn.richting) && !isWand(ondVan(f).find(o => o.letter === lijn.kozijn)) ? '<div style="font-size:12px;color:var(--gold);padding:0 4px">Dit is een extra stuk: aantal × maat telt op bij het strekkend van dit onderdeel.</div>' : ''}
       ${lijn && ['horizontaal', 'verticaal'].includes(lijn.richting) && !lijn.ref ? gmSteenRij(V.s) : ''}
       ${lijn?.maat != null ? '<div style="text-align:right"><button class="ghost" id="lwis" style="color:var(--open)">Wis maat</button></div>' : ''}`;
@@ -4314,34 +3882,8 @@ function tekenUI2() {
       $(`[data-xmin=${r}]`, st).onclick = () => zetAantal(l, lijnAantal(l) - 1);
       $(`[data-xplus=${r}]`, st).onclick = () => zetAantal(l, lijnAantal(l) + 1);
       $(`[data-xnum=${r}]`, st).onchange = e => zetAantal(l, e.target.value); }
-    if ($('#lschaal', st)) $('#lschaal', st).onclick = () => { const rm = refMaat(f, lijn);
-      if (rm != null) { Object.assign(lijn, { maat: rm, bron: 'foto', uitRef: true }); bewaar(); tekenUI(); return; }
-      lijn.maat = schaalMaat(f, lijn); lijn.bron = 'foto'; bewaar(); tekenUI();
-      toast(`Uitgerekend naar verhouding van ${maatLabel(schaalRef(f, lijn).maat)}. Klopt het niet? Tik op Maat en pas het aan.`); };
     if ($('#gmsteenl', st)) $('#gmsteenl', st).onclick = () => gmSteenInvullen(V.s, () => tekenUI());
     if ($('#lwis', st)) $('#lwis', st).onclick = () => { delete lijn.uitRef; lijn.maat = null; lijn.bron = null; delete lijn.stenen; bewaar(); tekenUI(); };
-    // Stenen tellen: het aantal verdeelt de lijn in gelijke stukken (streepjes). Schuif het aantal of het eind van de lijn
-    // tot de streepjes op de voegen vallen; de maat is aantal × 22 cm (stenen) of × 6,2 cm (lagen), in hele cm.
-    if (lijn && opKantoorNu() && $('[data-smin],[data-sauto]', st)) {   // stenen tellen doe je op kantoor, niet op locatie
-      const stap = ligtLijn(lijn) ? 0.5 : 1;
-      const zetStenen = n => { n = Math.round((+String(n).replace(',', '.') || 0) / stap) * stap;
-        if (n <= 0) { if (lijn.bron === 'stenen') { lijn.maat = null; lijn.bron = null; } delete lijn.stenen; }
-        else { delete lijn.uitRef; lijn.stenen = Math.min(400, n); lijn.maat = Math.round(lijn.stenen * STEEN_CM(lijn)) / 100; lijn.bron = 'stenen'; }
-        bewaar(); tekenUI(); tekenLijnen(); };
-      // Eerste schatting: uit de maat die er al staat, of uit een andere gemeten lijn op deze foto (dezelfde muur).
-      const schat = () => { if (lijn.maat != null) return lijn.maat * 100 / STEEN_CM(lijn);
-        const px = l => Math.hypot((l.x2 - l.x1) * V.w, (l.y2 - l.y1) * V.h), ref = f.lijnen.find(l => l !== lijn && l.maat != null && px(l) > 10);
-        return ref ? px(lijn) * ref.maat * 100 / px(ref) / STEEN_CM(lijn) : lijn.richting === 'horizontaal' ? 10 : 20; };
-      if (lijn.stenen) {
-        $('[data-smin]', st).onclick = () => zetStenen(lijn.stenen - stap);
-        $('[data-splus]', st).onclick = () => zetStenen(lijn.stenen + stap);
-        $('[data-snum]', st).onchange = e => zetStenen(e.target.value);
-      } else $('[data-sauto]', st).onclick = () => {
-        let n = null; try { n = stenenAuto($('#vimg', V.el), lijn); } catch (e) { console.warn(e); }
-        zetStenen(n || schat());
-        toast(n ? 'Geteld. Kijk of de streepjes op de voegen vallen, anders + of −.' : 'Ik zie de voegen niet goed. Zet de streepjes met + of − op de voegen.');
-      };
-    }
     $('#lmaat', st).onclick = () => lijn && maatSheet(lijn);
     // Een lijn met een maat gaat nooit weg: alleen aanpassen (verslepen, maat wijzigen, opnieuw laseren). Lege lijnen mogen weg.
     $('#lweg', st).onclick = async () => { const id = V.sel, l = f.lijnen.find(x => x.id === id);
@@ -4383,7 +3925,7 @@ function tekenUI2() {
   // Op kantoor (pc, of project op 'Op kantoor'): geen knop "Op kantoor doen", wel een overzicht van alle maten op deze foto.
   const opKantoor = !Native || V.p.modus === 'kantoor';
   // Op locatie (telefoon): alleen Lijn en Opmerking onder de foto, de rest weg, zodat de foto zo groot mogelijk is.
-  const opLoc = !opKantoor && !V.hoeken;
+  const opLoc = !opKantoor;
   V.el.classList.toggle('loc', opLoc);
   const kt = $('#vkantTop', V.el); kt.hidden = !opLoc; kt.classList.toggle('on', !!f.kantoor); kt.textContent = f.kantoor ? '✓ Kantoor' : 'Kantoor';
   kt.onclick = () => { f.kantoor = !f.kantoor; bewaar(); tekenUI(); toast(f.kantoor ? 'Staat klaar om op kantoor uit te werken.' : 'Niet meer gemarkeerd voor kantoor.'); };
@@ -4406,7 +3948,7 @@ function tekenUI2() {
     menu(SOORTEN.map(sn => ['plus', sn, () => zetSoort(f, o, sn)])); });
   vx.querySelectorAll('[data-wandok]').forEach(b => b.onclick = () => { const o = ondVan(f).find(x => x.letter === b.dataset.wandok); if (!o) return; o.hoogtesOk = true; bewaar(); tekenUI(); });
   vx.querySelectorAll('[data-lsel]').forEach(b => b.onclick = () => { const l = f.lijnen.find(x => x.id === b.dataset.lsel); if (!l) return; if (l.kozijn) V.ond = l.kozijn; V.sel = l.id; tekenUI(); });
-  losKoppel(vx, f); anderKoppel(vx);
+  anderKoppel(vx);
   vx.querySelectorAll('[data-ondmaat]').forEach(x => x.onclick = e => { e.stopPropagation(); e.preventDefault(); const o = ondVan(f).find(y => y.letter === x.dataset.ondmaat); if (o) ondMatenTypen(f, o); });
   vx.querySelectorAll('[data-ond]').forEach(b => b.onclick = () => {
     if (V.ond !== b.dataset.ond) { V.ond = b.dataset.ond; tekenUI(); return; }
@@ -4415,7 +3957,7 @@ function tekenUI2() {
     const kiesCode = async (i = 0, b = bestekVan(o, o.codes?.[i])) => { const naam = `${o.letter}${o.naam ? ' ' + o.naam : ''}`, oud = o.codes?.[i]?.code || '';
       const c = await kiesBestekCode(b, `${b}-code voor ${naam}`, oud); if (!c) return;
       o.codes ??= []; o.codes[i] = { code: c, bestek: b }; if (!i) sjCodeOnthoud(o);
-      const ook = !i && !oud ? codeNaarGelijke(f, o, c, b) : []; bewaar(); tekenUI();
+      bewaar(); tekenUI();
       toast(`${naam}: code ${c} gekozen (${b}). Naar de lijst met "+ Naar Topcalc" in dit menu.`, 5000); };
     const anders = BESTEK_KNOPPEN.filter(b => !(o.codes || []).some(c => bestekVan(o, c) === b) && (o.codes?.length || b !== ob)), n0 = o.codes?.length || 0;
     const naarTc = () => { const ko = o.in ? ond.find(x => x.letter === o.in) || o : o, al = ondInTopcalc(V.s, f, ko), rr = ondNaarTopcalc(V.s, f, ko); tekenUI();
@@ -4480,7 +4022,6 @@ function tekenUI2() {
     V.modus = 'lijn'; V.sel = null; V.ond = L; tekenUI();
     toast(`Trek de breedte en de hoogte van ${L}${n ? ' ' + n : ''}${c ? ` (${b} ${c})` : ` (${b})`}. Lasermaten blijven referentie.`);
   };
-  vx.querySelectorAll('[data-plusb]').forEach(k => k.onclick = () => plusOnderdeel(k.dataset.plusb));
   vx.querySelectorAll('[data-deelin]').forEach(k => k.onclick = e => { e.stopPropagation(); deelLijnStart(k.dataset.deelin); });
   vx.querySelectorAll('[data-deelcode]').forEach(k => k.onclick = async e => { e.stopPropagation(); const f = V.s.fotos[V.i], d = ondVan(f).find(x => x.letter === k.dataset.deelcode); if (!d) return;
     const b = bestekVan(d), c = await kiesBestekCode(b, `${b}-code voor ${soortDeel(d)} in ${d.in}`, d.codes?.[0]?.code || vorigeDeelCode(soortDeel(d), b, d));
@@ -4502,7 +4043,6 @@ function tekenUI2() {
   // Eerst binnen (ONI) of buiten (ONB); daarna welke wand. De mapnaam beslist dat niet meer.
   const wandMenu = b => sjWand(f) ? plusWand(f, b) : menu([['plus', 'Wand (zelf lijnen trekken)', () => plusWand(f, b)],
     ...SJ_KEUZES.map(([k, n]) => ['ruler', `${n} (lijnen staan klaar)`, () => { sjMaak(f, k, V.s, b); V.ond = sjWand(f)?.letter ?? V.ond; V.sel = null; bewaar(); tekenUI(); }])]);
-  if ($('#vwand', vx)) $('#vwand', vx).onclick = () => menu([['plus', 'Binnen (ONI)', () => wandMenu('ONI')], ['plus', 'Buiten (ONB)', () => wandMenu('ONB')]]);
   const zetAantalO = (L, v) => { const o = ondVan(f).find(x => x.letter === L); if (!o) return; const n = Math.max(1, Math.min(999, Math.round(+String(v).replace(',', '.') || 1)));
     if (isWand(o) && n === 1) delete o.aantal; else o.aantal = n; bewaar(); tekenUI(); };
   V.el.querySelectorAll('[data-amin]').forEach(b => b.onclick = () => zetAantalO(b.dataset.amin, (ondVan(f).find(x => x.letter === b.dataset.amin)?.aantal || 1) - 1));
@@ -4518,7 +4058,6 @@ function tekenUI2() {
     f.ookHier.splice(i, 1); if (!f.ookHier.length) delete f.ookHier;
     if (o) o.aantal = Math.max(1, (o.aantal || 1) - 1); bewaar(); tekenUI(); });
   vx.querySelectorAll('[data-ooknaar]').forEach(b => b.onclick = () => naarFoto(+b.dataset.ooknaar));
-  if ($('#vmaplijstkop', vx)) $('#vmaplijstkop', vx).onclick = () => { try { localStorage.setItem('bc_mapLijst', mapLijstOpen() ? '0' : '1'); } catch (e) {} tekenUI(); };
   V.el.querySelectorAll('[data-zelfde]').forEach(b => b.onclick = () => { const [id, L] = b.dataset.zelfde.split('|'); const l = f.lijnen.find(x => x.id === id); if (l) maakZelfde(f, l, L); });
   if ($('#vkantoor', vx)) $('#vkantoor', vx).onclick = () => { f.kantoor = !f.kantoor; bewaar(); tekenUI(); toast(f.kantoor ? 'Staat klaar om op kantoor uit te werken.' : 'Niet meer gemarkeerd voor kantoor.'); };
   try { sjBalk(f); } catch (e) { console.warn(e); }
@@ -4538,13 +4077,12 @@ const stukNaam = l => stukSoort(l) === 'dorpel' ? 'kort stuk dorpel' : 'korte st
 // Stenen of lagen hangt af van hoe de lijn echt op de foto ligt, niet van de knop waarmee hij getekend is
 // (een schuine lijn die meer staat dan ligt telt lagen).
 const ligtLijn = l => { const w = V?.w || 1, h = V?.h || 1; return Math.abs((l.x2 - l.x1) * w) >= Math.abs((l.y2 - l.y1) * h); };
-const STEEN_CM = l => ligtLijn(l) ? steenLang(V && foto()) : laagVoor(V && foto()).cm;
 const stenenTekst = l => ligtLijn(l)
   ? `${String(Math.floor(l.stenen)).replace(/^0$/, '')}${l.stenen % 1 ? '½' : ''} ${l.stenen === 1 ? 'steen' : 'stenen'}` : `${l.stenen} ${l.stenen === 1 ? 'laag' : 'lagen'}`;
 // Maat met het verstopte deel erbij (kozijn boven): "161 cm (+3)".
 const verstoptLabel = (f, l) => { const o = l.maat != null ? verstoptBij(f, l) : 0, oz = l.uitRef && l.maat != null ? '≈' : '';
   return o ? `${oz}${maatLabel(Math.round((l.maat + o / 100) * 1000) / 1000)} (+${o})` : oz + maatLabel(l.maat); };
-const lijnLabel = (l, fo = V && foto()) => l.lagen10 ? `10 lagen ${maatLabel(l.maat)}` : l.vlakRef ? `vlak ${maatLabel(l.maat)}` : l.hoek ? `◣ ${l.hoekB ? `≈${Math.round(l.hoekB * 100)}×${Math.round(l.hoekD * 100)}` : 'hoek'}` : (V && afwijking(foto(), l) != null ? '⚠ ' : '') + (l.aftrek ? '− ' : '') + (l.kozijn ? fotoLetter(l.kozijn) + ' ' : '') + (l.uitRef && l.maat == null ? 'foto' : l.maat === 0 && l.bron === 'geen' ? 'geen' : verstoptLabel(fo, l)) + (lijnAantal(l) >= 1 ? ` (x${lijnAantal(l)})` : '');
+const lijnLabel = (l, fo = V && foto()) => l.lagen10 ? `10 lagen ${maatLabel(l.maat)}` : l.vlakRef ? `vlak ${maatLabel(l.maat)}` : l.hoek ? `◣ ${l.hoekB ? `≈${Math.round(l.hoekB * 100)}×${Math.round(l.hoekD * 100)}` : 'hoek'}` : (l.aftrek ? '− ' : '') + (l.kozijn ? fotoLetter(l.kozijn) + ' ' : '') + (l.uitRef && l.maat == null ? 'foto' : l.maat === 0 && l.bron === 'geen' ? 'geen' : verstoptLabel(fo, l)) + (lijnAantal(l) >= 1 ? ` (x${lijnAantal(l)})` : '');
 // "4 stijlen", "vier stijlen", "2 tussendorpels" uit een ingesproken of getypte tekst.
 function splitsAantal(tekst) {
   const woorden = { een: 1, 'één': 1, twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, zeven: 7, acht: 8, negen: 9, tien: 10 };
@@ -4935,53 +4473,6 @@ function muurVlak(px, W, H, f35) {
   return { ok: true, punt, kantel, hoekTussen, staand: vs.n, liggend: vl.n };
 }
 // Per foto (alleen in het geheugen): het rechtgezette muurvlak, eenmalig berekend als de foto opent (~0,3 s).
-// ---------- Stenen als schaal en als controle ----------
-// Hoogte van één laag stenen (steen + voeg) in het rechtgezette vlak, in de eenheid van dat vlak.
-// punt(xn, yn) → [u, v] op de muur. Werkt op rgba-pixels W × H. Geeft { laag, sterkte } of null.
-// Hoe duidelijk de herhaling van de lagen moet zijn om ze te vertrouwen (de 2× of 3× herhaling moet er ook zijn).
-const LAAG_STERKTE = .05;
-function laagInVlak(px, W, H, punt) {
-  const bron = [[.08, .08], [.92, .08], [.92, .92], [.08, .92]], vlak = bron.map(([x, y]) => punt(x, y));
-  if (vlak.some(p => !p || !isFinite(p[0]) || !isFinite(p[1]))) return null;
-  const M = homografie(vlak, bron); if (!M) return null;
-  const us = vlak.map(p => p[0]), vs = vlak.map(p => p[1]);
-  // De muur kan in het vlak gespiegeld liggen (u loopt dan van rechts naar links): neem de binnenste randen aan beide kanten.
-  const lk = [vlak[0][0], vlak[3][0]], rk = [vlak[1][0], vlak[2][0]], gewoon = lk[0] + lk[1] < rk[0] + rk[1];
-  const u0 = gewoon ? Math.max(...lk) : Math.max(...rk), u1 = gewoon ? Math.min(...rk) : Math.min(...lk);
-  const v0 = Math.min(...vs), v1 = Math.max(...vs), Ph = v1 - v0; if (!(u1 > u0) || !(Ph > 0)) return null;
-  const n = Math.round(H * 1.6), dv = Ph / n;
-  const grijs = (x, y) => { if (x < 0 || y < 0 || x >= W - 1 || y >= H - 1) return null;
-    const i = ((y | 0) * W + (x | 0)) * 4, r = px[i], g = px[i + 1], b = px[i + 2];
-    if (g > r + 10 && g > b + 4) return null;
-    return r * .3 + g * .59 + b * .11; };
-  const maxP = Math.round(n / 6), som = new Float64Array(maxP + 2), minP = 3;
-  for (let k = 0; k < 48; k++) {
-    // Per strook gemiddeld over de breedte: de stootvoegen (om de laag verspringend) vallen dan weg, anders lijkt een laag twee keer zo hoog.
-    const r = new Float64Array(n), ok = new Uint8Array(n);
-    for (let i = 0; i < n; i++) { let t = 0, c = 0;
-      for (let h = 0; h < 8; h++) { const u = u0 + (u1 - u0) * Math.min(1, Math.max(0, (k + .5 + (h - 3.5) * .4) / 48)), [xn, yn] = hPunt(M, u, v0 + i * dv), g = grijs(xn * W, yn * H); if (g != null) { t += g; c++; } }
-      if (c >= 4) { r[i] = t / c; ok[i] = 1; } }
-    const w = 12, d = new Float64Array(n), ps = new Float64Array(n + 1), pc = new Float64Array(n + 1);
-    for (let i = 0; i < n; i++) { ps[i + 1] = ps[i] + (ok[i] ? r[i] : 0); pc[i + 1] = pc[i] + ok[i]; }
-    if (pc[n] < n * .3) continue;
-    for (let i = 0; i < n; i++) { if (!ok[i]) continue; const lo = Math.max(0, i - w), hi = Math.min(n, i + w + 1); d[i] = r[i] - (ps[hi] - ps[lo]) / (pc[hi] - pc[lo]); }
-    let e = 0; for (let i = 0; i < n; i++) e += d[i] * d[i]; if (!e) continue;
-    for (let p = minP; p <= maxP; p++) { let s = 0; for (let i = 0; i + p < n; i++) s += d[i] * d[i + p]; som[p] += s / e * n / (n - p); }
-  }
-  const pieken = []; for (let p = minP + 1; p < maxP; p++) if (som[p] > 0 && som[p] > som[p - 1] && som[p] >= som[p + 1]) pieken.push(p);
-  if (!pieken.length) return null;
-  const best = Math.max(...pieken.map(p => som[p])), rond = q => Math.max(...[-2, -1, 0, 1, 2].map(i => som[q + i] ?? -Infinity));
-  // De kortste sterke herhaling die ook op 2× of 3× terugkomt (anders is het ruis).
-  const bp = pieken.find(p => som[p] >= best * .4 && (rond(2 * p) >= best * .25 || rond(3 * p) >= best * .25)); if (!bp) return null;
-  // Fijner: de piek bij een veelvoud (tot 4×) zoeken en delen, plus een parabool door de top.
-  let fijn = bp;
-  for (const m of [4, 3, 2]) { const q0 = Math.round(m * bp); if (q0 + 3 >= maxP) continue;
-    let q = q0; for (let i = -3; i <= 3; i++) if (som[q0 + i] > som[q]) q = q0 + i;
-    if (som[q] < best * .25) continue;
-    const a = som[q - 1], b = som[q], c = som[q + 1]; fijn = (q + (a - c) / (2 * (a - 2 * b + c) || 1)) / m; break; }
-  if (fijn === bp) { const a = som[bp - 1], b = som[bp], c = som[bp + 1]; fijn = bp + (a - c) / (2 * (a - 2 * b + c) || 1); }
-  return { laag: fijn * dv, sterkte: som[bp] / 48, n: Math.round(Ph / (fijn * dv)) };
-}
 // ---------- Foto-controle: meteen na het maken zeggen of de foto onscherp, te donker of erg schuin is ----------
 function fotoKeuring(px, W, H) {
   const gr = new Float32Array(W * H); let som = 0;
@@ -5027,8 +4518,6 @@ async function vlakUitPixels(f, px, W, H, k) {
   await pauze();
   // Alleen vertrouwen bij genoeg rechte lijnen in beide richtingen en niet extreem schuin.
   VLAK.set(f.id, r.ok && r.staand >= 8 && r.liggend >= 8 && r.kantel < 60 ? r : { ok: false, reden: r.reden || 'onzeker' });
-  // De lagen stenen in de rechtgezette muur: alleen bij een duidelijke herhaling (gestuukt of glad geeft niks).
-  if (VLAK.get(f.id).ok) { const st = laagInVlak(px, W, H, r.punt); if (st && st.sterkte >= LAAG_STERKTE && st.n >= 8 && st.n <= 400) r.laag = st.laag; }
   await pauze();
   fotoControle(f, px, W, H, r, k);
   try { sjUitlijnen(f); } catch (e) { console.warn(e); }
@@ -5050,105 +4539,24 @@ async function keurNaMaken(f, blob, waar, bron) {
     if (!VLAK.has(f.id)) { VLAK.set(f.id, { ok: false, bezig: true }); await vlakUitPixels(f, px, W, H, k1); if (V && foto() === f) tekenUI(); }
   } catch (e) { console.warn(e); }
 }
-function berekenVlak(f, img) {
-  return;
-  if (!f || VLAK.has(f.id) || !img?.naturalWidth) return;
-  VLAK.set(f.id, { ok: false, bezig: true });
-  setTimeout(() => {
-    try {
-      const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight)), W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k);
-      const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
-      vlakUitPixels(f, g.getImageData(0, 0, W, H).data, W, H);
-    } catch (e) { VLAK.set(f.id, { ok: false, reden: e.message }); }
-    if (V && foto() === f) tekenUI();
-  }, 30);
-}
-// Hoe BuildCalc een lijn uit de foto meet: eerst het referentiekozijn (4 hoeken), anders de vanzelf rechtgezette foto
-// met je gemeten lijnen als schaal (liggende lijnen voor de breedte, staande voor de hoogte).
-function fotoMeter(f) {
-  return null;   // 2026-11-24: geen maten meer uit de foto behalve via Referentie + Sjabloon (gevelmaat)
-  const ref = refVan(f);
-  if (ref) return { soort: 'ref', L: ref.L, maat: l => { if (l === ref.b || l === ref.h) return null;
-    const [ax, ay] = hPunt(ref.M, l.x1, l.y1), [bx, by] = hPunt(ref.M, l.x2, l.y2); return Math.hypot(bx - ax, by - ay); },
-    delen: l => { const [ax, ay] = hPunt(ref.M, l.x1, l.y1), [bx, by] = hPunt(ref.M, l.x2, l.y2); return [Math.abs(bx - ax), Math.abs(by - ay)]; } };
-  const vl = VLAK.get(f?.id); if (!vl?.ok) return null;
-  const gemeten = f.lijnen.filter(l => l.maat != null && !l.uitRef && l.bron !== 'foto' && l.bron !== 'stenen' && l.bron !== 'deel');
-  const d = l => vlakD(vl, l);
-  const sx = mediaan(gemeten.filter(l => l.richting === 'horizontaal').map(l => l.maat / d(l)[0]));
-  const sy = mediaan(gemeten.filter(l => l.richting === 'verticaal').map(l => l.maat / d(l)[1]));
-  if (sx == null && sy == null) {
-    // Geen gemeten maat op deze foto: de lagen stenen als schaal, met de laaghoogte (10 lagen gelaserd op deze gevel, anders 6,2 cm).
-    const lv = laagVoor(f), lg = lv.cm; if (!vl.laag || !lg) return null;
-    const k = lg / 100 / vl.laag;
-    return { soort: 'stenen', breedteGok: true, laag: lg, laagBron: lv.bron, kantel: vl.kantel, maat: l => { const [dx, dy] = d(l); return Math.hypot(dx * k, dy * k); }, delen: l => { const [dx, dy] = d(l); return [dx * k, dy * k]; } };
-  }
-  const kx = sx ?? sy, ky = sy ?? sx;
-  return { soort: 'auto', breedteGok: sx == null, kantel: vl.kantel, maat: l => { if (gemeten.includes(l)) return null; const [dx, dy] = d(l); return Math.hypot(dx * kx, dy * ky); }, delen: l => { const [dx, dy] = d(l); return [dx * kx, dy * ky]; } };
-}
-const vlakD = (vl, l) => { const a = vl.punt(l.x1, l.y1), b = vl.punt(l.x2, l.y2); return [Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])]; };
 const mediaan = a => { a = a.filter(v => isFinite(v) && v > 0).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : null; };
-// Maten met de laser (of getypt/ingesproken): die tellen altijd. Niet uit de foto en niet met stenen geteld.
-const laserLijnen = f => f.lijnen.filter(l => l.maat != null && !l.uitRef && l.bron !== 'foto' && l.bron !== 'stenen' && l.bron !== 'deel');
-// Controle: wijkt een lasermaat flink af van wat de foto zegt (referentiekozijn, je andere maten in dezelfde richting, of de stenen)?
-// Geeft de verwachte maat (m) terug als het meer dan 4 cm en 4% scheelt, anders null. De lasermaat blijft gewoon staan.
-function afwijking(f, l) {
-  return null;
-  const ond = ondVan(f).find(o => o.letter === l.kozijn);
-  if (l.aftrek || isWand(ond)) return null;   // wand: hoogtes mogen verschillen
-  // Lengte (daklijst, goot): je typt vaak de hele lengte (Google Earth) en de foto toont maar een stuk. Dan geen controle.
-  if (isLengte(ond)) return null;
-  if (l.maat == null || l.uitRef || l.bron === 'foto' || l.bron === 'stenen' || l.bron === 'deel' || !['horizontaal', 'verticaal'].includes(l.richting)) return null;
-  let v = null;
-  const ref = refVan(f);
-  if (ref && l !== ref.b && l !== ref.h) { const [ax, ay] = hPunt(ref.M, l.x1, l.y1), [bx, by] = hPunt(ref.M, l.x2, l.y2); v = Math.hypot(bx - ax, by - ay); }
-  else { const vl = VLAK.get(f?.id); if (!vl?.ok) return null;
-    const i = l.richting === 'horizontaal' ? 0 : 1, d = vlakD(vl, l)[i]; if (!d) return null;
-    const zelfde = laserLijnen(f).filter(x => x !== l && x.richting === l.richting), lv = laagVoor(f), lg = lv.bron === 'standaard' ? null : lv.cm, stenen = i === 1 && vl.laag && lg && opKantoorNu() ? lg / 100 / vl.laag : null;
-    // Maar één andere maat en geen stenen: dan weet je niet wie er fout zit; alleen de nieuwste krijgt de vraag.
-    if (zelfde.length === 1 && !stenen && f.lijnen.indexOf(zelfde[0]) > f.lijnen.indexOf(l)) return null;
-    const k = mediaan(zelfde.map(x => x.maat / vlakD(vl, x)[i])) ?? stenen;
-    if (k) v = d * k; }
-  if (v == null || !isFinite(v)) return null;
-  return Math.abs(v - l.maat) > Math.max(.04, l.maat * .04) ? Math.round(v * 100) / 100 : null;
-}
 // Echte lengte (m) van een lijn uit de foto, in hele cm. null als dat (nog) niet kan.
-function refMaat(f, l, m = fotoMeter(f)) {
-  { const g = gmLijnMaat(V?.s, f, l); if (g != null) return g; }
-  const v = m?.maat(l);
-  return v != null && isFinite(v) && v > 0 && v < 100 ? Math.round(v * 100) / 100 : null;
-}
+function refMaat(f, l) { return gmLijnMaat(V?.s, f, l); }
 // Lijnen die uit de foto komen, lopen mee als je de lijn, de referentie of een gemeten maat aanpast.
 function herrekenRef(f) {
   if (stenenHerreken(f)) bewaar();
-  const m = fotoMeter(f); if (!m) return;
-  for (const l of f.lijnen) if (l.uitRef) { const v = refMaat(f, l, m); if (v != null) l.maat = v; }
-  for (const l of f.lijnen) if (l.hoek) hoekBereken(f, l, m);
+  for (const l of f.lijnen) if (l.hoek) hoekBereken(f, l);
 }
 // Schuine hoek eraf: een lijn langs de schuine rand. Hoe breed en hoe diep de hoek eraf gaat, rekent de app uit de foto
 // (dezelfde schaal als de andere lijnen). Alleen een schatting: boven bereik meet je dit toch niet met de laser.
-function hoekBereken(f, l, m = fotoMeter(f)) {
-  const dl = m?.delen?.(l);
-  if (dl && isFinite(dl[0]) && isFinite(dl[1]) && dl[0] > 0.05 && dl[1] > 0.05 && dl[0] < 50 && dl[1] < 50) { l.hoekB = Math.round(dl[0] * 100) / 100; l.hoekD = Math.round(dl[1] * 100) / 100; }
-  else { delete l.hoekB; delete l.hoekD; }
-}
+function hoekBereken(f, l) { delete l.hoekB; delete l.hoekD; }
 function refSvg(f, W, H) {
-  let pts = V.hoeken ? V.hoeken.p : f.ref?.p; if (!pts?.length) return '';
-  if (!V.hoeken && V.ond && ondVan(f).length && (f.ref.L || null) !== V.ond && f.ref.L !== VLAK_L && !V.alles) return '';
-  // Tellen: na de eerste hoek een rechthoek tot de tweede (nog niet aangetikt: alleen het punt).
-  if (V.hoeken?.soort === 'tel' && pts.length === 2) pts = [pts[0], [pts[1][0], pts[0][1]], pts[1], [pts[0][0], pts[1][1]]];
-  const xy = pts.map(([x, y]) => [x * W, y * H]), ok = !V.hoeken && refVan(f);
+  const pts = f.ref?.p; if (!pts?.length) return '';
+  if (V.ond && ondVan(f).length && (f.ref.L || null) !== V.ond && f.ref.L !== VLAK_L && !V.alles) return '';
+  const xy = pts.map(([x, y]) => [x * W, y * H]), ok = refVan(f);
   return (xy.length > 1 ? `<polyline points="${[...xy, ...(xy.length === 4 ? [xy[0]] : [])].map(p => p.join(',')).join(' ')}" fill="none" stroke="${ok ? '#57E0D2' : '#FFA726'}" stroke-width="2" stroke-dasharray="7 5"/>` : '') +
-    xy.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${V.hoeken ? 9 : 5}" fill="${ok ? '#57E0D2' : '#FFA726'}" stroke="#000" stroke-width="1"/>${V.hoeken ? `<text x="${x + 12}" y="${y - 10}" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="15" font-weight="700">${i + 1}</text>` : ''}`).join('');
+    xy.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="${ok ? '#57E0D2' : '#FFA726'}" stroke="#000" stroke-width="1"/>`).join('');
 }
-const HOEK_NAMEN = ['linksboven', 'rechtsboven', 'rechtsonder', 'linksonder'];
-const hoekNaam = () => V.hoeken?.soort === 'tel' ? ['linksboven', 'rechtsonder'][V.hoeken.p.length] || '' : `hoek ${(V.hoeken?.p.length || 0) + 1}`;
-const lijnPx = l => Math.hypot((l.x2 - l.x1) * (V?.w || 1), (l.y2 - l.y1) * (V?.h || 1));
-function schaalRef(f, lijn) {
-  const kand = f.lijnen.filter(l => l !== lijn && l.maat != null && !l.stukSchat && lijnPx(l) > 8);
-  const score = l => ((l.kozijn || null) === (lijn.kozijn || null) ? 2 : 0) + (l.richting === lijn.richting ? 1 : 0);
-  return kand.sort((a, b) => score(b) - score(a) || lijnPx(b) - lijnPx(a))[0] || null;
-}
-const schaalMaat = (f, lijn) => { const r = schaalRef(f, lijn); return r ? Math.round(lijnPx(lijn) * r.maat / lijnPx(r) * 100) / 100 : null; };
 // Per onderdeel in het lijstje: hoe vaak het voorkomt (bijv. 9 verdiepingen), met − en +. Telt mee in de Topcalc-lijst.
 function aantalRij(o, som) {
   const ouder = o.in && V ? ondVan(foto()).find(x => x.letter === o.in) : null, ka = ouder?.aantal > 1 ? ouder.aantal : 1;
@@ -5169,9 +4577,6 @@ function kozijnSomHtml(o, k) {
   const vk = k.verstopt, vt = vk ? `<div style="${st}">${vk.uit ? 'Zonder' : 'Met'} deel achter muur/waterslag${vk.b ? ` ↔ +${vk.b}` : ''}${vk.h ? ` ↕ +${vk.h}` : ''} cm (uit je lasermaten${vk.v.foto ? ` op foto ${vk.v.foto}` : ''}) <button class="ghost" data-verstopt="${esc(o?.letter || '')}" style="padding:2px 6px;font-size:12px;color:var(--gold)">${vk.uit ? 'wel erbij' : 'niet erbij'}</button></div>` : '';
   return `${vt}${delen.length ? `<div style="${st}">${delen.join(' · ')}</div>` : ''}${o ? aantalRij(o, eh.has('M2') && !eh.has('M1') ? [k.B * k.H, 'm²'] : eh.size && !eh.has('M1') ? null : [k.totaal, 'm1']) : ''}`;
 }
-// Lijstje van de hele map (wordt langer met elke foto): onderdelen met een code van de andere foto's.
-// Kom je hetzelfde onderdeel weer tegen, dan tik je hier op + en telt het één keer meer. Niet terug naar die foto.
-const mapLijstOpen = () => { try { return localStorage.getItem('bc_mapLijst') !== '0'; } catch (e) { return true; } };
 // Eén lijst per map (voorgevel, achtergevel enz. blijven elk hun eigen map): eerst wat op deze foto staat, met de maten,
 // daaronder de onderdelen van de andere foto's in deze map.
 function mapLijstHtml(f, metMaten = false, vTop = null) {
@@ -5192,14 +4597,13 @@ function mapLijstHtml(f, metMaten = false, vTop = null) {
     return `<button class="ghost lgit${o.in ? ' lgdeel' : ''}" data-ond="${o.letter}">${dot(o)}<span class="lgnaam"><b class="lgl" data-l="${o.in ? '' : o.letter}">${esc(ondKortNaam(o) || (isWand(o) ? 'Wand' : o.letter))}</b> <small>${o.in ? '' : code(o)}</small></span>
       <small class="lgmaat">${aan && mo ? '' : kort(f, o) === 'nog geen maten' && !isWand(o) ? `<span data-ondmaat="${o.letter}" style="color:var(--gold);text-decoration:underline;cursor:pointer">nog geen maten: invullen</span>` : kort(f, o)}${(o.aantal || 1) > 1 ? ` · ${o.aantal}×` : ''}</small>${codeKnop}<span class="lgchev">${aan ? '▾' : '›'}</span></button>
       ${aan && mo ? `<div class="lgdet">${delen.filter(L => mo.groepen.includes(L)).map(mo.blok).join('') || '<small style="color:var(--muted)">Nog geen maten: tik op Lijn en trek een lijn.</small>'}${!o.in && !isWand(o) && ondBox(f, o) ? `<button class="ghost" data-deelin="${o.letter}" style="color:var(--gold);padding:6px 4px;font-size:13px">＋ Deel in ${o.letter}: vast raam, draairaam…</button>` : ''}</div>` : ''}`; }).join('');
-  const losHtml = false ? `<div class="lgit" style="cursor:default"><span class="lgdot" style="background:var(--muted)"></span><span class="lgnaam"><b>Losse maten</b></span></div><div class="lgdet">${mo.blok(null)}</div>` : '';
   const ander = rijen.map(({ g, gi, o }) => { const key = `${g.id}|${o.letter}`, n = (f.ookHier || []).filter(x => x.foto === g.id && x.letter === o.letter).length;
     return `<div class="lgit">${dot(o)}<span class="lgnaam" data-anderopen="${ondKinderen(g, o.letter).length ? key : ''}" style="cursor:pointer"><b>${esc(ondKortNaam(o) || o.letter)}</b> <small>${code(o)}</small><br>
       <small>${kort(g, o)} · ${o.aantal || 1}× · <button class="ghost" data-ooknaar="${gi}" style="padding:0;font-size:inherit;color:inherit;text-decoration:underline">foto ${gi + 1}</button>${anderDelenTeller(g, o, key)}</small></span>
       ${n ? `<button class="lgrond min" data-ookmin="${key}" aria-label="Eén minder">−</button><b style="min-width:2.6em;text-align:center;font-size:12px">hier ${n}×</b>` : ''}
       <button class="lgrond" data-ookplus="${key}" aria-label="Ook hier">+</button></div>${anderDelenHtml(g, o, key, kort)}`; }).join('\u0001');
   const hierBlok = `<div class="lgkop${V.los ? ' nu' : ''}"><span>${V.los ? `FOTO ${V.i + 1} · OP JE ANDERE SCHERM` : 'OP DEZE FOTO'}</span><button class="ghost" id="vplusond" title="Nieuw onderdeel of wand">＋ Onderdeel</button></div>
-    <div class="lggrp${V.los ? ' nu' : ''}">${hier + losHtml || '<div class="lgit" style="cursor:default"><small style="color:var(--muted)">Nog geen onderdelen. Tik op ＋ Onderdeel.</small></div>'}</div>`;
+    <div class="lggrp${V.los ? ' nu' : ''}">${hier || '<div class="lgit" style="cursor:default"><small style="color:var(--muted)">Nog geen onderdelen. Tik op ＋ Onderdeel.</small></div>'}</div>`;
   if (V.los) {
     // Per foto een kopje; klik op het kopje = die foto (ook op je andere scherm).
     const perFoto = lijst => { let vorige = -1; return lijst.map(r => { const kop = r.gi !== vorige ? `<button class="ghost lgfotokop" data-ooknaar="${r.gi}">Foto ${r.gi + 1} ›</button>` : ''; vorige = r.gi;
@@ -5470,7 +4874,6 @@ function koppelGebaren(surf) {
       const h = Math.abs(x - start[0]) >= Math.abs(y - start[1]); V.nieuw = [start[0], start[1], ...volgRichting(h, start[0], start[1], x, y)];
       try { surf.setPointerCapture(e.pointerId); } catch {} e.preventDefault(); return; }
     if (V.modus !== 'lijn') V.klikStart = null;
-    if (V.hoeken) { try { surf.setPointerCapture(e.pointerId); } catch {} e.preventDefault(); toonLoep(x, y, x, y, e, hoekNaam()); return; }
     // Tekstvak of pijlpunt van een opmerking vastpakken: verslepen, of tikken om te bewerken.
     // Een letter op het kozijn vastpakken om hem precies op het kozijn te schuiven.
     const lb = labelOp(x, y);
@@ -5499,7 +4902,7 @@ function koppelGebaren(surf) {
   });
   surf.addEventListener('pointermove', e => {
     // Muis boven de foto bij Lijn trekken: het vergrootglas loopt al mee, zodat je het beginpunt precies ziet.
-    if (!start && V?.w && e.pointerType === 'mouse' && V.modus === 'lijn' && !V.knijp && !V.hoeken) { const [x, y] = pos(e); V.loepZweef = true;
+    if (!start && V?.w && e.pointerType === 'mouse' && V.modus === 'lijn' && !V.knijp) { const [x, y] = pos(e); V.loepZweef = true;
       if (V.klikStart) { const [a, b] = V.klikStart, h = Math.abs(x - a) >= Math.abs(y - b); V.nieuw = [a, b, ...volgRichting(h, a, b, x, y)]; toonLoep(V.nieuw[2], V.nieuw[3], a, b, e, ''); tekenLijnen(); return; }
       toonLoep(x, y, null, null, e); return; }
     if (!start && V?.loepZweef) { V.loepZweef = false; verbergLoep(); }
@@ -5507,7 +4910,6 @@ function koppelGebaren(surf) {
     if (V.knijp) { start = null; return; }
     const [x, y] = pos(e);
     if (Math.hypot(x - start[0], y - start[1]) > 6) bewogen = true;
-    if (V.hoeken) { toonLoep(x, y, x, y, e, hoekNaam()); return; }
     if (!bewogen) return;
     if (V.label) { V.label.x = x / V.w; V.label.y = y / V.h; tekenLijnen(); return; }
     if (V.ballon) {
@@ -5547,18 +4949,6 @@ function koppelGebaren(surf) {
     if (!start || !V) return;
     if (V.knijp) { start = null; V.nieuw = null; tekenLijnen(); return; }
     const [x, y] = pos(e);
-    if (V.hoeken) {
-      start = null; const h = V.hoeken; h.p.push([Math.max(0, Math.min(1, x / V.w)), Math.max(0, Math.min(1, y / V.h))]);
-      if (h.soort === 'tel' && h.p.length === 2) {
-        const f = foto(); V.hoeken = null; const o = telMaak(f, h.p[0], h.p[1]);
-        if (o) { V.telNu = o.letter; V.ond = o.letter; V.alles = true; V.sel = null; trilKort(); bewaar(); } else V.hoeken = { soort: 'tel', p: [] };
-      } else if (h.soort === 'vlak' && h.p.length === 4) { V.hoeken = null; vlakKlaar(foto(), h.p); }
-      else if (!h.soort && h.p.length === 4) {
-        const f = foto(); f.ref = { L: h.L, p: hoekVolgorde(h.p, V.w, V.h) }; V.hoeken = null; bewaar();
-        toast(refVan(f) ? 'Referentie klaar. Nieuwe lijnen op deze foto krijgen nu meteen een maat (≈). Meet je een lijn met de laser, dan telt de laser.' : 'Hoeken gezet. Meet nog de breedte en hoogte van dit kozijn, dan werkt de referentie.');
-      }
-      tekenUI(); return;
-    }
     if (V.label) { V.label = null; start = null; if (bewogen) bewaar(); return; }
     if (V.ballon) {
       const b = V.ballon.b; V.ballon = null; start = null;
@@ -5608,10 +4998,6 @@ function koppelGebaren(surf) {
 }
 
 // ---------- Klik-meten: twee lijnen = één onderdeel ----------
-// Op kantoor trek je de breedte en de hoogte van een kozijn, draairaam of paneel; de maat komt uit de foto (je lasermaten
-// of het referentiekozijn als schaal). Daarna kies je wat het is en de Topcalc-code. Bij een kozijn telt BuildCalc de
-// doorlopende stijlen en dorpels (met + en − aan te passen). Binnen een kozijn heet het "Draairaam in B".
-let TIKR = null; // één rechtgezette foto in het geheugen
 // Eerst trekken, dan één tik: heeft het gekozen onderdeel al een breedte en een hoogte, dan zijn de volgende twee lijnen
 // een nieuw ding. Ze blijven los tot je kiest wat het is (kozijn, deur, paneel…).
 function nieuwPaarLos(f) {
@@ -5658,9 +5044,7 @@ function lijnPaarVraag(f, a, b) {
       // Een deel van een kozijn: geen code vragen (die vul je in Topcalc in), meteen het deelpaneel met soort, ± en aantal.
       // Maat uit de maat van het kozijn (zoveel keer zo breed en hoog op de foto), behalve een lijn die je met de laser mat.
       const box = ondBox(f, ouder), km = kozijnMaten(f, ouder.letter);
-      if (false) { const rw = Math.min(1, Math.abs(h.x2 - h.x1) / (box[2] - box[0])), rh = Math.min(1, Math.abs(v.y2 - v.y1) / (box[3] - box[1]));
-        for (const [l, m] of [[h, km.B * rw], [v, km.H * rh]]) if (l.maat == null || l.uitRef || l.bron === 'foto') { delete l.uitRef; Object.assign(l, { maat: Math.round(m * 100) / 100, bron: 'deel', kant: true }); }
-        o.tel = { deel: [rw, rh] }; } else o.tel = { lijn: true };
+      o.tel = { lijn: true };
       o.naam = `${soort} in ${ouder.letter}`; V.deelSoort = soort;
       V.ond = ouder.letter; V.telDeel = ouder.letter; V.alles = true; V.sel = null; V.modus = 'lijn'; V.telNu = L; bewaar(); tekenUI();
       // Op locatie alleen meten: geen codevraag. Op kantoor meteen de eigen Topcalc-code kiezen (Annuleren = leeg laten),
@@ -5670,14 +5054,8 @@ function lijnPaarVraag(f, a, b) {
         if (c) { o.codes = [{ code: c, bestek: b }]; bewaar(); tekenUI(); }
         toast(`${soort} in ${ouder.letter}${c ? ` (${b} ${c})` : ''} staat als eigen onderdeel in de lijst en in Topcalc. Trek nu de breedte en hoogte van het volgende raam, of tik Klaar.`, 5000); })();
       return; }
-    // Kozijn: doorlopende stijlen en dorpels meteen tellen (met + en − aan te passen).
-    let extra = '';
-    if (false) try { const R = tikRecht(f), bx = R && tikKaderInR(R, kader);
-      if (bx) { const [ci, cj] = [(bx.x0 + bx.x1) / 2, (bx.y0 + bx.y1) / 2], st = tikStijlen(R, bx, tikPpm(R, f, tikMeter(f), ci, cj));
-        if (st.stijlen) v.aantal = st.stijlen; if (st.dorpels) h.aantal = st.dorpels;
-        extra = [st.stijlen ? `${st.stijlen} ${st.stijlen === 1 ? 'stijl' : 'stijlen'}` : '', st.dorpels ? `${st.dorpels} ${st.dorpels === 1 ? 'dorpel' : 'dorpels'}` : ''].filter(Boolean).join(' en '); } } catch (e) { console.warn(e); }
     V.ond = L; V.alles = false; V.sel = v.id; V.modus = 'bekijken'; bewaar(); tekenUI();
-    tikCodeVraag(f, o, soort, `${h.maat != null ? cmTekst(h.maat) : '?'} × ${v.maat != null ? cmTekst(v.maat) : '?'} cm${extra ? `, ${extra}` : ''}`);
+    tikCodeVraag(f, o, soort, `${h.maat != null ? cmTekst(h.maat) : '?'} × ${v.maat != null ? cmTekst(v.maat) : '?'} cm`);
   };
   // Buiten (ONB) of binnen (ONI): zoals de vorige keer op deze foto, anders volgens de map (Voorgevel = buiten, Gang = binnen).
   const huidigBestek = () => ouder?.bestek || f.tikBestek || (BINNEN.test(String(V.s?.naam || '').toLowerCase()) || BINNEN.test(String(f.map || '').toLowerCase()) ? 'ONI' : 'ONB');
@@ -5724,20 +5102,6 @@ function maakZelfde(f, l, L) {
   V.paar = null; V.ond = N; V.alles = false; V.sel = null; V.modus = 'bekijken'; bewaar(); tekenUI();
   toast(`${N} ${n.naam}: ${h ? 'hoogte' : 'breedte'} ${maatLabel(ander.maat)} zoals ${L}${n.codes?.length ? `, code ${n.codes[0].code}` : ''}.`, 5000);
 }
-// Code voor één raam geldt voor de hele gevel: dezelfde soort onderdeel (Kozijn, Deur...) op deze foto, nog zonder code,
-// krijgt dezelfde code. Wat al een code heeft blijft staan. Geeft de letters terug die zijn ingevuld.
-const soortVan = o => (o.naam || '').match(/^(Kozijn|Draairaam|Paneel|Luik|Deur|Vast raam)/)?.[1] || (o.naam || '').replace(/\s*\d+$/, '').trim();
-function codeNaarGelijke(f, o, code, bestek) {
-  return [];
-  if (isWand(o)) return [];
-  const soort = soortVan(o), uit = [];
-  for (const x of ondVan(f)) {
-    if (x === o || isWand(x) || x.codes?.length || soortVan(x) !== soort || bestekVan(x) !== bestek) continue;
-    x.codes = [{ code, bestek }]; x.bestek = bestek; uit.push(x.letter);
-  }
-  return uit;
-}
-const gelijkeTekst = l => l.length ? ` Ook ingevuld bij ${l.length === 1 ? l[0] : l.slice(0, -1).join(', ') + ' en ' + l.at(-1)}.` : '';
 // Verkeerde soort gekozen (bijv. Deur voor het hele kozijn): naam aanpassen en de code opnieuw kiezen. Lijnen blijven staan.
 const SOORTEN = ['Kozijn', 'Draairaam', 'Paneel', 'Luik', 'Deur', 'Vast raam'];
 // Een deel bij een onderdeel (bijv. de deur bij A): eigen lijnen en eigen code, maar het hoort bij A.
@@ -5765,93 +5129,14 @@ async function tikCodeVraag(f, o, soort, maten) {
   let vorige = {}; try { vorige = JSON.parse(localStorage.getItem('bc_soortcode') || '{}'); } catch (e) {}
   // De vorige keer dat je dit soort (bij buiten of binnen) deed? Dan dezelfde code, zonder vraag. Wijzigen kan via het onderdeel.
   const onthouden = vorige[b + ' ' + soort];
-  if (onthouden) { o.codes = [{ code: onthouden, bestek: b }]; o.bestek = b; const ook0 = codeNaarGelijke(f, o, onthouden, b); bewaar(); if (V) tekenUI();
-    toast(`${ondTonen(o)} ${ondKortNaam(o) || soort}: ${b} ${onthouden}${maten ? ` (${maten})` : ''}. Andere code? Tik op het onderdeel.${gelijkeTekst(ook0)}`, 5000); return; }
+  if (onthouden) { o.codes = [{ code: onthouden, bestek: b }]; o.bestek = b; bewaar(); if (V) tekenUI();
+    toast(`${ondTonen(o)} ${ondKortNaam(o) || soort}: ${b} ${onthouden}${maten ? ` (${maten})` : ''}. Andere code? Tik op het onderdeel.`, 5000); return; }
   const c = await kiesBestekCode(b, `${b}-code voor ${o.letter} ${o.naam || soort}${maten ? ` (${maten})` : ''}`, '');
   if (!c) return;
-  o.codes = [{ code: c, bestek: b }]; o.bestek = b; const ook = codeNaarGelijke(f, o, c, b); bewaar(); if (V) tekenUI();
+  o.codes = [{ code: c, bestek: b }]; o.bestek = b; bewaar(); if (V) tekenUI();
   try { vorige[b + ' ' + soort] = c; localStorage.setItem('bc_soortcode', JSON.stringify(vorige)); } catch (e) {}
-  toast(`${o.letter} ${o.naam || soort}: ${b} ${c} staat in de Topcalc-lijst.${gelijkeTekst(ook)}`, ook.length ? 6000 : undefined);
+  toast(`${o.letter} ${o.naam || soort}: ${b} ${c} staat in de Topcalc-lijst.`);
 }
-// Schaal voor aangetikte kozijnen: zoals elke lijn uit de foto, en anders de standaard stenen (6,2 cm per laag).
-function tikMeter(f) {
-  const m = fotoMeter(f); if (m) return m;
-  const vl = VLAK.get(f?.id); if (!vl?.ok || !vl.laag) return null;
-  const k = STEEN_LAAG / 100 / vl.laag;
-  return { soort: 'standaard', laag: STEEN_LAAG, maat: l => { const [dx, dy] = vlakD(vl, l); return Math.hypot(dx * k, dy * k); } };
-}
-// De foto rechtgezet (zelfde vlak als de maten: referentie, anders het vanzelf rechtgezette vlak, anders de foto zoals hij is).
-function tikRecht(f) {
-  const img = $('#vimg', V.el); if (!img?.naturalWidth) return null;
-  const ref = refVan(f), vl = VLAK.get(f.id);
-  const sleutel = ref ? 'ref' + f.ref.p.flat().join(',') + ref.b.maat + ref.h.maat : vl?.ok ? 'vlak' : 'plat';
-  if (TIKR && TIKR.id === f.id && TIKR.src === img.src && TIKR.sleutel === sleutel) return TIKR;
-  const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k);
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
-  const px = g.getImageData(0, 0, W, H).data;
-  const bouw = punt => {
-    const hk = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => punt(x, y));
-    if (hk.some(p => !p || !isFinite(p[0]) || !isFinite(p[1]))) return null;
-    const a = punt(.4, .5), b = punt(.6, .5), c2 = punt(.5, .4), d = punt(.5, .6);
-    if (Math.abs(b[0] - a[0]) < Math.abs(b[1] - a[1]) || Math.abs(d[1] - c2[1]) < Math.abs(d[0] - c2[0])) return null;
-    const su = Math.sign(b[0] - a[0]) || 1, sv = Math.sign(d[1] - c2[1]) || 1;
-    const us = hk.map(p => p[0]), vs = hk.map(p => p[1]), u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs), du = u1 - u0, dv = v1 - v0;
-    if (!(du > 0 && dv > 0) || du / dv > 8 || dv / du > 8) return null;
-    const s = Math.min(Math.sqrt(W * H * 1.2 / (du * dv)), 2400 / Math.max(du, dv));
-    const naarR = (u, v) => [su > 0 ? (u - u0) * s : (u1 - u) * s, sv > 0 ? (v - v0) * s : (v1 - v) * s];
-    const bron = [[.2, .2], [.8, .2], [.8, .8], [.2, .8]], beeld = bron.map(([x, y]) => [x * W, y * H]), doel = bron.map(([x, y]) => naarR(...punt(x, y)));
-    const Mri = homografie(doel, beeld), Mir = homografie(beeld, doel);
-    return Mri && Mir ? { RW: Math.ceil(du * s), RH: Math.ceil(dv * s), Mri, Mir } : null;
-  };
-  const m = (ref && bouw((x, y) => hPunt(ref.M, x, y))) || (vl?.ok && bouw(vl.punt)) || bouw((x, y) => [x * W, y * H]);
-  if (!m) return null;
-  const { RW, RH, Mri } = m, n = RW * RH, rgb = new Uint8ClampedArray(n * 3), ok = new Uint8Array(n), gr = new Float32Array(n);
-  for (let j = 0; j < RH; j++) for (let i = 0; i < RW; i++) {
-    const w = Mri[6] * (i + .5) + Mri[7] * (j + .5) + Mri[8];
-    const x = (Mri[0] * (i + .5) + Mri[1] * (j + .5) + Mri[2]) / w - .5, y = (Mri[3] * (i + .5) + Mri[4] * (j + .5) + Mri[5]) / w - .5;
-    if (!(x >= 0 && y >= 0 && x < W - 1 && y < H - 1)) continue;
-    const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, a = (y0 * W + x0) * 4, b = a + 4, cc = a + W * 4, d = cc + 4, q = j * RW + i;
-    for (let ch = 0; ch < 3; ch++) rgb[q * 3 + ch] = (px[a + ch] * (1 - fx) + px[b + ch] * fx) * (1 - fy) + (px[cc + ch] * (1 - fx) + px[d + ch] * fx) * fy;
-    ok[q] = 1; gr[q] = rgb[q * 3] * .3 + rgb[q * 3 + 1] * .59 + rgb[q * 3 + 2] * .11;
-  }
-  TIKR = { id: f.id, src: img.src, sleutel, W, H, ...m, rgb, ok, gr,
-    naarBeeld: (i, j) => { const [x, y] = hPunt(m.Mri, i, j); return [x / W, y / H]; },
-    naarRecht: (xn, yn) => hPunt(m.Mir, xn * W, yn * H) };
-  return TIKR;
-}
-// Pixels (rechtgezet) per meter rond een punt, liggend en staand. null zonder schaal.
-function tikPpm(R, f, meter, i, j) {
-  if (!meter) return null;
-  const lijn = (a, b, richting) => { const [x1, y1] = R.naarBeeld(...a), [x2, y2] = R.naarBeeld(...b); return { x1, y1, x2, y2, richting }; };
-  const bx = meter.maat(lijn([i - 50, j], [i + 50, j], 'horizontaal')), by = meter.maat(lijn([i, j - 50], [i, j + 50], 'verticaal'));
-  return bx > 0 && by > 0 && isFinite(bx) && isFinite(by) ? { x: 100 / bx, y: 100 / by } : null;
-}
-// Randen in de rechtgezette foto: staand (gx) of liggend (gy), met een drempel uit het stuk zelf.
-function tikRanden(R, box) {
-  const { RW, gr } = R, g = [];
-  for (let j = Math.round(box.y0) + 2; j < box.y1 - 2; j += 3) for (let i = Math.round(box.x0) + 2; i < box.x1 - 2; i += 3) {
-    const q = j * RW + i; g.push(Math.abs(gr[q + 1] - gr[q - 1]), Math.abs(gr[q + RW] - gr[q - RW])); }
-  g.sort((x, y) => x - y);
-  const th = Math.max(12, (g[g.length >> 1] || 0) * 2.5);
-  // Fractie van de rijen ja..jb waar kolom i (±1) een staande rand heeft; en andersom voor liggend.
-  const staand = (i, ja, jb) => { let k = 0, m = 0; i = Math.round(i);
-    for (let j = Math.round(ja); j < jb; j++) { m++; const q = j * RW + i; if (Math.max(Math.abs(gr[q] - gr[q - 2]), Math.abs(gr[q + 1] - gr[q - 1]), Math.abs(gr[q + 2] - gr[q])) > th) k++; } return m ? k / m : 0; };
-  const liggend = (j, ia, ib) => { let k = 0, m = 0; j = Math.round(j);
-    for (let i = Math.round(ia); i < ib; i++) { m++; const q = j * RW + i; if (Math.max(Math.abs(gr[q] - gr[q - 2 * RW]), Math.abs(gr[q + RW] - gr[q - RW]), Math.abs(gr[q + 2 * RW] - gr[q])) > th) k++; } return m ? k / m : 0; };
-  return { staand, liggend };
-}
-// Doorgaande stijlen (van boven tot onder) en dorpels (van links tot rechts) binnen het kozijn.
-function tikStijlen(R, box, ppm) {
-  const { staand, liggend } = tikRanden(R, box), bw = box.x1 - box.x0, bh = box.y1 - box.y0;
-  const mx = Math.max(4, ppm ? ppm.x * .15 : bw * .1), my = Math.max(4, ppm ? ppm.y * .15 : bh * .1);
-  const groepen = (van, tot, cov, gat) => { const g = []; let laatst = -1e9;
-    for (let p = Math.round(van); p < tot; p++) if (cov(p) >= .88) { if (p - laatst > gat) g.push(p); laatst = p; } return g; };
-  const st = groepen(box.x0 + mx, box.x1 - mx, i => staand(i, box.y0 + my, box.y1 - my), Math.max(4, ppm ? ppm.x * .12 : bw * .06));
-  const dp = groepen(box.y0 + my, box.y1 - my, j => liggend(j, box.x0 + mx, box.x1 - mx), Math.max(4, ppm ? ppm.y * .12 : bh * .06));
-  return { stijlen: st.length, dorpels: dp.length };
-}
-function tikKaderInR(R, k) { const p = k.map(([x, y]) => R.naarRecht(x, y)), xs = p.map(q => q[0]), ys = p.map(q => q[1]);
-  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; }
 const cmTekst = m => m == null ? '?' : String(Math.round(m * 100));
 // Aangetikte kozijnen en vakken als stippellijn op de foto, met de letter.
 function tikSvg(f, W, H) {
@@ -6024,7 +5309,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.04-3';
+const APP_VERSIE = '2026.12.08-1';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -7261,7 +6546,7 @@ async function backupTerugzetten() {
     const lijst = await appBackups();
     const s = sheet(`<h2>Back-up terugzetten</h2>
       <div style="color:var(--muted);font-size:13px;margin-bottom:8px">${lijst.length ? 'Back-ups in het BuildCalc-mapje in de app, nieuwste bovenaan.' : 'Er staan nog geen back-ups in de app.'}</div>
-      ${lijst.map((f, i) => `<button class="outline" data-bk="${i}" style="width:100%;margin-top:6px;justify-content:flex-start;text-align:left" data-nt>${esc(f.name.replace(/^BuildCalc_|\.json$/g, '').replace(/_/g, ' '))}</button>`).join('')}
+      ${lijst.map((f, i) => `<button class="outline" data-bk="${i}" style="width:100%;margin-top:6px;justify-content:flex-start;text-align:left">${esc(f.name.replace(/^BuildCalc_|\.json$/g, '').replace(/_/g, ' '))}</button>`).join('')}
       <button class="ghost" id="bkAnder" style="width:100%;margin-top:12px">Ander bestand kiezen</button>`);
     s.querySelectorAll('[data-bk]').forEach(b => b.onclick = async () => {
       sluit(s);
@@ -8001,12 +7286,8 @@ function sjBalk(f) {
     ['close', 'Geen sjabloon (lege lijnen weg)', () => { sjWeg(f); V.sel = null; bewaar(); tekenUI(); }]]);
 }
 function trilKort() { try { navigator.vibrate?.(60); } catch (e) {} }
-// ---------- Stenen tellen: per raam twee hoeken aantikken, de app telt de lagen en de stenen ----------
-// Op locatie laser je beneden de ramen (Lijn) en per gevel één keer 10 lagen steen (knop "10 lagen"): dat geeft de laaghoogte.
-// Op kantoor tik je per raam linksboven en rechtsonder van het kozijn aan (knop "Tellen"). Naast het raam herhalen de lichte
-// voegen zich om de laag: uit die herhaling telt de app de lagen (hoogte). Onder of boven het raam telt hij zo de stenen (breedte).
-// Hoogte = lagen × laaghoogte, breedte = stenen × 22 cm. Met + en − pas je de telling aan. De app zoekt zelf geen kozijnranden.
-// Zonder stenen (stucwerk, trappenhuis): eerst de 4 hoeken van een vlak aantikken dat je met de laser gemeten hebt (referentievlak).
+// ---------- Stenen: laaghoogte, strek en het tellen van voegen (gebruikt door 🧱 Tel in Maatpijlen) ----------
+// Oude projecten kunnen nog getelde kozijnen (o.tel) en een referentievlak (VLAK_L) hebben: die blijven gewoon werken.
 const LAGEN_REF = 10, VLAK_L = '#vlak';
 const laagUitRef = f => { const l = (f?.lijnen || []).find(x => x.lagen10 && x.maat > 0); return l ? l.maat * 100 / LAGEN_REF : null; };
 // Laaghoogte (cm, steen + voeg) voor deze foto: de 10 lagen op deze foto, anders op deze gevel (map), anders de standaard 6,2 cm.
@@ -8022,7 +7303,6 @@ function laagVoor(f) {
 // Lengte van een strek (cm, steen + stootvoeg): gemeten op locatie (stappenplan, steenmaat), anders standaard 22 cm.
 function steenLang(f) { const plek = f && fotoPlek(f), l = plek ? gmSteen(plek.s).l : null; return l > 0 ? l : STEEN_LANG; }
 const cmKort = v => String(Math.round(v * 10) / 10).replace('.', ',');
-const laagUitleg = lv => ({ foto: '10 lagen gelaserd op deze foto', gevel: '10 lagen gelaserd op deze gevel', steenmaat: 'steenmaat van deze gevel', standaard: 'standaard, nog geen 10 lagen gelaserd' })[lv.bron];
 // Getelde lijnen rekenen opnieuw zodra de laaghoogte verandert (bijv. de 10 lagen later ingevuld).
 function stenenHerreken(f) {
   if (!f?.lijnen) return false;
@@ -8055,12 +7335,6 @@ function telRandRij(P, x0, x1, y0, y1) {
   x0 = Math.max(1, Math.round(x0)); x1 = Math.min(P.W - 2, Math.round(x1)); y0 = Math.max(1, Math.round(y0)); y1 = Math.min(P.H - 2, Math.round(y1));
   const o = new Float32Array(Math.max(0, y1 - y0)); if (x1 < x0) return o;
   for (let y = 0; y < o.length; y++) { let s = 0; const r = (y + y0) * P.W; for (let x = x0; x <= x1; x++) s += Math.abs(P.lum[r + x + P.W] - P.lum[r + x - P.W]); o[y] = s / (x1 - x0 + 1); }
-  return o;
-}
-function telRandKol(P, x0, x1, y0, y1) {
-  x0 = Math.max(1, Math.round(x0)); x1 = Math.min(P.W - 2, Math.round(x1)); y0 = Math.max(1, Math.round(y0)); y1 = Math.min(P.H - 2, Math.round(y1));
-  const o = new Float32Array(Math.max(0, x1 - x0)); if (y1 < y0) return o;
-  for (let x = 0; x < o.length; x++) { let s = 0; for (let y = y0; y <= y1; y++) { const q = y * P.W + x + x0; s += Math.abs(P.lum[q + 1] - P.lum[q - 1]); } o[x] = s / (y1 - y0 + 1); }
   return o;
 }
 // Hoe sterk een herhaling om de p pixels is (som over de profielen, los van waar de voegen precies vallen), met de boventoon erbij.
@@ -8100,22 +7374,6 @@ function telLagen(P, t) {
   if (mee.length > 1) { const s = telSpectrum(mee.map(x => x.a), L.lag * .94, L.lag * 1.06); if (s) L = { lag: s.lag, score: L.score }; }
   return { lag: L.lag, score: L.score, count: dy / L.lag };
 }
-// Stenen onder (of boven) het raam: per laag de stootvoegen. Die verspringen per laag een halve steen; elke laag telt apart mee.
-function telStenen(P, t, laagPx) {
-  const dx = t.right - t.left, xa = t.left - dx * .05, xb = t.right + dx * .05;
-  const band = dir => {
-    const prof = [];
-    for (let k = 0; k < 6; k++) { const yc = dir > 0 ? t.bottom + laagPx * (1.5 + k) : t.top - laagPx * (1.5 + k);
-      if (yc - laagPx * .3 < 1 || yc + laagPx * .3 > P.H - 2) break;
-      prof.push(telNorm(telVlak(telRandKol(P, xa, xb, yc - laagPx * .25, yc + laagPx * .25), Math.round(laagPx * 9)))); }
-    if (prof.length < 2) return null;
-    const L = telSpectrum(prof, laagPx * 2.6, laagPx * 4.6); if (!L || L.score < 3) return null;
-    return { lag: L.lag, score: L.score, count: (t.right - t.left) / L.lag, dir };
-  };
-  const a = band(1), b = band(-1);
-  return a && b ? (a.score >= b.score * .9 ? a : b) : a || b;
-}
-const telBestek = s => BINNEN.test(String(s?.naam || '').toLowerCase()) ? 'ONI' : 'ONB';
 // ---------- Delen in een kozijn (vaste ramen, draairamen…) ----------
 // Tik binnen een kozijn twee hoeken van een raam aan: dat wordt een deel van het kozijn ("Draairaam in A").
 // De maat komt uit de maat van het kozijn: zoveel keer zo breed en hoog als het stuk op de foto. Met + en − per cm bij te stellen.
@@ -8128,11 +7386,6 @@ function ondBox(f, o) {
   if (!hor || !ver) return null;
   return [Math.min(hor.x1, hor.x2), Math.min(ver.y1, ver.y2), Math.max(hor.x1, hor.x2), Math.max(ver.y1, ver.y2)];
 }
-// Het kozijn waar deze rechthoek in valt (alleen kozijnen, geen wand of deel).
-function deelOuder(f, x0, y0, x1, y1) {
-  if (V.telDeel) return ondVan(f).find(o => o.letter === V.telDeel) || null;
-  return kozijnRond(f, x0, y0, x1, y1);
-}
 // Ligt dit kader (een raam) binnen het kozijn? Het midden moet erin liggen, met een kleine marge voor scheef trekken.
 function binnenKozijn(f, o, kader) {
   const b = ondBox(f, o); if (!b) return true;
@@ -8143,20 +7396,6 @@ function kozijnRond(f, x0, y0, x1, y1) {
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   return ondVan(f).find(o => { if (o.in || isWand(o)) return false; const b = ondBox(f, o);
     return b && cx > b[0] && cx < b[2] && cy > b[1] && cy < b[3] && (x1 - x0) * (y1 - y0) < (b[2] - b[0]) * (b[3] - b[1]) * .85; }) || null;
-}
-function deelMaak(f, ouder, x0, y0, x1, y1) {
-  const box = ondBox(f, ouder), k = kozijnMaten(f, ouder.letter);
-  if (!box || !k?.B || !k?.H) { toast(`${ouder.letter} heeft nog geen breedte en hoogte. Meet of tel eerst het kozijn, dan de delen.`, 6000); return null; }
-  const rw = Math.min(1, (x1 - x0) / (box[2] - box[0])), rh = Math.min(1, (y1 - y0) / (box[3] - box[1]));
-  const L = deelLetter(f, ouder.letter), soort = V.deelSoort || 'Draairaam';
-  const hor = { id: nieuwId(), kozijn: L, richting: 'horizontaal', x1: x0, y1, x2: x1, y2: y1, maat: Math.round(k.B * rw * 100) / 100, bron: 'deel', kant: true };
-  const ver = { id: nieuwId(), kozijn: L, richting: 'verticaal', x1, y1: y0, x2: x1, y2: y1, maat: Math.round(k.H * rh * 100) / 100, bron: 'deel', kant: true };
-  nieuwOnderdeel(f, L, `${soort} in ${ouder.letter}`, [hor, ver]);
-  const o = ondVan(f).find(x => x.letter === L);
-  Object.assign(o, { in: ouder.letter, kader: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], tel: { deel: [rw, rh] } });
-  if (ouder.bestek) o.bestek = ouder.bestek;
-  f.lijnen.push(hor, ver);
-  return o;
 }
 // Delen rekenen mee als de maat van het kozijn verandert (niet de maten die je zelf met + en − bijstelde).
 // De maat volgt de lijn zoals hij nu op de foto ligt: verschuif je hem, dan rekent hij meteen mee.
@@ -8174,86 +7413,10 @@ function deelHerreken(f) {
       const m = Math.round((hor ? k.B : k.H) * r * 100) / 100; if (m !== l.maat) { l.maat = m; anders = true; } } }
   return anders;
 }
-// Twee hoeken aangetikt (0..1): nieuw onderdeel met een getelde breedte (onderkant) en hoogte (rechterkant).
-// De lijnen liggen op de rand van het kozijn; de streepjes van de telling vallen dan op het metselwerk ernaast.
-function telMaak(f, a, b) {
-  const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
-  if ((x1 - x0) * V.w < 12 || (y1 - y0) * V.h < 12) { toast('Tik linksboven en rechtsonder van het kozijn aan.'); return null; }
-  const ouder = deelOuder(f, x0, y0, x1, y1); if (ouder) return deelMaak(f, ouder, x0, y0, x1, y1);
-  const L = volgendeLetter(f), tel = {};
-  const hor = { id: nieuwId(), kozijn: L, richting: 'horizontaal', x1: x0, y1, x2: x1, y2: y1, maat: null, kant: true };
-  const ver = { id: nieuwId(), kozijn: L, richting: 'verticaal', x1, y1: y0, x2: x1, y2: y1, maat: null, kant: true };
-  if (refVan(f)) {
-    // Referentievlak op deze foto: de maten komen uit de rechtgezette foto.
-    for (const l of [hor, ver]) { const m = refMaat(f, l); if (m != null) Object.assign(l, { maat: m, bron: 'foto', uitRef: true }); }
-    tel.vlak = true;
-  } else {
-    const P = telPixels(f); if (!P) { toast('De foto is nog niet geladen, probeer het zo nog eens.'); return null; }
-    const t = { top: y0 * P.H, bottom: y1 * P.H, left: x0 * P.W, right: x1 * P.W }, lg = telLagen(P, t);
-    if (!lg) { toast('Geen voegen gevonden naast dit kozijn. Stucwerk of een vlakke muur? Kies "Vlak zonder stenen" en tik de 4 hoeken van een gemeten vlak aan.', 8000); return null; }
-    const st = telStenen(P, t, lg.lag);
-    tel.lagen = Math.round(lg.count * 10) / 10;
-    Object.assign(ver, { stenen: Math.max(1, Math.round(lg.count)), bron: 'stenen' });
-    if (st) tel.stenen = Math.round(st.count * 10) / 10;
-    else { tel.schat = true; tel.stenen = Math.round((t.right - t.left) / lg.lag * laagVoor(f).cm / STEEN_LANG * 10) / 10; }
-    Object.assign(hor, { stenen: Math.max(.5, Math.round(tel.stenen * 2) / 2), bron: 'stenen' });
-  }
-  nieuwOnderdeel(f, L, `Kozijn ${volgNr(f, 'Kozijn')}`, [hor, ver]);
-  const o = ondVan(f).find(x => x.letter === L);
-  Object.assign(o, { bestek: telBestek(fotoPlek(f)?.s), kader: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], tel });
-  f.lijnen.push(hor, ver); stenenHerreken(f);
-  return o;
-}
-// Referentievlak: 4 hoeken aangetikt van een vlak dat je met de laser gemeten hebt. Breedte en hoogte komen van je lasermaten
-// op deze foto (de langste liggende en staande), anders vul je ze in. Daarmee zet de app de foto recht.
-function vlakKlaar(f, p) {
-  const q = hoekVolgorde(p, V.w, V.h);
-  const laser = f.lijnen.filter(l => l.maat > 0 && !l.uitRef && !l.vlakRef && !l.lagen10 && l.bron !== 'foto' && l.bron !== 'stenen' && (!l.kozijn || l.ref));
-  const langste = r => laser.filter(l => l.richting === r).sort((a, b) => b.maat - a.maat)[0];
-  const lb = langste('horizontaal'), lh = langste('verticaal');
-  f.lijnen = f.lijnen.filter(l => !l.vlakRef);
-  const b = { id: nieuwId(), richting: 'horizontaal', x1: q[0][0], y1: q[0][1], x2: q[1][0], y2: q[1][1], maat: lb?.maat ?? null, ref: true, vlakRef: true, bron: lb ? 'laser' : null };
-  const h = { id: nieuwId(), richting: 'verticaal', x1: q[0][0], y1: q[0][1], x2: q[3][0], y2: q[3][1], maat: lh?.maat ?? null, ref: true, vlakRef: true, bron: lh ? 'laser' : null };
-  f.lijnen.push(b, h); f.ref = { L: VLAK_L, p: q }; bewaar();
-  const open = [b, h].find(l => l.maat == null);
-  if (open) { V.sel = open.id; tekenUI(); toast(`Vul de ${open === b ? 'breedte' : 'hoogte'} van het vlak in (laser of typen).`); if (opKantoorNu()) maatSheet(open); return; }
-  toast(`Referentievlak ${maatLabel(b.maat)} × ${maatLabel(h.maat)} (je lasermaten). Tik nu de ramen aan.`, 5000);
-  V.hoeken = { soort: 'tel', p: [] };
-}
-// Onder de foto tijdens het tellen: het laatst getelde raam, met + en − en het aantal gelijke ramen.
+// Onder de foto na "Deel in A": het paneel van dat deel (soort, maat, aantal, volgend deel).
 function telPaneel(f, st) {
-  const o = ondVan(f).find(x => x.letter === V.telNu); if (!o) { V.telNu = null; return false; }
-  if (o.in) return deelPaneel(f, st, o);
-  const eigen = f.lijnen.filter(l => l.kozijn === o.letter && !l.ref), b = eigen.find(l => l.richting === 'horizontaal'), h = eigen.find(l => l.richting === 'verticaal');
-  const lv = laagVoor(f), getal = v => String(v).replace('.', ',');
-  const rij = (l, naam, eenheid, uitleg) => `<div class="teller"><span>${naam} <b style="color:var(--text)">${l?.maat != null ? maatLabel(l.maat) : '?'}</b><br><small>${uitleg}</small></span>${l?.stenen
-    ? `<button data-tmin="${l.id}" aria-label="Minder">−</button><input data-tnum="${l.id}" inputmode="decimal" style="width:3.4em" value="${getal(l.stenen)}"><button data-tplus="${l.id}" aria-label="Meer">+</button><small style="width:3.2em">${eenheid}</small>` : ''}</div>`;
-  st.className = 'status sel';
-  st.innerHTML = `<div class="selbar"><b style="flex:1;color:var(--gold);font-size:15px">${esc(o.letter)} ${esc(o.naam || 'Kozijn')}${b?.maat != null && h?.maat != null ? ` · ${cmTekst(b.maat)} × ${cmTekst(h.maat)} cm` : ''}</b><button class="iconbtn" id="tmenu" aria-label="Meer">${ic('more')}</button></div>
-    ${o.tel?.vlak ? `${rij(b, 'Breedte', '', '≈ uit het referentievlak')}${rij(h, 'Hoogte', '', '≈ uit het referentievlak')}`
-      : `${rij(h, 'Hoogte', 'lagen', `${h?.stenen ?? '?'} lagen × ${cmKort(lv.cm)} cm${lv.bron === 'standaard' ? ' <b style="color:#FFA726">(standaard: laser 10 lagen)</b>' : ''}`)}${rij(b, 'Breedte', 'stenen', `${b?.stenen != null ? getal(b.stenen) : '?'} stenen × ${STEEN_LANG} cm${o.tel?.schat ? ' <b style="color:#FFA726">(geschat, tel na)</b>' : ''}`)}`}
-    <div class="teller"><span>Aantal gelijke ramen</span><button data-amin="${o.letter}" aria-label="Minder">−</button><input data-anum="${o.letter}" type="number" inputmode="numeric" min="1" max="999" value="${o.aantal || 1}"><button data-aplus="${o.letter}" aria-label="Meer">+</button><small style="width:3.2em"></small></div>
-    <div class="ondrij" style="margin:0">${['Kozijn', 'Raam', 'Deur', 'Dakkapel', 'Paneel'].map(n => `<button class="ondchip${(o.naam || 'Kozijn') === n ? ' on' : ''}" data-tnaam="${n}" style="padding:4px 10px;font-size:13px">${n}</button>`).join('')}<button class="ondchip" data-tnaam="" style="padding:4px 10px;font-size:13px">Anders…</button></div>
-    <button class="outline" id="tdeel" style="width:100%">＋ Delen in ${esc(o.letter)}: vaste ramen, draairamen…</button>
-    <div style="display:flex;gap:8px"><button class="primary" id="tvolg" style="flex:2">＋ Volgend raam</button><button class="outline" id="tklaar" style="flex:1">Klaar</button></div>`;
-  const zet = (l, n) => { const stap = l.richting === 'horizontaal' ? .5 : 1; n = Math.round((+String(n).replace(',', '.') || 0) / stap) * stap;
-    l.stenen = Math.max(stap, Math.min(400, n)); stenenHerreken(f); bewaar(); tekenUI(); };
-  st.querySelectorAll('[data-tmin]').forEach(k => k.onclick = () => { const l = f.lijnen.find(x => x.id === k.dataset.tmin); if (l) zet(l, l.stenen - (l.richting === 'horizontaal' ? .5 : 1)); });
-  st.querySelectorAll('[data-tplus]').forEach(k => k.onclick = () => { const l = f.lijnen.find(x => x.id === k.dataset.tplus); if (l) zet(l, l.stenen + (l.richting === 'horizontaal' ? .5 : 1)); });
-  st.querySelectorAll('[data-tnum]').forEach(k => k.onchange = () => { const l = f.lijnen.find(x => x.id === k.dataset.tnum); if (l) zet(l, k.value); });
-  st.querySelectorAll('[data-tnaam]').forEach(k => k.onclick = async () => { let n = k.dataset.tnaam;
-    if (!n) { n = await vraagTekst(`Onderdeel ${o.letter}`, 'Omschrijving', 'Bijv. Kozijn 1e verdieping', o.naam || '', onderdeelNamen()); if (!n) return; }
-    o.naam = n; bewaar(); tekenUI(); });
-  $('#tvolg', st).onclick = () => telStart(o.in || null);
-  $('#tklaar', st).onclick = () => { V.telNu = null; V.telDeel = null; tekenUI(); };
-  if ($('#tdeel', st)) $('#tdeel', st).onclick = () => deelLijnStart(o.letter);
-  // 2026-11-27: "Vlak zonder stenen" en "Hoeken opnieuw aantikken" weg (meten gaat in Maatpijlen: twee lijnen, Wat is het?).
-  $('#tmenu', st).onclick = () => menu([
-    ...(f.ref?.L === VLAK_L ? [['close', 'Referentievlak weghalen', () => { delete f.ref; f.lijnen = f.lijnen.filter(l => !l.vlakRef); bewaar(); tekenUI(); }]] : []),
-    ['trash', `${o.in ? soort : o.letter} weghalen`, () => { const oud = { lijnen: JSON.parse(JSON.stringify(f.lijnen)), ond: JSON.parse(JSON.stringify(f.onderdelen || [])) };
-      verwijderOnderdeel(f, o.letter); V.telNu = null; bewaar(); tekenUI();
-      ongedaanToast(`${o.in ? soort : o.letter} weg.`, () => { f.lijnen = oud.lijnen; f.onderdelen = oud.ond; V.telNu = o.letter; bewaar(); tekenUI(); }); }]]);
-  return true;
+  const o = ondVan(f).find(x => x.letter === V.telNu); if (!o?.in) { V.telNu = null; return false; }
+  return deelPaneel(f, st, o);
 }
 // Paneel voor een deel (vast raam, draairaam…) in een kozijn: soort aantikken, maat per cm bijstellen, aantal, volgend deel.
 function deelPaneel(f, st, o) {
@@ -8289,7 +7452,7 @@ function deelPaneel(f, st, o) {
 }
 // Deel in een kozijn: zelf de breedte en de hoogte trekken (Lijn). Elk paar lijnen wordt een deel van dat kozijn.
 function deelLijnStart(L) {
-  V.telDeel = L; V.ond = L; V.alles = true; V.sel = null; V.hoeken = null; V.telNu = null; V.modus = 'lijn'; tekenUI();
+  V.telDeel = L; V.ond = L; V.alles = true; V.sel = null; V.telNu = null; V.modus = 'lijn'; tekenUI();
   // In Maatpijlen: meteen 4 hoeken aantikken (werkt het fijnst). Liever lijnen? Stop, dan trek je 2 lijnen.
   if (typeof MP !== 'undefined' && MP && MP.s === V.s) { MP.sel = null; MP.vier = []; MP.vierNu = null; mpTeken();
     return toast(`Tik de 4 hoeken van het raam in ${L} aan (een verstopte hoek kan de app invullen). Liever 2 lijnen trekken? Tik op Stop.`, 6000); }
@@ -8302,8 +7465,6 @@ function vorigeDeelCode(soort, b, zelf = null) {
   return c || deelStandaardCode(soort, b, zelf);
 }
 const soortDeel = o => String(o.naam || '').replace(/ in [A-Z]+\b.*$/, '') || 'Deel';
-const telStart = (deel = null) => { V.telDeel = deel; V.hoeken = { soort: 'tel', p: [] }; V.telNu = null; V.sel = null; V.modus = 'bekijken'; V.alles = true; tekenUI(); };
-const vlakStart = () => { V.hoeken = { soort: 'vlak', p: [] }; V.telNu = null; V.sel = null; V.modus = 'bekijken'; tekenUI(); };
 // Waar staat deze foto (project en map)?
 // Volgnummer per gevel (map): Kozijn 1, 2, 3 op de eerste foto, de volgende foto gaat verder met 4, 5…
 // Zo staat elk kozijn maar één keer in Topcalc. Drie gelijke kozijnen zijn één kozijn met ×3, dus één nummer.
@@ -8858,7 +8019,7 @@ async function toonFotoScherm() {
     const hier = FS.opGa && V?.los && V.w && foto() === f;
     svg.innerHTML = telLijnen(f).map(l => svgPijl(l.x1 * W, l.y1 * H, l.x2 * W, l.y2 * H, lijnLabel(l), hier && l.id === V.sel ? '#FF8A50' : l.maat == null ? '#FFA726' : '#FFFFFF')).join('')
       + (hier && V.nieuw ? svgPijl(V.nieuw[0] / V.w * W, V.nieuw[1] / V.h * H, V.nieuw[2] / V.w * W, V.nieuw[3] / V.h * H, '', '#FF8A50') : '')
-      + ballonnenSvg(f, W, H) + labelsSvg(f, W, H) + fsGmSvg(r.s, f, W, H);
+      + ballonnenSvg(f, W, H) + labelsSvg(f, W, H) + gmSvg(r.s, f, W, H);
   };
   img.onload = teken; w.onresize = teken; FS.teken = teken;
   // Vanuit het fotoscherm: op de grote foto lijnen trekken, aanklikken en verslepen. De app doet het werk, dit venster stuurt de muis door.
@@ -8867,13 +8028,13 @@ async function toonFotoScherm() {
   lk.textContent = vanViewer && V.modus === 'lijn' ? '✏️ Trek nu een lijn op de foto' : '✏️ Lijn trekken';
   lk.onclick = () => { if (!V?.los) return; V.modus = V.modus === 'lijn' ? 'bekijken' : 'lijn'; V.sel = null; tekenUI(); };
   const nrm = ev => { const b = img.getBoundingClientRect(); return [(ev.clientX - b.left) / b.width, (ev.clientY - b.top) / b.height]; };
-  let neer = false, gmG = null;
+  let neer = false;
   img.ondragstart = ev => ev.preventDefault();
-  img.onpointerdown = ev => { if (fsGmAan(r.f)) { ev.preventDefault(); gmG = fsGmDown(r.f, ...nrm(ev), img); try { img.setPointerCapture(ev.pointerId); } catch (x) {} return; } if (!FS.opGa || !V?.los || foto() !== r.f) return; ev.preventDefault(); neer = true; try { img.setPointerCapture(ev.pointerId); } catch (x) {} losDoor('pointerdown', ...nrm(ev)); };
-  const fsLijn = () => !!FS.opGa && V?.los && foto() === r.f && V.modus === 'lijn' && !fsGmAan(r.f);
-  img.onpointermove = ev => { if (gmG) { fsGmMove(gmG, ...nrm(ev)); fsLoep(d, img, ev, gmG.soort !== 'niets'); return; } fsLoep(d, img, ev, (neer && !!FS.opGa && V?.los) || fsLijn()); if (neer || fsLijn()) losDoor('pointermove', ...nrm(ev)); };
+  img.onpointerdown = ev => { if (!FS.opGa || !V?.los || foto() !== r.f) return; ev.preventDefault(); neer = true; try { img.setPointerCapture(ev.pointerId); } catch (x) {} losDoor('pointerdown', ...nrm(ev)); };
+  const fsLijn = () => !!FS.opGa && V?.los && foto() === r.f && V.modus === 'lijn';
+  img.onpointermove = ev => { fsLoep(d, img, ev, (neer && !!FS.opGa && V?.los) || fsLijn()); if (neer || fsLijn()) losDoor('pointermove', ...nrm(ev)); };
   img.onpointerleave = ev => { if (!neer) fsLoep(d, img, ev, false); };
-  img.onpointerup = ev => { if (gmG) { fsGmUp(gmG); gmG = null; fsLoep(d, img, ev, false); return; } if (!neer) return; neer = false; losDoor('pointerup', ...nrm(ev)); fsLoep(d, img, ev, fsLijn()); };
+  img.onpointerup = ev => { if (!neer) return; neer = false; losDoor('pointerup', ...nrm(ev)); fsLoep(d, img, ev, fsLijn()); };
   svg.innerHTML = '';
   const u = await fotoUrl(r.f.id);
   if (FS.id !== r.f.id) return;
@@ -9267,11 +8428,10 @@ function toast(t, ms = 3500) {
   document.body.appendChild(d); setTimeout(() => d.remove(), ms);
 }
 
-// ---------- instellingen: thema en taal ----------
-// Alleen de bediening wordt vertaald. Spraakherkenning, schilderstermen, Topcalc-codes en het rapport blijven Nederlands.
-const TAAL_KEY = 'buildcalc.taal', THEMA_KEY = 'buildcalc.thema';
+// ---------- instellingen: thema ----------
+const THEMA_KEY = 'buildcalc.thema';
 const leesInst = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
-let taal = leesInst(TAAL_KEY, 'nl'), thema = leesInst(THEMA_KEY, 'donker');
+let thema = leesInst(THEMA_KEY, 'donker');
 function zetThema(t) {
   thema = t; try { localStorage.setItem(THEMA_KEY, t); } catch {}
   document.documentElement.dataset.theme = { licht: 'light', zon: 'zon' }[t] || 'dark';
@@ -9296,345 +8456,6 @@ zetGroot(groot);
 // Instellingen: elk kopje klapt open en dicht. Alleen Updates staat de eerste keer open.
 const INST_OPEN_KEY = 'buildcalc.inst.open';
 let instOpen = new Set(leesInst(INST_OPEN_KEY, 'updates').split(',').filter(Boolean));
-// Nederlands → [Engels, Duits]
-const VERTALING = {
-  "Projecten": ["Projects", "Projekte"],
-  "Inmeten": ["Measure", "Aufmaß"],
-  "Spraak": ["Voice", "Sprache"],
-  "Rapport": ["Report", "Bericht"],
-  "Instellingen": ["Settings", "Einstellungen"],
-  "THEMA": ["THEME", "DESIGN"],
-  "Donker": ["Dark", "Dunkel"],
-  "Licht": ["Light", "Hell"],
-  "TAAL": ["LANGUAGE", "SPRACHE"],
-  "BACK-UP": ["BACKUP", "BACKUP"],
-  "Gemaakt door Dave van Erkel": ["Made by Dave van Erkel", "Erstellt von Dave van Erkel"],
-  "Annuleren": ["Cancel", "Abbrechen"],
-  "Opslaan": ["Save", "Speichern"],
-  "Sluiten": ["Close", "Schließen"],
-  "Terug": ["Back", "Zurück"],
-  "Verwijderen": ["Delete", "Löschen"],
-  "Wissen": ["Clear", "Löschen"],
-  "Menu": ["Menu", "Menü"],
-  "Opties": ["Options", "Optionen"],
-  "Standaard": ["Default", "Standard"],
-  "Testen": ["Test", "Testen"],
-  "Vergeten": ["Forget", "Vergessen"],
-  "Vervangen": ["Replace", "Ersetzen"],
-  "Samenvoegen": ["Merge", "Zusammenführen"],
-  "Ongedaan maken": ["Undo", "Rückgängig"],
-  "Kies…": ["Choose…", "Wählen…"],
-  "Verplicht veld": ["Required field", "Pflichtfeld"],
-  "Vul een naam in": ["Enter a name", "Gib einen Namen ein"],
-  "Nieuw project": ["New project", "Neues Projekt"],
-  "Nog geen projecten": ["No projects yet", "Noch keine Projekte"],
-  "Tik op \"Nieuw project\" en vul adres, werknummer en klant in.": ["Tap \"New project\" and fill in address, job number and client.", "Tippe auf „Neues Projekt“ und gib Adresse, Auftragsnummer und Kunde ein."],
-  "Adres": ["Address", "Adresse"],
-  "Werknummer": ["Job number", "Auftragsnummer"],
-  "Klant": ["Client", "Kunde"],
-  "Bijv. Dorpsstraat 12, Utrecht": ["E.g. Dorpsstraat 12, Utrecht", "Z. B. Dorpsstraat 12, Utrecht"],
-  "Bijv. 2026-014": ["E.g. 2026-014", "Z. B. 2026-014"],
-  "Bijv. Fam. Jansen": ["E.g. Jansen family", "Z. B. Familie Jansen"],
-  "Project aanmaken": ["Create project", "Projekt anlegen"],
-  "Project wijzigen": ["Edit project", "Projekt bearbeiten"],
-  "Wijzigingen opslaan": ["Save changes", "Änderungen speichern"],
-  "Project verwijderen": ["Delete project", "Projekt löschen"],
-  "Project verwijderen?": ["Delete project?", "Projekt löschen?"],
-  "Project": ["Project", "Projekt"],
-  "Back-up maken": ["Make backup", "Backup erstellen"],
-  "Terugzetten": ["Restore", "Wiederherstellen"],
-  "Back-up van dit project": ["Backup of this project", "Backup dieses Projekts"],
-  "Back-up maken…": ["Making backup…", "Backup wird erstellt…"],
-  "Back-up terugzetten": ["Restore backup", "Backup wiederherstellen"],
-  "Er zijn nog geen projecten om te bewaren.": ["There are no projects to back up yet.", "Es gibt noch keine Projekte zum Sichern."],
-  "Dit is geen BuildCalc-back-up.": ["This is not a BuildCalc backup.", "Dies ist kein BuildCalc-Backup."],
-  "De back-up is beschadigd.": ["The backup is damaged.", "Das Backup ist beschädigt."],
-  "Deze back-up komt uit een nieuwere versie van de app.": ["This backup comes from a newer version of the app.", "Dieses Backup stammt aus einer neueren App-Version."],
-  "Alles vervangen": ["Replace everything", "Alles ersetzen"],
-  "Alles vervangen?": ["Replace everything?", "Alles ersetzen?"],
-  "Verkleinen": ["Shrink", "Verkleinern"],
-  "Er viel niets te verkleinen.": ["Nothing to shrink.", "Nichts zu verkleinern."],
-  "Nieuwe map": ["New folder", "Neuer Ordner"],
-  "Naam map": ["Folder name", "Name des Ordners"],
-  "Map": ["Folder", "Ordner"],
-  "Snelkeuze": ["Quick pick", "Schnellauswahl"],
-  "Deze map bestaat al": ["This folder already exists", "Dieser Ordner existiert bereits"],
-  "Naam wijzigen": ["Rename", "Umbenennen"],
-  "Map verwijderen": ["Delete folder", "Ordner löschen"],
-  "Map verwijderen?": ["Delete folder?", "Ordner löschen?"],
-  "Nog geen mappen. Maak er een aan, bijvoorbeeld Voorgevel of Achtergevel.": ["No folders yet. Create one, for example Voorgevel (front) or Achtergevel (rear).", "Noch keine Ordner. Lege einen an, zum Beispiel Voorgevel (Vorderseite) oder Achtergevel (Rückseite)."],
-  "Nog geen foto's in deze map": ["No photos in this folder yet", "Noch keine Fotos in diesem Ordner"],
-  "Foto maken": ["Take photo", "Foto aufnehmen"],
-  "Foto uit galerij": ["Photo from gallery", "Foto aus Galerie"],
-  "Foto verwijderen": ["Delete photo", "Foto löschen"],
-  "Foto verwijderen?": ["Delete photo?", "Foto löschen?"],
-  "Volgende foto": ["Next photo", "Nächstes Foto"],
-  "Vorige foto": ["Previous photo", "Vorheriges Foto"],
-  "NOTITIES": ["NOTES", "NOTIZEN"],
-  "Nog niets ingesproken in deze map.": ["No notes in this folder yet.", "Noch keine Notizen in diesem Ordner."],
-  "Dit project heeft nog geen map. Maak er eerst een aan.": ["This project has no folder yet. Create one first.", "Dieses Projekt hat noch keinen Ordner. Lege zuerst einen an."],
-  "Inmeten (Opname)": ["Measure (survey)", "Aufmaß (Aufnahme)"],
-  "Foto's maak je in een map van een project (stap 3 en 4).": ["You take photos inside a folder of a project.", "Fotos machst du in einem Ordner eines Projekts."],
-  "Bekijken": ["View", "Ansehen"],
-  "Horizontaal": ["Horizontal", "Horizontal"],
-  "Verticaal": ["Vertical", "Vertikal"],
-  "Tik op Lijn en trek een lijn over het kozijn. Tik daarna op de lijn om de maat in te vullen.": ["Tap Line and draw a line across the frame. Then tap the line to enter the measurement.", "Tippe auf Linie und zieh eine Linie über den Rahmen. Tippe danach auf die Linie, um das Maß einzugeben."],
-  "Laser verbonden": ["Laser connected", "Laser verbunden"], "Laser zoeken…": ["Searching laser…", "Laser wird gesucht…"],
-  "Inspreken": ["Dictate", "Einsprechen"], "Niet beschikbaar op dit toestel of in deze versie": ["Not available on this device or in this version", "Auf diesem Gerät oder in dieser Version nicht verfügbar"],
-  "Extra stijlen": ["Extra mullions", "Zusätzliche Pfosten"], "Extra dorpels": ["Extra transoms", "Zusätzliche Kämpfer"],
-  "Project ontvangen": ["Receive project", "Projekt empfangen"], "Rapport openen": ["Open report", "Bericht öffnen"], "PDF opslaan": ["Save PDF", "PDF speichern"], "OPSLAG": ["STORAGE", "SPEICHER"],
-  "Voor Topcalc": ["For Topcalc", "Für Topcalc"], "Welke code bij welk onderdeel": ["Which code for which part", "Welcher Code für welches Teil"],
-  "Wat zit er aan het dak?": ["What is on the roof?", "Was ist am Dach?"], "Beide": ["Both", "Beides"], "Geen": ["None", "Keine"],
-  "Openen": ["Open", "Öffnen"],
-  "Zon": ["Sun", "Sonne"],
-  "Zon: extra contrast voor buiten in fel licht.": ["Sun: extra contrast for bright sunlight outside.", "Sonne: extra Kontrast für helles Licht draußen."],
-  "GROTE KNOPPEN": ["LARGE BUTTONS", "GROSSE TASTEN"],
-  "Tik op een lijn om de maat in te vullen": ["Tap a line to enter its measurement", "Tippe auf eine Linie, um das Maß einzugeben"],
-  "Sleep over de foto voor een horizontale lijn": ["Drag across the photo for a horizontal line", "Ziehe über das Foto für eine horizontale Linie"],
-  "Sleep over de foto voor een verticale lijn": ["Drag across the photo for a vertical line", "Ziehe über das Foto für eine vertikale Linie"],
-  "Druk op de lasermeter voor de volgende open lijn": ["Press the laser meter for the next open line", "Drücke den Laser-Entfernungsmesser für die nächste offene Linie"],
-  "Maat invullen": ["Enter measurement", "Maß eingeben"],
-  "Lijn verwijderen": ["Delete line", "Linie löschen"],
-  "Selectie opheffen": ["Deselect", "Auswahl aufheben"],
-  "Maat voor horizontale lijn": ["Measurement for horizontal line", "Maß für horizontale Linie"],
-  "Maat voor verticale lijn": ["Measurement for vertical line", "Maß für vertikale Linie"],
-  "Maat (m)": ["Measurement (m)", "Maß (m)"],
-  "In meters, of in mm bij een heel getal": ["In metres, or in mm for a whole number", "In Metern, oder in mm bei einer ganzen Zahl"],
-  "Vul een maat in, bijvoorbeeld 1,50 of 1500.": ["Enter a measurement, for example 1.50 or 1500.", "Gib ein Maß ein, zum Beispiel 1,50 oder 1500."],
-  "Maat wissen": ["Clear measurement", "Maß löschen"],
-  "Lasermeter koppelen": ["Connect laser meter", "Laser-Entfernungsmesser verbinden"],
-  "Lasermeter zoeken…": ["Searching for laser meter…", "Laser-Entfernungsmesser wird gesucht…"],
-  "Opnieuw koppelen": ["Reconnect", "Erneut verbinden"],
-  "Geen lasermeter gekozen.": ["No laser meter selected.", "Kein Laser-Entfernungsmesser gewählt."],
-  "Druk op de meetknop van de lasermeter: de maat wordt direct opgeslagen en de volgende open lijn gekozen.": ["Press the measure button on the laser meter: the measurement is saved right away and the next open line is selected.", "Drücke die Messtaste am Laser-Entfernungsmesser: Das Maß wird sofort gespeichert und die nächste offene Linie gewählt."],
-  "Bluetooth is hier geblokkeerd. Open de pagina via de https-link in Chrome op Android.": ["Bluetooth is blocked here. Open the page via the https link in Chrome on Android.", "Bluetooth ist hier blockiert. Öffne die Seite über den https-Link in Chrome auf Android."],
-  "Alle lijnen op deze foto zijn gemeten": ["All lines on this photo are measured", "Alle Linien auf diesem Foto sind gemessen"],
-  "Nu de horizontale lijn": ["Now the horizontal line", "Jetzt die horizontale Linie"],
-  "Nu de verticale lijn": ["Now the vertical line", "Jetzt die vertikale Linie"],
-  "Inspreken": ["Dictate", "Diktieren"],
-  "Ingesproken tekst": ["Dictated text", "Diktierter Text"],
-  "Bijv. kozijn 1,50 bij 1,30 houtrot, gronden en 2x aflakken": ["E.g. kozijn 1,50 bij 1,30 houtrot, gronden en 2x aflakken (speak Dutch)", "Z. B. kozijn 1,50 bij 1,30 houtrot, gronden en 2x aflakken (Niederländisch sprechen)"],
-  "Opslaan in": ["Save in", "Speichern in"],
-  "Notitie aanpassen": ["Edit note", "Notiz bearbeiten"],
-  "Notitie verwijderen?": ["Delete note?", "Notiz löschen?"],
-  "Deze notitie wordt verwijderd.": ["This note will be deleted.", "Diese Notiz wird gelöscht."],
-  "Maat ontbreekt": ["Measurement missing", "Maß fehlt"],
-  "Let op": ["Note", "Achtung"],
-  "Zonder maat": ["Without measurement", "Ohne Maß"],
-  "zonder maat": ["without measurement", "ohne Maß"],
-  "Vul ontbrekende maten aan, bijv. \"hoogte 2,10\".": ["Add missing measurements, e.g. \"hoogte 2,10\".", "Ergänze fehlende Maße, z. B. „hoogte 2,10“."],
-  "Breedte (m)": ["Width (m)", "Breite (m)"],
-  "Hoogte (m)": ["Height (m)", "Höhe (m)"],
-  "Lengte (m)": ["Length (m)", "Länge (m)"],
-  "Maat": ["Measurement", "Maß"],
-  "Geleerd": ["Learned", "Gelernt"],
-  "Woord": ["Word", "Wort"],
-  "Betekent": ["Means", "Bedeutet"],
-  "De app leert van je correcties en past ze de volgende keer zelf toe. Alles blijft op dit toestel.": ["The app learns from your corrections and applies them itself next time. Everything stays on this device.", "Die App lernt aus deinen Korrekturen und wendet sie beim nächsten Mal selbst an. Alles bleibt auf diesem Gerät."],
-  "WOORDVERBETERINGEN": ["WORD CORRECTIONS", "WORTKORREKTUREN"],
-  "EIGEN WOORDEN": ["OWN WORDS", "EIGENE WÖRTER"],
-  "EIGEN TOPCALC-CODES": ["OWN TOPCALC CODES", "EIGENE TOPCALC-CODES"],
-  "Alles wissen": ["Clear everything", "Alles löschen"],
-  "Alles vergeten?": ["Forget everything?", "Alles vergessen?"],
-  "1 keer verbeterd": ["corrected once", "einmal korrigiert"],
-  "Eigen sleutel op dit toestel": ["Own key on this device", "Eigener Schlüssel auf diesem Gerät"],
-  "Ingebouwde sleutel": ["Built-in key", "Eingebauter Schlüssel"],
-  "Nog geen sleutel": ["No key yet", "Noch kein Schlüssel"],
-  "Geen internet": ["No internet", "Kein Internet"],
-  "Geen antwoord (geen of traag internet)": ["No response (no or slow internet)", "Keine Antwort (kein oder langsames Internet)"],
-  "Gratis limiet even bereikt, later opnieuw": ["Free limit reached for now, try again later", "Kostenloses Limit vorerst erreicht, später erneut"],
-  "Sleutel ongeldig of niet toegestaan": ["Key invalid or not allowed", "Schlüssel ungültig oder nicht erlaubt"],
-  "Testen…": ["Testing…", "Teste…"],
-  "Excel maken…": ["Making Excel…", "Excel wird erstellt…"],
-  "PDF maken…": ["Creating PDF…", "PDF wird erstellt…"],
-  "Rapport maken…": ["Making report…", "Bericht wird erstellt…"],
-  "Alleen Excel opslaan": ["Save Excel only", "Nur Excel speichern"],
-  "Alleen PDF opslaan": ["Save PDF only", "Nur PDF speichern"],
-  "PDF en Excel van alleen dit project, via WhatsApp, mail of andere apps.": ["PDF and Excel of this project only, via WhatsApp, email or other apps.", "PDF und Excel nur dieses Projekts, per WhatsApp, E-Mail oder anderen Apps."],
-  "PDF en Excel staan in je Downloads. Stuur ze vanuit daar door.": ["PDF and Excel are in your Downloads. Send them on from there.", "PDF und Excel liegen in deinen Downloads. Leite sie von dort weiter."],
-  "TOTALEN": ["TOTALS", "SUMMEN"],
-  "Hele project": ["Whole project", "Ganzes Projekt"],
-  "PER BEWERKING": ["PER TREATMENT", "JE BEARBEITUNG"],
-  "PER LOCATIE": ["PER LOCATION", "JE ORT"],
-  "regels": ["entries", "Einträge"],
-  "lijnen": ["lines", "Linien"],
-  "foto's": ["photos", "Fotos"],
-  "open": ["open", "offen"],
-  "Op volgorde van object en onderdeel, gelijke codes opgeteld. Zo typ je ze in één keer over in Topcalc.": ["Sorted by object and component, equal codes added up. So you can type them into Topcalc in one go.", "Nach Objekt und Bauteil sortiert, gleiche Codes addiert. So tippst du sie in einem Rutsch in Topcalc ein."],
-  "TOPCALC-KOPPELINGEN": ["TOPCALC LINKS", "TOPCALC-ZUORDNUNGEN"],
-  "De app kiest de code uit je Topcalc-lijst op onderdeel, binnen of buiten, materiaal en maat. Tik op een koppeling om een andere code te kiezen.": ["The app picks the code from your Topcalc list by component, inside or outside, material and size. Tap a link to choose another code.", "Die App wählt den Code aus deiner Topcalc-Liste nach Bauteil, innen oder außen, Material und Größe. Tippe auf eine Zuordnung, um einen anderen Code zu wählen."],
-  "Topcalc-code (object en onderdeel)": ["Topcalc code (object and component)", "Topcalc-Code (Objekt und Bauteil)"],
-  "Code niet gevonden in de Topcalc-lijst": ["Code not found in the Topcalc list", "Code nicht in der Topcalc-Liste gefunden"],
-  "Geen code": ["No code", "Kein Code"],
-  "Opname zonder onderdeel": ["Entry without component", "Aufnahme ohne Bauteil"],
-  "Maak eerst een project aan in het tabblad Projecten.": ["First create a project on the Projects tab.", "Lege zuerst im Tab Projekte ein Projekt an."],
-  "Maak eerst een project met een map aan in het tabblad Projecten.": ["First create a project with a folder on the Projects tab.", "Lege zuerst im Tab Projekte ein Projekt mit Ordner an."],
-  "Compleet": ["Complete", "Vollständig"],
-  "Breedte": ["Width", "Breite"],
-  "Hoogte": ["Height", "Höhe"],
-  "Lengte": ["Length", "Länge"],
-  "Onderdeel": ["Component", "Bauteil"],
-  "Schade": ["Damage", "Schaden"],
-  "Behandeling": ["Treatment", "Behandlung"],
-  "Diepte": ["Depth", "Tiefe"],
-  "Open ?": ["Open ?", "Offen ?"],
-  "Verbinden…": ["Connecting…", "Verbinde…"],
-  "Je kunt toch exporteren; open posten staan gemarkeerd.": ["You can still export; open items are marked.", "Du kannst trotzdem exportieren; offene Posten sind markiert."],
-  "De lijnen blijven op hun plek.": ["The lines stay in place.", "Die Linien bleiben an ihrem Platz."],
-  "Teken eerst een lijn om de maat op te zetten.": ["First draw a line to put the measurement on.", "Zeichne zuerst eine Linie für das Maß."],
-  "Foto ontbreekt": ["Photo missing", "Foto fehlt"],
-  "Foto kon niet blijvend worden bewaard: de opslag van deze browser is vol of geblokkeerd. Maak een back-up.": ["Photo could not be stored permanently: this browser's storage is full or blocked. Make a backup.", "Foto konnte nicht dauerhaft gespeichert werden: Der Speicher dieses Browsers ist voll oder blockiert. Erstelle ein Backup."],
-  "Versturen": ["Send", "Senden"],
-  "Mailen": ["Email", "Per E-Mail"],
-  "Google Drive (voor grote bestanden)": ["Google Drive (for large files)", "Google Drive (für große Dateien)"],
-  "In Gmail: paperclip, dan Bijvoegen uit Downloads. In Drive: + Uploaden, dan Downloads.": ["In Gmail: paperclip, then attach from Downloads. In Drive: + Upload, then Downloads.", "In Gmail: Büroklammer, dann aus Downloads anhängen. In Drive: + Hochladen, dann Downloads."],
-  "Stijlen": ["Mullions", "Pfosten"],
-  "Tussendorpels": ["Transoms", "Kämpfer"],
-  "Wis maat": ["Clear", "Löschen"],
-  "Minder": ["Less", "Weniger"],
-  "Meer": ["More", "Mehr"],
-  "In meters, of in mm bij een heel getal. Zeg of typ ook \"4 stijlen\".": ["In metres, or in mm for a whole number. You can also say or type \"4 stijlen\".", "In Metern, oder in mm bei einer ganzen Zahl. Sag oder tippe auch \"4 stijlen\"."],
-  "Back-up naar Google Drive": ["Backup to Google Drive", "Backup auf Google Drive"],
-  "Dagelijks automatisch naar Downloads": ["Daily automatic to Downloads", "Täglich automatisch in Downloads"],
-  "Laatste automatische back-up:": ["Last automatic backup:", "Letztes automatisches Backup:"],
-  "Google Drive openen": ["Open Google Drive", "Google Drive öffnen"],
-  "Automatische back-up van vandaag staat in Downloads.": ["Today's automatic backup is in Downloads.", "Das automatische Backup von heute liegt in Downloads."],
-  "De back-up staat in je map Downloads. Open Drive met je eigen Google-account en kies + Uploaden, dan Downloads. Alleen jij ziet dit bestand.": ["The backup is in your Downloads folder. Open Drive with your own Google account and choose + Upload, then Downloads. Only you can see this file.", "Das Backup liegt in deinem Download-Ordner. Öffne Drive mit deinem eigenen Google-Konto und wähle + Hochladen, dann Downloads. Nur du siehst diese Datei."],
-  "Dagelijks automatisch bewaren": ["Save automatically every day", "Täglich automatisch speichern"],
-  "Automatische back-up van vandaag is bewaard.": ["Today's automatic backup has been saved.", "Das automatische Backup von heute wurde gespeichert."],
-  "Nieuwe versie klaar": ["New version ready", "Neue Version bereit"],
-  "De nieuwe versie start de volgende keer dat je de app opent.": ["The new version starts the next time you open the app.", "Die neue Version startet beim nächsten Öffnen der App."],
-  "Nu herstarten": ["Restart now", "Jetzt neu starten"],
-  "Later": ["Later", "Später"],
-  "Opmerking": ["Note", "Notiz"],
-  "Tik op de foto waar de opmerking moet komen": ["Tap the photo where the note should go", "Tippe auf das Foto, wo die Notiz hin soll"],
-  "Bijvoorbeeld: 54 stuks van deze": ["For example: 54 of these", "Zum Beispiel: 54 Stück davon"],
-  "Na elk verstuurd project wordt er automatisch een back-up van dat project bewaard.": ["After each sent project, a backup of that project is saved automatically.", "Nach jedem gesendeten Projekt wird automatisch ein Backup dieses Projekts gespeichert."],
-  "Na elk verstuurd project komt er automatisch een back-up van dat project in Downloads.": ["After each sent project, a backup of that project is saved to Downloads automatically.", "Nach jedem gesendeten Projekt landet automatisch ein Backup dieses Projekts in Downloads."],
-  "Back-up van dit project is bewaard.": ["Backup of this project saved.", "Backup dieses Projekts gespeichert."],
-  "Back-up van dit project staat in Downloads.": ["Backup of this project is in Downloads.", "Backup dieses Projekts ist in Downloads."],
-  "Back-up is bewaard.": ["Backup saved.", "Backup gespeichert."],
-  "Back-up staat in Downloads.": ["Backup is in Downloads.", "Backup ist in Downloads."],
-  "Na elk verstuurd project komt er automatisch een back-up van dat project in het BuildCalc-mapje in de app.": ["After each sent project, a backup of that project is saved automatically in the BuildCalc folder inside the app.", "Nach jedem gesendeten Projekt wird automatisch ein Backup im BuildCalc-Ordner der App gespeichert."],
-  "Back-up van dit project staat in het BuildCalc-mapje in de app.": ["Backup of this project is in the BuildCalc folder inside the app.", "Backup dieses Projekts ist im BuildCalc-Ordner der App."],
-  "Back-up staat in het BuildCalc-mapje in de app.": ["Backup is in the BuildCalc folder inside the app.", "Backup ist im BuildCalc-Ordner der App."],
-  "Back-ups in het BuildCalc-mapje in de app, nieuwste bovenaan.": ["Backups in the BuildCalc folder inside the app, newest first.", "Backups im BuildCalc-Ordner der App, neueste oben."],
-  "Er staan nog geen back-ups in de app.": ["There are no backups in the app yet.", "Es gibt noch keine Backups in der App."],
-  "Ander bestand kiezen": ["Choose another file", "Andere Datei wählen"],
-  "Lasermeter": ["Laser meter", "Lasermessgerät"],
-  "Laser verbonden": ["Laser connected", "Laser verbunden"],
-  "Zoeken…": ["Searching…", "Suche…"],
-  "Rapporten": ["Reports", "Berichte"],
-  "RAPPORTEN": ["REPORTS", "BERICHTE"],
-  "Nog geen rapporten": ["No reports yet", "Noch keine Berichte"],
-  "Maak eerst een project aan bij Projecten.": ["First create a project under Projects.", "Lege zuerst unter Projekte ein Projekt an."],
-  "Nog niet verstuurd": ["Not sent yet", "Noch nicht gesendet"],
-  "Sleutel instellen": ["Set key", "Schlüssel festlegen"],
-  "Eigen sleutel ingesteld": ["Own key set", "Eigener Schlüssel gesetzt"],
-  "Nu zoeken": ["Check now", "Jetzt suchen"],
-  "App up-to-date": ["App up to date", "App aktuell"],
-  "Updates zoeken…": ["Checking for updates…", "Suche nach Updates…"],
-  "Offline, updates later": ["Offline, updates later", "Offline, Updates später"],
-  "Updates niet bereikbaar": ["Updates unreachable", "Updates nicht erreichbar"],
-  "Laser niet verbonden": ["Laser not connected", "Laser nicht verbunden"],
-  "Je hebt de nieuwste versie.": ["You have the latest version.", "Du hast die neueste Version."],
-  "Updates zoeken lukte niet.": ["Checking for updates failed.", "Update-Suche fehlgeschlagen."],
-  "Geen internet. Probeer het later opnieuw.": ["No internet. Try again later.", "Kein Internet. Versuche es später erneut."],
-  "In de browser krijg je een nieuwe versie door het nieuwe HTML-bestand te openen. De app werkt zichzelf bij.": ["In the browser you get a new version by opening the new HTML file. The app updates itself.", "Im Browser bekommst du eine neue Version, indem du die neue HTML-Datei öffnest. Die App aktualisiert sich selbst."],
-  "Uit": ["Off", "Aus"],
-  "Aan": ["On", "An"],
-  "Offline of fout": ["Offline or error", "Offline oder Fehler"],
-  "Bezig…": ["Working…", "Läuft…"],
-  "De PDF van dit project via WhatsApp, mail of een andere app. Er wordt niets opgeslagen.": ["This project's PDF via WhatsApp, email or another app. Nothing is saved.", "Das PDF dieses Projekts per WhatsApp, E-Mail oder einer anderen App. Es wird nichts gespeichert."],
-  "In de browser maak je een back-up met de knop Back-up maken; die komt in Downloads.": ["In the browser, use Make backup; it goes to Downloads.", "Im Browser erstellst du ein Backup mit Backup erstellen; es landet in Downloads."],
-  "Deze browser kan de PDF niet direct delen. De mail opent met het overzicht; de PDF kun je apart opslaan.": ["This browser can't share the PDF directly. Your email opens with the overview; save the PDF separately.", "Dieser Browser kann das PDF nicht direkt teilen. Die E-Mail öffnet sich mit der Übersicht; speichere das PDF separat."],
-  "Rapport klaar": ["Report ready", "Bericht fertig"],
-  "De PDF staat klaar om te delen via WhatsApp, mail of een andere app.": ["The PDF is ready to share via WhatsApp, email or another app.", "Das PDF ist bereit zum Teilen per WhatsApp, E-Mail oder einer anderen App."],
-  "Delen": ["Share", "Teilen"],
-};
-// Teksten met een getal of naam erin: [patroon, Engels, Duits]
-const VERTAAL_PATRONEN = [
-  [/^(\d+) projecten?$/, "$1 projects", "$1 Projekte"],
-  [/^1 project$/, "1 project", "1 Projekt"],
-  [/^(\d+) mappen$/, "$1 folders", "$1 Ordner"],
-  [/^1 map$/, "1 folder", "1 Ordner"],
-  [/^Werknr\. (.+)$/, "Job no. $1", "Auftragsnr. $1"],
-  [/^Verstuurd (\d\d-\d\d-\d{4})$/, "Sent $1", "Gesendet $1"],
-  [/^Verstuurd op (.+)$/, "Sent on $1", "Gesendet am $1"],
-  [/^Versturen: (.+)$/, "Send: $1", "Senden: $1"],
-  [/^MAPPEN \((\d+)\)$/, "FOLDERS ($1)", "ORDNER ($1)"],
-  [/^Geleerd \((\d+)\)$/, "Learned ($1)", "Gelernt ($1)"],
-  [/^INVOERLIJST TOPCALC \((\d+)\)$/, "TOPCALC ENTRY LIST ($1)", "TOPCALC-EINGABELISTE ($1)"],
-  [/^(\d+) lijnen \((\d+) open\)$/, "$1 lines ($2 open)", "$1 Linien ($2 offen)"],
-  [/^(\d+) lijnen$/, "$1 lines", "$1 Linien"],
-  [/^1 lijn$/, "1 line", "1 Linie"],
-  [/^1 lijn \(1 open\)$/, "1 line (1 open)", "1 Linie (1 offen)"],
-  [/^(\d+) keer verbeterd$/, "corrected $1 times", "$1-mal korrigiert"],
-  [/^Maat (\d.*)$/, "Measurement $1", "Maß $1"],
-  [/^Foto (\d+)$/, "Photo $1", "Foto $1"],
-  [/^Verstuurd$/, "Sent", "Gesendet"],
-  [/^NOTITIES (.+) \((\d+)\)$/, "NOTES $1 ($2)", "NOTIZEN $1 ($2)"],
-  [/^Opslaan in (.+)$/, "Save in $1", "Speichern in $1"],
-  [/^(\d+) foto\'s$/, "$1 photos", "$1 Fotos"],
-  [/^1 foto$/, "1 photo", "1 Foto"],
-  [/^Foto\'s: (.+)$/, "Photos: $1", "Fotos: $1"],
-  [/^(.+) verbonden$/, "$1 connected", "$1 verbunden"],
-  [/^Let op: bij (\d+) opnames of lijnen ontbreekt nog een maat$/, "Note: $1 entries or lines still lack a measurement", "Achtung: Bei $1 Aufnahmen oder Linien fehlt noch ein Maß"],
-  [/^Let op: bij 1 opname of lijn ontbreekt nog een maat$/, "Note: 1 entry or line still lacks a measurement", "Achtung: Bei 1 Aufnahme oder Linie fehlt noch ein Maß"],
-  [/^\+ (\d+) zonder maat$/, "+ $1 without measurement", "+ $1 ohne Maß"],
-  [/^(\d+) opnames? zonder maat$/, "$1 entry(s) without measurement", "$1 Aufnahme(n) ohne Maß"],
-  [/^(.+) maken mislukt: (.*)$/, "Making $1 failed: $2", "$1 erstellen fehlgeschlagen: $2"],
-  [/^(.+) mislukt: (.*)$/, "Failed: $2", "Fehlgeschlagen: $2"],
-  [/^Opslaan lukte niet: (.*)$/, "Saving failed: $1", "Speichern fehlgeschlagen: $1"],
-  [/^Foto maken lukte niet: (.*)$/, "Taking photo failed: $1", "Foto aufnehmen fehlgeschlagen: $1"],
-  [/^Back-up gemaakt: (\d+) projecte?n?, (\d+) foto\'?s?\.$/, "Backup made: $1 project(s), $2 photo(s).", "Backup erstellt: $1 Projekt(e), $2 Foto(s)."],
-  [/^Teruggezet: (\d+) projecte?n?, (\d+) foto\'?s?\.$/, "Restored: $1 project(s), $2 photo(s).", "Wiederhergestellt: $1 Projekt(e), $2 Foto(s)."],
-  [/^(\d+) foto\'?s? verkleind, (.+) bespaard$/, "$1 photo(s) shrunk, $2 saved", "$1 Foto(s) verkleinert, $2 gespart"],
-  [/^(.+) opgeslagen$/, "$1 saved", "$1 gespeichert"],
-  [/^Gemeten: (.+)$/, "Measured: $1", "Gemessen: $1"],
-  [/^Geleerd: (.+)$/, "Learned: $1", "Gelernt: $1"],
-  [/^• Verstuurd (.+)$/, "• Sent $1", "• Gesendet $1"],
-  [/^(.+) staan in je map Downloads\. Kies hoe je ze verstuurt; voeg ze daar toe vanuit Downloads\.$/, "$1 are in your Downloads folder. Choose how to send them; attach them from Downloads there.", "$1 liegen in deinem Download-Ordner. Wähle, wie du sie sendest; hänge sie dort aus Downloads an."]
-];
-const ontbreekt = new Set(), bekend = new Set(Object.values(VERTALING).flat());
-function vertaalKern(k, i, diep = 0) {
-  if (k in VERTALING) return VERTALING[k][i];
-  if (bekend.has(k)) return null;
-  for (const [re, ...v] of VERTAAL_PATRONEN) {
-    const m = k.match(re);
-    if (m) return v[i].replace(/\$(\d)/g, (_, n) => { const d = m[+n] ?? ''; return vertaalKern(d, i, diep + 1) ?? d; });
-  }
-  for (const sep of [' • ', '. ']) if (k.includes(sep)) {
-    const delen = k.split(sep), uit = delen.map(d => d.trim() ? vertaalKern(d.trim(), i, diep + 1) : d);
-    if (uit.some(x => x != null)) return uit.map((x, n) => x ?? delen[n]).join(sep);
-  }
-  if (!diep && /[a-z]{3}/i.test(k) && !/^\d/.test(k)) ontbreekt.add(k);
-  return null;
-}
-function vertaalTekst(t) {
-  const k = t.trim(); if (!k || taal === 'nl') return t;
-  const v = vertaalKern(k, taal === 'en' ? 0 : 1);
-  return v == null || v === k ? t : t.replace(k, v);
-}
-// Gebruikersgegevens (namen, notities, invoer) en maatlijnen nooit vertalen.
-const nietVertalen = el => !el || !!el.closest?.('[data-nt], svg, textarea, option[data-nt]');
-const gesloten = el => !!el.closest?.('[data-nt], svg');
-function vertaalBoom(root) {
-  if (taal === 'nl' || !root) return;
-  if (root.nodeType === 3) { if (!nietVertalen(root.parentElement)) { const v = vertaalTekst(root.data); if (v !== root.data) root.data = v; } return; }
-  if (root.nodeType !== 1 || gesloten(root)) return;
-  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
-    acceptNode: n => n.nodeType === 1 ? (gesloten(n) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) : nietVertalen(n.parentElement) ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT });
-  for (let n = root; n; n = w.nextNode()) {
-    if (n.nodeType === 3) { const v = vertaalTekst(n.data); if (v !== n.data) n.data = v; continue; }
-    for (const a of ['placeholder', 'aria-label', 'title']) if (n.hasAttribute?.(a)) { const v = vertaalTekst(n.getAttribute(a)); if (v !== n.getAttribute(a)) n.setAttribute(a, v); }
-  }
-}
-new MutationObserver(lijst => { if (taal === 'nl') return; for (const m of lijst) {
-  if (m.type === 'characterData') vertaalBoom(m.target); else m.addedNodes.forEach(vertaalBoom);
-} }).observe(document.body, { childList: true, subtree: true, characterData: true });
-function zetTaal(t) { taal = t; try { localStorage.setItem(TAAL_KEY, t); } catch {} document.documentElement.lang = t; }
-document.documentElement.lang = taal;
 
 // ---------- Inmeten: aanvragen van werkvoorbereiders ----------
 // Werkvoorbereiders dienen adressen in via hun eigen link (de aanvraagpagina, zonder BuildCalc). Hier zie je ze op volgorde:
@@ -10149,7 +8970,7 @@ function renderInstellingen(m) {
   const knop = (soort, waarde, label, aan) => `<button data-${soort}="${waarde}" class="${aan ? 'on' : ''}">${label}</button>`;
   const [ut] = updateTekst();
   m.innerHTML = `<div class="pad" style="padding-bottom:32px">
-    <div class="isec"><h4>${ic('terugzet')} UPDATES</h4><div class="rij"><div><b>${esc(ut)}</b>${Native ? `<br><small data-nt>versie ${APP_VERSIE} (app)</small>` : ''}</div>
+    <div class="isec"><h4>${ic('terugzet')} UPDATES</h4><div class="rij"><div><b>${esc(ut)}</b>${Native ? `<br><small>versie ${APP_VERSIE} (app)</small>` : ''}</div>
       ${Native ? '<button class="outline" id="iUpd" style="color:var(--gold);width:auto;padding:8px 14px">Nu zoeken</button>' : ''}</div>
       ${Native ? '' : (location.protocol === 'https:' ? '<small>Via de vaste link werkt BuildCalc zichzelf bij. Staat hij al lang open, sluit hem dan even en open hem opnieuw.</small>' : '<small>In de browser krijg je een nieuwe versie door het nieuwe HTML-bestand te openen. De app werkt zichzelf bij.</small>')}</div>
     <div class="isec"><h4>${ic('opslaan')} BACK-UP</h4>
@@ -10164,7 +8985,7 @@ function renderInstellingen(m) {
       <h4 style="margin-top:14px">DIKTEKANT (SCHILDERWERK)</h4><div class="seg">${knop('dikte', '0', 'Uit', !dikteCm)}${knop('dikte', '3', '3 cm', dikteCm === 3)}${knop('dikte', '5', '5 cm', dikteCm === 5)}${knop('dikte', 'x', ![0, 3, 5].includes(dikteCm) ? dikteCm + ' cm' : 'Anders', ![0, 3, 5].includes(dikteCm))}</div>
       <small style="display:block;margin-top:6px">Bij ONB en ONI komt dit bij de breedte van een raam of deur die open kan. Vaste ramen en panelen niet. Op de foto blijft de echte maat staan.</small>
       <h4 style="margin-top:14px">GROTE KNOPPEN</h4><div class="seg">${knop('groot', '1', 'Aan', groot)}${knop('groot', '', 'Uit', !groot)}</div>
-      <h4 style="margin-top:14px">TAAL</h4><div class="seg" data-nt>${knop('taal', 'nl', 'Nederlands', taal === 'nl')}${knop('taal', 'en', 'English', taal === 'en')}${knop('taal', 'de', 'Deutsch', taal === 'de')}</div></div>
+      </div>
     <div class="isec"><h4>${ic('gallery')} OPSLAG</h4><div id="iOpslag"><small>${alleFotoIds().length ? '' : "Nog geen foto's."}</small></div></div>
     <div class="maker">Gemaakt door Dave van Erkel</div></div>`;
   m.querySelectorAll('[data-thema]').forEach(b => b.onclick = () => { zetThema(b.dataset.thema); render(); });
@@ -10178,13 +8999,12 @@ function renderInstellingen(m) {
   m.querySelectorAll('.isec').forEach(sec => {
     const h = sec.firstElementChild, sleutel = h.textContent.trim().toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
     sec.classList.add('klap'); sec.classList.toggle('dicht', !instOpen.has(sleutel));
-    if (kort[sleutel]) { h.insertAdjacentHTML('beforeend', `<span class="kort" data-nt>${esc(kort[sleutel])}</span>`); h.classList.add('metkort'); }
+    if (kort[sleutel]) { h.insertAdjacentHTML('beforeend', `<span class="kort">${esc(kort[sleutel])}</span>`); h.classList.add('metkort'); }
     h.setAttribute('role', 'button'); h.tabIndex = 0;
     const wissel = () => { instOpen.has(sleutel) ? instOpen.delete(sleutel) : instOpen.add(sleutel); sec.classList.toggle('dicht', !instOpen.has(sleutel));
       try { localStorage.setItem(INST_OPEN_KEY, [...instOpen].join(',')); } catch {} };
     h.onclick = wissel; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wissel(); } };
   });
-  m.querySelectorAll('[data-taal]').forEach(b => b.onclick = () => { zetTaal(b.dataset.taal); render(); });
   inmInstKoppel(m);
   toonFotoOpslag(m);
   $('#iMaak', m).onclick = () => backupMaken();
