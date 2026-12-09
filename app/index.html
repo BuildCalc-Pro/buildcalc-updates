@@ -629,6 +629,8 @@ async function fotoBewaar(id, blob) {
   catch { toast('Foto kon niet blijvend worden bewaard: de opslag van deze browser is vol of geblokkeerd. Maak een back-up.'); return false; }
 }
 async function fotoData(id) {
+  // Wordt deze foto nog op de achtergrond bewaard (net gemaakt)? Dan eerst daarop wachten.
+  if (FOTO_BEZIG.has(id)) await FOTO_BEZIG.get(id).catch(() => {});
   if (memFotos.has(id)) return memFotos.get(id);
   let v = null;
   try { v = await idb('readonly', s => s.get(id)); } catch {}
@@ -639,39 +641,46 @@ async function fotoData(id) {
   return null;
 }
 async function fotoLaad(id) { const d = await fotoData(id); return d ? dataUrlNaarBlob(d) : null; }
-async function fotoWeg(ids) { for (const id of ids) { memFotos.delete(id); memMini.delete(id); try { await idb('readwrite', s => s.delete('mini:' + id)); } catch {} try { await idb('readwrite', s => s.delete('scherp:' + id)); } catch {} try { await idb('readwrite', s => s.delete(id)); } catch {} try { localStorage.removeItem(FOTO_LS + id); } catch {} } }
+async function fotoWeg(ids) { for (const id of ids) { memFotos.delete(id); memMini.delete(id); memMidden.delete(id); try { await idb('readwrite', s => s.delete('mini:' + id)); } catch {} try { await idb('readwrite', s => s.delete('mid:' + id)); } catch {} try { await idb('readwrite', s => s.delete('scherp:' + id)); } catch {} try { await idb('readwrite', s => s.delete(id)); } catch {} try { localStorage.removeItem(FOTO_LS + id); } catch {} } }
 const fotoUrl = fotoData;
-// Scherpe kopie: de foto in volle scherpte (hooguit 4096 px), naast de gewone foto van 2000 px. Alleen voor scherp inzoomen
-// op een kozijn; hij komt niet in het geheugen-rijtje van de gewone foto's en wordt pas gelezen als je inzoomt.
+// Scherpe kopie: de foto in volle scherpte (hooguit 4096 px). Alleen nog voor foto's van vóór 2026.12.09-1, die op 2000 px
+// werden bewaard: met de knop HD zet je het origineel erbij. Nieuwe foto's worden zelf al op volle scherpte bewaard.
+// De kopie komt niet in het geheugen-rijtje van de gewone foto's en wordt pas gelezen als je inzoomt.
 const SCHERP_MAX = 4096;
-async function scherpMaak(file) {
+// nu: langste zijde van de foto die er al staat. Een kopie die niet groter is, heeft geen zin.
+async function scherpMaak(file, nu = FOTO_MAX) {
   const maat = await jpegMaat(file).catch(() => null);
-  if (maat && Math.max(...maat) <= FOTO_MAX) return null;   // niet scherper dan de gewone foto
+  if (maat && Math.max(...maat) <= nu) return null;   // niet scherper dan de gewone foto
   if (maat && Math.max(...maat) <= SCHERP_MAX) return naarDataUrl(file.type ? file : new Blob([file], { type: 'image/jpeg' }));
   return naarDataUrl(await verklein(file, SCHERP_MAX, 0.9));
 }
 async function scherpBewaar(id, data) { try { if (!await dbP) return false; await idb('readwrite', s => s.put(data, 'scherp:' + id)); return true; } catch { return false; } }
 async function scherpData(id) { try { const v = await idb('readonly', s => s.get('scherp:' + id)); return typeof v === 'string' && v.startsWith('data:') ? v : null; } catch { return null; } }
-// Zuinig met batterij en geheugen: hooguit 20 grote foto's tegelijk in het geheugen (de laatst bekeken).
-function memZet(id, v) { memFotos.delete(id); memFotos.set(id, v); while (memFotos.size > 20) memFotos.delete(memFotos.keys().next().value); }
+// Zuinig met batterij en geheugen: hooguit 10 grote foto's tegelijk in het geheugen (de laatst bekeken).
+// Foto's staan op volle scherpte (zo'n 5 MB per stuk), dus niet meer dan nodig vasthouden.
+function memZet(id, v) { memFotos.delete(id); memFotos.set(id, v); while (memFotos.size > 10) memFotos.delete(memFotos.keys().next().value); }
 // Kleine fotootjes voor lijsten (langste zijde 400 px): veel lichter dan steeds de grote foto te laden en te verkleinen.
 // Ze worden één keer gemaakt en bewaard; daarna laden lijsten meteen.
-const memMini = new Map();
-async function fotoMini(id) {
-  if (memMini.has(id)) return memMini.get(id);
-  let v = null; try { v = await idb('readonly', s => s.get('mini:' + id)); } catch {}
+// Middelgrote (1200 px) zijn voor de grote tegels op een breed scherm (Fold open): scherp genoeg, zonder de hele foto te laden.
+const memMini = new Map(), memMidden = new Map();
+async function fotoVerkleind(id, maat, voor, mem, kwaliteit) {
+  if (FOTO_BEZIG.has(id)) await FOTO_BEZIG.get(id).catch(() => {});   // net gemaakt: het fotootje komt zo mee
+  if (mem.has(id)) return mem.get(id);
+  let v = null; try { v = await idb('readonly', s => s.get(voor + id)); } catch {}
   if (typeof v !== 'string') {
     const groot = await fotoData(id); if (!groot) return null;
     try {
-      const bb = await verkleindBeeld(dataUrlNaarBlob(groot), 400), c = document.createElement('canvas'); c.width = bb.w; c.height = bb.h;
-      c.getContext('2d').drawImage(bb.bron, 0, 0, bb.w, bb.h); bb.klaar(); v = c.toDataURL('image/jpeg', 0.75); c.width = c.height = 0;
-      try { await idb('readwrite', s => s.put(v, 'mini:' + id)); } catch {}
+      const bb = await verkleindBeeld(dataUrlNaarBlob(groot), maat), c = document.createElement('canvas'); c.width = bb.w; c.height = bb.h;
+      c.getContext('2d').drawImage(bb.bron, 0, 0, bb.w, bb.h); bb.klaar(); v = c.toDataURL('image/jpeg', kwaliteit); c.width = c.height = 0;
+      try { await idb('readwrite', s => s.put(v, voor + id)); } catch {}
     } catch { v = groot; }
     memFotos.delete(id); // de grote alleen bewaren als je hem echt bekijkt
   }
-  memMini.set(id, v); if (memMini.size > 400) memMini.delete(memMini.keys().next().value);
+  mem.set(id, v); if (mem.size > (mem === memMini ? 400 : 60)) mem.delete(mem.keys().next().value);
   return v;
 }
+const fotoMini = id => fotoVerkleind(id, 400, 'mini:', memMini, 0.75);
+const fotoMidden = id => fotoVerkleind(id, 1200, 'mid:', memMidden, 0.85);
 // Eenmalig: fotootjes van foto's uit versie 2026.11.27-1 t/m -5 waren kartelig verkleind. Weggooien, dan worden ze netjes opnieuw gemaakt.
 setTimeout(async () => {
   try { if (localStorage.getItem('bc_minifix1')) return; } catch {}
@@ -1604,10 +1613,10 @@ function renderSubmap(m, p, s) {
       { const lab = notitieLabel(n.tekst), fi = s.fotos.findIndex(f => f.id === n.fotoId);
         return `<div class="notform" data-not="${n.id}" role="button"><div class="nkop2">${fi >= 0 ? `<img class="nfoto" data-foto="${n.fotoId}" data-open="${fi}" alt="">` : ''}
           <div>${lab ? `<b>${esc(lab)}</b>` : ''}<i>"${esc(n.tekst)}"</i></div></div>${formTabelHtml(formRegels(n, s))}</div>`; }).join('')}</div>` : ''}
-    ${n && !trapMap(s) ? `<button class="ovfab" id="camov" aria-label="Overzichtsfoto maken (met HD)" title="Overzicht van het volgende deel van de gevel: krijgt een scherpe kopie (HD)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 16l4-5 3 3 3-4 4 6"/></svg>Overzicht</button>` : ''}<button class="camfab" id="cam" aria-label="Foto maken">${ic('camera')}</button>${p.simpel ? '' : `<button class="micfab" id="smic" aria-label="Inspreken zonder foto">${ic('mic')}</button>`}`;
-  // Grote tegels (pc, breed scherm): de echte foto tonen, het kleine fotootje (400 px) wordt daar wazig.
+    ${n && !trapMap(s) ? `<button class="ovfab" id="camov" aria-label="Overzichtsfoto maken (met HD)" title="Overzicht van het volgende deel van de gevel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 16l4-5 3 3 3-4 4 6"/></svg>Overzicht</button>` : ''}<button class="camfab" id="cam" aria-label="Foto maken">${ic('camera')}</button>${p.simpel ? '' : `<button class="micfab" id="smic" aria-label="Inspreken zonder foto">${ic('mic')}</button>`}`;
+  // Grote tegels (pc, breed scherm): de middelgrote foto (1200 px) tonen, het kleine fotootje (400 px) wordt daar wazig.
   m.querySelectorAll('img[data-foto]').forEach(async img => { const groot = img.closest('.thumb') && img.clientWidth * (devicePixelRatio || 1) > 420;
-    const u = groot ? await fotoData(img.dataset.foto) : await fotoMini(img.dataset.foto); if (u) img.src = u; else if (img.classList.contains('nfoto')) img.remove(); else img.replaceWith(Object.assign(document.createElement('span'), { className: 'weg', textContent: 'Foto ontbreekt' })); });
+    const u = groot ? await fotoMidden(img.dataset.foto) : await fotoMini(img.dataset.foto); if (u) img.src = u; else if (img.classList.contains('nfoto')) img.remove(); else img.replaceWith(Object.assign(document.createElement('span'), { className: 'weg', textContent: 'Foto ontbreekt' })); });
   $('#terug').onclick = () => { stapel = [p.id]; render(); };
   m.querySelectorAll('[data-not]').forEach(b => b.onclick = e => {
     const open = e.target.closest('[data-open]');
@@ -1615,47 +1624,55 @@ function renderSubmap(m, p, s) {
     wijzigNotitie(s, s.notities.find(n => n.id === b.dataset.not));
   });
   $('#cam').onclick = () => { FOTO_DOEL = null; neemFoto(); };
-  // Overzicht van het volgende deel (brede gevel): deze foto krijgt meteen een scherpe kopie (HD), net als de eerste foto.
+  // Overzicht van het volgende deel (brede gevel): telt als overzichtsfoto, net als de eerste foto.
   if ($('#camov')) $('#camov').onclick = () => { FOTO_DOEL = { p, s, open: true, overzicht: true }; neemFoto(); };
   $('#gal').onclick = () => { FOTO_DOEL = null; $('#galIn').value = ''; $('#galIn').click(); };
   m.querySelectorAll('[data-i]').forEach(b => b.onclick = () => openViewer(p, s, +b.dataset.i));
 }
 
+// Foto's worden op de achtergrond bewaard, één tegelijk (zuinig met geheugen). Zo kun je na het afdrukken meteen de
+// volgende foto maken. Wie de foto intussen al wil zien (lijst, viewer), wacht via fotoData vanzelf tot hij klaar is.
+const FOTO_BEZIG = new Map(); let fotoRij = Promise.resolve();
 async function verwerkFoto(file) {
   const doel = FOTO_DOEL; FOTO_DOEL = null;
   const p = doel?.p || vind(stapel[0]); const s = doel?.s || p?.submappen.find(x => x.id === stapel[1]);
   if (!file || !s) return;
-  // Meteen laten zien dat de app bezig is: het verkleinen van een grote camerafoto kost even.
-  const bezig = document.createElement('div'); bezig.className = 'toast'; bezig.textContent = 'Foto opslaan…'; document.body.appendChild(bezig);
   try {
-    const uit = {}, f35P = jpegF35(file).catch(() => null), blob = await verklein(file, FOTO_MAX, FOTO_KWALITEIT, uit), f35 = await f35P;
-    const foto = { id: nieuwId(), gemaakt: new Date().toISOString(), lijnen: [], ...(f35 ? { f35 } : {}), ...(doel?.controle ? { controle: doel.controle } : {}) };
-    await fotoBewaar(foto.id, blob);
-    // Het kleine fotootje voor de lijst meteen uit de al verkleinde foto maken (scheelt nog een keer de foto inlezen).
-    // In stapjes van de helft verkleinen: in één keer van 2000 naar 400 px geeft een kartelig, wazig fotootje.
-    if (uit.canvas) try { let c = uit.canvas; const doel = 400;
-      while (Math.max(c.width, c.height) > doel * 2) { const h = document.createElement('canvas'); h.width = Math.round(c.width / 2); h.height = Math.round(c.height / 2);
-        const hg = h.getContext('2d'); hg.imageSmoothingQuality = 'high'; hg.drawImage(c, 0, 0, h.width, h.height); if (c !== uit.canvas) c.width = c.height = 0; c = h; }
-      const k = Math.min(1, doel / Math.max(c.width, c.height)), m = document.createElement('canvas');
-      m.width = Math.round(c.width * k); m.height = Math.round(c.height * k); const mg = m.getContext('2d'); mg.imageSmoothingQuality = 'high'; mg.drawImage(c, 0, 0, m.width, m.height);
-      if (c !== uit.canvas) c.width = c.height = 0;
-      const v = m.toDataURL('image/jpeg', 0.8); m.width = m.height = 0; memMini.set(foto.id, v); idb('readwrite', st => st.put(v, 'mini:' + foto.id)).catch(() => {}); } catch {}
-    bezig.remove();
+    const f35 = await jpegF35(file).catch(() => null);   // leest alleen het begin van het bestand: meteen klaar
+    // vol: bewaard op volle scherpte (vanaf 2026.12.09-1), een aparte scherpe kopie (HD) is dan niet nodig.
+    const foto = { id: nieuwId(), gemaakt: new Date().toISOString(), lijnen: [], vol: 1, ...(f35 ? { f35 } : {}), ...(doel?.controle ? { controle: doel.controle } : {}) };
+    const uit = {};
+    const klaar = fotoRij = fotoRij.catch(() => {}).then(async () => {
+      const blob = await verklein(file, FOTO_MAX, FOTO_KWALITEIT, uit);
+      if (!await fotoBewaar(foto.id, blob)) throw new Error('de opslag is vol of geblokkeerd');
+      // Het kleine fotootje voor de lijst meteen uit de al verkleinde foto maken (scheelt nog een keer de foto inlezen).
+      // In stapjes van de helft verkleinen: in één keer van 4000 naar 400 px geeft een kartelig, wazig fotootje.
+      if (uit.canvas) try { let c = uit.canvas; const doel = 400;
+        while (Math.max(c.width, c.height) > doel * 2) { const h = document.createElement('canvas'); h.width = Math.round(c.width / 2); h.height = Math.round(c.height / 2);
+          const hg = h.getContext('2d'); hg.imageSmoothingQuality = 'high'; hg.drawImage(c, 0, 0, h.width, h.height); if (c !== uit.canvas) c.width = c.height = 0; c = h; }
+        const k = Math.min(1, doel / Math.max(c.width, c.height)), m = document.createElement('canvas');
+        m.width = Math.round(c.width * k); m.height = Math.round(c.height * k); const mg = m.getContext('2d'); mg.imageSmoothingQuality = 'high'; mg.drawImage(c, 0, 0, m.width, m.height);
+        if (c !== uit.canvas) c.width = c.height = 0;
+        const v = m.toDataURL('image/jpeg', 0.8); m.width = m.height = 0; memMini.set(foto.id, v); await idb('readwrite', st => st.put(v, 'mini:' + foto.id)).catch(() => {}); } catch {}
+      return blob;
+    });
+    FOTO_BEZIG.set(foto.id, klaar);
+    klaar.then(blob => { FOTO_BEZIG.delete(foto.id); keurNaMaken(foto, blob, { p, s, doel }, uit.canvas); },
+      e => { FOTO_BEZIG.delete(foto.id); uit.canvas && (uit.canvas.width = uit.canvas.height = 0);
+        const i = s.fotos.indexOf(foto); if (i >= 0) { s.fotos.splice(i, 1); bewaar(); if (V?.s === s) sluitViewer(); else render(); }
+        fotoWeg([foto.id]); toast('Foto bewaren lukte niet: ' + (e?.message || e), 6000); });
     // In een trappenhuis staan de lijnen van een trapwand meteen klaar; je hoeft alleen te laseren.
     if (trapMap(s) && !doel?.controle) try { sjMaak(foto, 'trap', s); } catch (e) { console.warn(e); }
-    // Alleen overzichtsfoto's krijgen automatisch een scherpe kopie (HD) voor het inzoomen: de eerste foto in deze map, en elke
-    // foto die je met de knop Overzicht maakt (volgend deel van een brede gevel). Detailfoto's niet: daar sta je al dichterbij.
+    // Overzichtsfoto: de eerste foto in deze map, en elke foto die je met de knop Overzicht maakt (volgend deel van een brede gevel).
     const overzicht = !doel?.controle && (doel?.overzicht || (!doel?.detail && !s.fotos.some(g => g.scherp || g.overzicht))); if (overzicht) foto.overzicht = true;
-    s.fotos.push(foto); bewaar(); render(); keurNaMaken(foto, blob, { p, s, doel }, uit.canvas);
-    // Daarna rustig de scherpe kopie bewaren (voor scherp inzoomen op kantoor).
-    if (overzicht) scherpMaak(file).then(d => d && scherpBewaar(foto.id, d)).then(ok => { if (ok) { foto.scherp = 1; bewaar(); } }).catch(() => {});
+    s.fotos.push(foto); bewaar(); render();
     // Stappenplan: terug in het stappenplan, klaar voor de volgende foto.
     if (doel?.wizard) return toast(`${overzicht ? 'Overzichtsfoto' : 'Foto'} bewaard in ${volNaam(p, s)}`);
     // Simpel project: niet de foto openen, meteen klaar voor de volgende. Lijnen trek je later door de foto aan te tikken.
     if (p.simpel && !doel?.controle) return toast(`Foto ${s.fotos.length} bewaard in ${volNaam(p, s)}`);
     if (doel?.open) { stapel = p.simpel ? [p.id] : [p.id, s.id]; render(); openViewer(p, s, s.fotos.length - 1); }
     else if (doel) toast(`Foto bewaard in ${volNaam(p, s)}`); else openViewer(p, s, s.fotos.length - 1);
-  } catch (e) { bezig.remove(); toast('Foto maken lukte niet: ' + e.message); }
+  } catch (e) { toast('Foto maken lukte niet: ' + e.message); }
 }
 $('#camIn').onchange = e => verwerkFoto(e.target.files[0]);
 $('#galIn').onchange = e => verwerkFoto(e.target.files[0]);
@@ -1663,9 +1680,11 @@ $('#galIn').onchange = e => verwerkFoto(e.target.files[0]);
 // Foto maken: de camera-app van de telefoon (met zoom en groothoek). De app vraagt om de achtercamera.
 function neemFoto() { $('#camIn').value = ''; $('#camIn').click(); }
 
-// Maakt grote camerafoto's kleiner, zodat ze snel laden en weinig ruimte innemen.
-// Foto's kleiner opslaan: langste zijde 2000 px, JPEG 80%. Lijnen staan in verhoudingen (0-1) en blijven dus kloppen.
-const FOTO_MAX = 2000, FOTO_KWALITEIT = 0.8;
+// Foto's op volle scherpte bewaren: langste zijde hooguit 4096 px (een gewone camerafoto van 12 MP, zoals 4080 x 3060,
+// blijft dus even groot), JPEG 92%. Alleen nog grotere foto's (50 of 200 MP uit de galerij) worden verkleind.
+// Tot en met 2026.12.08-7 was dit 2000 px en 80%: daardoor ging driekwart van de pixels verloren.
+// Lijnen staan in verhoudingen (0-1) en blijven dus kloppen.
+const FOTO_MAX = 4096, FOTO_KWALITEIT = 0.92;
 // Brandpuntsafstand (35 mm-equivalent) uit de EXIF van de camerafoto; nodig om de foto recht te rekenen.
 async function jpegF35(blob) {
   const b = new Uint8Array(await blob.slice(0, 131072).arrayBuffer());
@@ -2378,7 +2397,7 @@ function mpZetRecht(aan, stil) {
 function mpKnoppen() {
   const z = $('.gmzoom', MP.el), r = MP.s.mp.raster?.[MP.f.id];
   let k = $('#mpknop', z); if (!k) { k = document.createElement('div'); k.id = 'mpknop'; k.style.cssText = 'display:flex;flex-direction:column;gap:6px'; z.prepend(k); }
-  const html = `<button id="mpalles" title="${MP.alles ? 'Rustig: lasermaten verbergen' : 'Alle lijnen en maten tonen, ook de lasermaten'}" class="${MP.alles ? 'aan' : ''}" style="font-size:11px;font-weight:700">Alle</button><button id="mphd" title="${MP.f.scherp ? 'Scherpe foto staat klaar: dubbeltik op een kozijn' : 'Scherpe foto (origineel) erbij zetten'}" class="${MP.f.scherp ? 'aan' : ''}" style="font-size:12px;font-weight:700">HD</button>${matchMedia('(hover: hover) and (pointer: fine)').matches ? `<button id="mplijn" title="Zelf een lijn trekken. In een kozijn telt hij op bij de maat." class="${MP.lijnAan ? 'aan' : ''}" style="font-size:11px;font-weight:700">Lijn</button>` : ''}<button id="mpstijl" title="Gevel automatisch rechttrekken uit de rechte stijlen en lijnen op de foto" style="font-size:9px;font-weight:700">Stijlen</button><button id="mprecht" title="${r ? 'Gevel rechttrekken' : 'Gevel rechttrekken: eerst de 4 hoeken van de gevel zetten'}" class="${MP.R ? 'aan' : ''}" style="font-size:10px;font-weight:700">Recht</button><button id="mpraster" title="${!r ? 'Gevelraster zetten' : !mpRasterZien() ? 'Raster tonen en de maat geven' : MP.sel === 'raster' ? 'Raster verbergen' : 'Raster een maat geven (breedte en/of hoogte in cm)'}" class="${r && mpRasterZien() ? 'aan' : ''}">${!r ? '▦' : mpRasterZien() ? '▦' : '◌'}</button>`;
+  const html = `<button id="mpalles" title="${MP.alles ? 'Rustig: lasermaten verbergen' : 'Alle lijnen en maten tonen, ook de lasermaten'}" class="${MP.alles ? 'aan' : ''}" style="font-size:11px;font-weight:700">Alle</button><button id="mphd" title="${MP.f.scherp || MP.f.vol ? 'Scherpe foto staat klaar: dubbeltik op een kozijn' : 'Scherpe foto (origineel) erbij zetten'}" class="${MP.f.scherp || MP.f.vol ? 'aan' : ''}" style="font-size:12px;font-weight:700">HD</button>${matchMedia('(hover: hover) and (pointer: fine)').matches ? `<button id="mplijn" title="Zelf een lijn trekken. In een kozijn telt hij op bij de maat." class="${MP.lijnAan ? 'aan' : ''}" style="font-size:11px;font-weight:700">Lijn</button>` : ''}<button id="mpstijl" title="Gevel automatisch rechttrekken uit de rechte stijlen en lijnen op de foto" style="font-size:9px;font-weight:700">Stijlen</button><button id="mprecht" title="${r ? 'Gevel rechttrekken' : 'Gevel rechttrekken: eerst de 4 hoeken van de gevel zetten'}" class="${MP.R ? 'aan' : ''}" style="font-size:10px;font-weight:700">Recht</button><button id="mpraster" title="${!r ? 'Gevelraster zetten' : !mpRasterZien() ? 'Raster tonen en de maat geven' : MP.sel === 'raster' ? 'Raster verbergen' : 'Raster een maat geven (breedte en/of hoogte in cm)'}" class="${r && mpRasterZien() ? 'aan' : ''}">${!r ? '▦' : mpRasterZien() ? '▦' : '◌'}</button>`;
   if (k.dataset.h === html) return; k.dataset.h = html; k.innerHTML = html;
   $('#mpstijl', k).onclick = () => mpStijlen();
   const lk = $('#mplijn', k); if (lk) lk.onclick = () => { MP.lijnAan = !MP.lijnAan; if (MP.lijnAan) MP.vier = null; mpTeken();
@@ -2386,7 +2405,7 @@ function mpKnoppen() {
   $('#mprecht', k).onclick = () => { if (MP.R) return mpZetRecht(false); if (mpRasterGezet(MP.s, MP.f.id)) return mpZetRecht(true);
     mpVierStart(true, true); };
   $('#mpalles', k).onclick = () => { MP.alles = !MP.alles; mpTeken(); toast(MP.alles ? 'Alle lijnen en maten, ook je lasermaten.' : 'Rustig: alleen het onderdeel waar je mee bezig bent. Lasermaten en andere onderdelen verborgen; tik een onderdeel in de lijst om het te zien. Alles blijft bewaard.', 4000); };
-  $('#mphd', k).onclick = () => MP.f.scherp ? toast('Deze foto heeft een scherpe kopie. Dubbeltik op een kozijn: hij komt groot en scherp in beeld.', 5000) : mpScherpKiezen();
+  $('#mphd', k).onclick = () => MP.f.vol ? toast('Deze foto is al op volle scherpte bewaard. Dubbeltik op een kozijn: hij komt groot en scherp in beeld.', 5000) : MP.f.scherp ? toast('Deze foto heeft een scherpe kopie. Dubbeltik op een kozijn: hij komt groot en scherp in beeld.', 5000) : mpScherpKiezen();
   $('#mpraster', k).onclick = () => {
     if (!mpRasterGezet(MP.s, MP.f.id)) return mpVierStart(true, true);
     if (mpRasterZien() && MP.sel === 'raster') { MP.s.mp.rasterZien = false; MP.sel = null; bewaar(); mpTeken(); return toast('Raster verborgen. Het rekent gewoon door.'); }
@@ -2604,14 +2623,15 @@ function mpScherpLaad() {
   const f = MP.f; if (MP.scherp?.id === f.id) return MP.scherp.laden;
   const sc = MP.scherp = { id: f.id, img: null };
   sc.laden = (async () => {
-    const d = await scherpData(f.id); if (!d) return null;
+    // Foto op volle scherpte (vol): de gewone foto is zelf al de scherpe.
+    const d = f.vol ? await fotoData(f.id) : await scherpData(f.id); if (!d) return null;
     const img = new Image(); img.src = d;
     try { await img.decode(); } catch { return null; }
     if (!MP || MP.scherp !== sc) { img.src = ''; return null; }
     // Zelfde verhouding als de gewone foto, anders niet gebruiken (dan klopt de plek niet).
     if (Math.abs(img.naturalWidth / img.naturalHeight - MP.ow / MP.oh) > 0.01) { img.src = ''; return null; }
     // Ook de inhoud moet precies dezelfde opname zijn (een eerder gekozen andere foto valt hier alsnog af).
-    if (MP.orig && !zelfdeBeeld(img, MP.orig)) { img.src = ''; delete f.scherp; bewaar(); try { await idb('readwrite', st => st.delete('scherp:' + f.id)); } catch {}
+    if (!f.vol && MP.orig && !zelfdeBeeld(img, MP.orig)) { img.src = ''; delete f.scherp; bewaar(); try { await idb('readwrite', st => st.delete('scherp:' + f.id)); } catch {}
       toast('De scherpe foto hoorde niet bij deze opname (iets ander standpunt of andere lens). Hij is weggehaald, de maten komen weer uit de gewone foto.', 8000);
       if (MP) mpTeken(); return null; }
     sc.img = img; return img;
@@ -2620,7 +2640,7 @@ function mpScherpLaad() {
 }
 function mpScherpPlan() { if (!MP) return; clearTimeout(MP.scherpKlok); const t = $('#mptegel', MP.el); if (t && MP.z.s < SCHERP_VANAF) t.hidden = true; MP.scherpKlok = setTimeout(mpScherpTegel, 140); }
 async function mpScherpTegel() {
-  if (!MP?.w || MP.z.s < SCHERP_VANAF || !MP.f?.scherp) return;
+  if (!MP?.w || MP.z.s < SCHERP_VANAF || !(MP.f?.scherp || MP.f?.vol)) return;
   const tok = MP.scherpTok = (MP.scherpTok || 0) + 1, img = await mpScherpLaad();
   if (!img || !MP || MP.scherpTok !== tok || MP.z.s < SCHERP_VANAF) return;
   const surf = $('#mpsurf', MP.el), st = $('#mpstage', MP.el).getBoundingClientRect(), r = surf.getBoundingClientRect();
@@ -2676,7 +2696,7 @@ function mpDubbeltik([cx, cy]) {
   if (MP.z.s >= SCHERP_VANAF) return mpZoom(1, null, true);
   const [fx, fy] = mpNorm(cx, cy), sc = Math.max(2.5, Math.min(8, st.width / (0.2 * MP.w), st.height / (0.2 * MP.h)));   // ongeveer een vijfde van de foto in beeld: één kozijn
   MP.z.s = sc; MP.z.tx = st.width / 2 - fx * MP.w * sc; MP.z.ty = st.height / 2 - fy * MP.h * sc; mpTransform(); mpTeken();
-  if (!MP.f.scherp && (MP.fi === 0 || MP.f.overzicht) && MP.geenScherpMelding !== MP.f.id) { MP.geenScherpMelding = MP.f.id;
+  if (!MP.f.scherp && !MP.f.vol && (MP.fi === 0 || MP.f.overzicht) && MP.geenScherpMelding !== MP.f.id) { MP.geenScherpMelding = MP.f.id;
     toast('Deze foto heeft nog geen scherpe kopie (gemaakt vóór deze versie). Tik op HD en kies de originele foto, dan wordt inzoomen scherp.', 7000); }
 }
 // HD: bij een bestaande foto de originele foto (volle scherpte) erbij zetten. De app controleert of het dezelfde foto is.
@@ -2686,7 +2706,7 @@ function mpScherpKiezen() {
     const file = inp.files[0], f = MP?.f; if (!file || !f) return;
     toast('Scherpe foto controleren…', 20000);
     try {
-      const d = await scherpMaak(file); if (!d) return toast('Deze foto is niet scherper dan de foto die er al staat.');
+      const d = await scherpMaak(file, Math.max(MP.ow || 0, MP.oh || 0) || FOTO_MAX); if (!d) return toast('Deze foto is niet scherper dan de foto die er al staat.');
       const img = new Image(); img.src = d; await img.decode();
       const gewoon = new Image(); gewoon.src = await fotoData(f.id); await gewoon.decode().catch(() => {});
       const zelfde = Math.abs(img.naturalWidth / img.naturalHeight - MP.ow / MP.oh) <= 0.01 && zelfdeBeeld(img, gewoon.naturalWidth ? gewoon : null);
@@ -5398,7 +5418,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.08-7';
+const APP_VERSIE = '2026.12.09-1';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -7659,9 +7679,10 @@ function kozijnMaten(f, letter = null) {
   const ex = extra.reduce((a, d) => a + d.aantal * d.m, 0);
   return { B, H, st, dp, extra, ex, totaal: 2 * B + 2 * H + st * H + dp * B + ex, verstopt: vk };
 }
-// Foto's voor de PDF: verkleind tot max. 1000 px en als JPEG (kwaliteit 0,65) opgeslagen, met lijnen en
-// opmerkingen er al op getekend. Zo blijft de PDF klein en loopt de telefoon niet vast.
-const PDF_FOTO_MAX = 1000, PDF_FOTO_KWALITEIT = 0.65;
+// Foto's voor de PDF: verkleind tot max. 2000 px en als JPEG (kwaliteit 0,85) opgeslagen, met lijnen en
+// opmerkingen er al op getekend. Scherp genoeg om in te zoomen, en de telefoon loopt niet vast.
+// Tot en met 2026.12.08-7 was dit 1000 px en 65%: dat zag er in het rapport wazig uit.
+const PDF_FOTO_MAX = 2000, PDF_FOTO_KWALITEIT = 0.85;
 // Klaargemaakte rapportfoto's blijven even bewaard (zolang de app open is): een tweede keer PDF maken gaat dan meteen,
 // zolang er niets aan de lijnen of opmerkingen van die foto veranderd is.
 const PDF_BEELD = new Map();
@@ -7708,9 +7729,9 @@ async function fotoMetLijnen(foto, maxB = PDF_FOTO_MAX, zonderLetters = false) {
   const jpeg = await new Promise(res => c.toBlob(res, 'image/jpeg', PDF_FOTO_KWALITEIT));
   c.width = c.height = 0; // geheugen van het canvas direct vrijgeven
   const uit = { jpeg: new Uint8Array(await jpeg.arrayBuffer()), w, h };
-  // Oude versies van dezelfde foto weg, en nooit meer dan 300 foto's bewaren.
+  // Oude versies van dezelfde foto weg, en nooit meer dan 80 foto's bewaren (ze zijn nu zo'n 1 MB per stuk).
   for (const k of PDF_BEELD.keys()) if (k.startsWith(foto.id + '|')) PDF_BEELD.delete(k);
-  if (PDF_BEELD.size > 300) PDF_BEELD.delete(PDF_BEELD.keys().next().value);
+  while (PDF_BEELD.size > 80) PDF_BEELD.delete(PDF_BEELD.keys().next().value);
   PDF_BEELD.set(sleutel, uit);
   return uit;
 }
