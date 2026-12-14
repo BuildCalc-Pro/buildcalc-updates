@@ -1432,9 +1432,12 @@ const fotoBewerkt = f => f.lijnen.length > 0 || (f.labels || []).length > 0 || (
 // Stucwerk: gevelbreedte (hoek tot hoek) en gevelhoogte (tot onderkant goot) zijn op kantoor de ijkmaat van het gevelraster.
 // Alles staat per map in s.inmeet; de steenmaat gaat ook naar de steenmaat van die gevel (en van het project als die nog leeg is).
 let WZ = null;
-const WZ_STAPPEN = ['Soort gevel', 'Overzichtsfoto', "Ingezoomde foto's", 'Laseren beneden', 'Statief (P2P)'];
-// Stap 5 (Statief) kwam er in december 2026 bij: een gevel die toen al klaar was (stap 4) blijft klaar (stap 5).
-const wzVan = s => { const i = (s.inmeet ??= {}); i.strekN ??= 5; i.stap ??= 0; if (!i.v5) { if (i.klaar && i.stap === 4) i.stap = 5; i.v5 = 1; } return i; };
+const WZ_STAPPEN = ['Soort gevel', 'Overzichtsfoto', 'Statief (P2P)', "Ingezoomde foto's", 'Laseren beneden'];
+// Stappen: 0 soort, 1 overzichtsfoto, 2 statief (P2P op de overzichtsfoto), 3 ingezoomde foto's, 4 laseren beneden, 5 klaar.
+// Oude projecten: tot 2026.12.08 (4 stappen) en 2026.12.14-1 (statief als laatste) houden zo dezelfde plek in het plan.
+const WZ_OUD = { v4: { 2: 3, 3: 4, 4: 5 }, v5: { 2: 3, 3: 4, 4: 2 } };
+const wzVan = s => { const i = (s.inmeet ??= {}); i.strekN ??= 5; i.stap ??= 0;
+  if (!i.v6) { i.stap = (i.v5 ? WZ_OUD.v5 : WZ_OUD.v4)[i.stap] ?? i.stap; if (i.klaar) i.stap = 5; delete i.v5; i.v6 = 1; } return i; };
 const wzCm = v => { const t = String(v ?? '').trim(); if (!t) return null; const n = /[+*x×]/i.test(t) ? getal(rekenSom(t)) : getal(t); return n > 0 && n < 100000 ? n : null; };
 const wzLaag = s => { const n = wzCm(s?.inmeet?.lagen10); return n ? n / 10 : null; };
 const wzStrek = s => { const i = s?.inmeet, n = wzCm(i?.strekCm); return n && i.strekN > 0 ? n / i.strekN : null; };
@@ -1465,7 +1468,7 @@ function wzOpen(p, s) {
 function wzSluit() { if (!WZ) return; WZ.el.remove(); WZ = null; Laser.p2p = false; if (Laser.opMeting === wzLaser) Laser.opMeting = null; render(); }
 // Andere gevel kiezen (of een nieuwe map maken).
 function wzKiesGevel(p, na) {
-  const d = sheet(`<h2 style="margin:0 0 8px">Welke gevel?</h2><div class="card wzlijst">${p.submappen.map(s => { const i = s.inmeet;
+  const d = sheet(`<h2 style="margin:0 0 8px">Welke gevel?</h2><div class="card wzlijst">${p.submappen.map(s => { const i = s.inmeet && wzVan(s);
       return `<button class="srij" data-wzs="${s.id}"><span class="t"><b>${esc(volNaam(p, s))}</b><small>${i?.klaar ? '✓ klaar' : i?.soort ? `bezig, stap ${Math.min(5, (i.stap || 0) + 1)} van 5` : 'nog niet begonnen'} · ${s.fotos.length === 1 ? '1 foto' : s.fotos.length + " foto's"}</small></span>${i?.klaar ? '<span class="spil ok">✓</span>' : ''}</button>`; }).join('')}
       <button class="srij" id="wzNieuw"><span class="t" style="color:var(--a2);font-weight:600">＋ Nieuwe map</span></button></div>`);
   d.querySelectorAll('[data-wzs]').forEach(b => b.onclick = () => { sluit(d); const s = p.submappen.find(x => x.id === b.dataset.wzs); (na || wzOpen)(p, s); });
@@ -1484,7 +1487,7 @@ function wzStart(p) {
 function wzKlaarOpLocatie(p) {
   const mis = p.submappen.find(s => wzMist(s).length);
   if (mis) { toast(`Nog nodig bij ${volNaam(p, mis)}: ${wzMist(mis).join(' en ')}. Zonder die maten kun je op kantoor geen stenen tellen.`, 6000);
-    wzVan(mis).stap = 3; wzOpen(p, mis); return false; }
+    wzVan(mis).stap = 4; wzOpen(p, mis); return false; }
   return true;
 }
 function wzLaser(m) {
@@ -1525,13 +1528,13 @@ function wzScherm() {
     `<button class="${ov.length ? 'outline' : 'primary'} wzgroot" data-wzcam="ov">${ic('camera')} ${ov.length ? '+ Nog een overzichtsfoto' : 'Maak overzichtsfoto'}</button><button class="ghost wzgal" data-wzgal="ov">of kies een foto uit de galerij</button>
      ${ov.length ? wzDuim(ov, s) + '<p class="wzklein" style="margin-top:8px">Elke overzichtsfoto krijgt een scherpe kopie (HD), zodat je op kantoor kunt inzoomen.</p>' : ''}`,
     kan: () => ov.length ? { ok: true, let: `${ov.length} ${ov.length === 1 ? 'overzichtsfoto' : "overzichtsfoto's"}.` } : { ok: false, mis: 'een overzichtsfoto' } };
-  if (i.stap === 2) return { html: kop('Doe nu dit', "Maak ingezoomde foto's van de kozijnen", (ms
+  if (i.stap === 3) return { html: kop('Doe nu dit', "Maak ingezoomde foto's van de kozijnen", (ms
       ? 'Loop langs de gevel en zoom op elk kozijn in. Zorg dat er metselwerk naast en onder het kozijn op staat, want daar tel je op kantoor de stenen.'
       : 'Loop langs de gevel en zoom op elk kozijn in, ook op de kozijnen boven en op de daklijst.') + " Je hoeft niets te benoemen. Wil je iets beter zien, maak gerust meer foto's van hetzelfde kozijn.") +
     `<button class="primary wzgroot" data-wzcam="det">${ic('camera')} Maak ingezoomde foto${dt.length ? ` (foto ${dt.length + 1})` : ''}</button><button class="ghost wzgal" data-wzgal="det">of kies een foto uit de galerij</button>
      ${dt.length ? wzDuim(dt, s) : ''}`,
     kan: () => ({ ok: true, let: dt.length ? `${dt.length} ingezoomde ${dt.length === 1 ? 'foto' : "foto's"}. Alles gehad? Dan verder.` : "Nog geen ingezoomde foto's." }) };
-  if (i.stap === 3) { const n = s.fotos.reduce((t, f) => t + wzLasers(f), 0);
+  if (i.stap === 4) { const n = s.fotos.reduce((t, f) => t + wzLasers(f), 0);
     return { html: kop('Doe nu dit', 'Laser beneden de harde maten', `Meet met de DISTO minstens één kozijn beneden: breedte en hoogte.${ms ? ' Meet ook de stenen, dan kun je boven tellen in plaats van schatten.' : ' Meet ook de gevelbreedte en de gevelhoogte: dat is op kantoor de ijkmaat voor alles wat hoog zit.'}`) +
     `<div class="wzkaart"><b>1. Kozijnen beneden</b><div class="wzklein">Tik op een foto, trek een lijn over het kozijn (breedte en hoogte) en druk op de DISTO. Wat te hoog zit laat je leeg: dat ${ms ? 'tel je op kantoor met de stenen' : 'meet je op kantoor met het gevelraster'}.</div>
       ${wzDuim(s.fotos.filter(f => !f.controle), s, true)}<div class="wzuitk">${n ? `<b>${n}</b> ${n === 1 ? 'lasermaat' : 'lasermaten'} op deze gevel.` : 'Nog geen lasermaat op deze gevel.'}</div></div>
@@ -1544,21 +1547,18 @@ function wzScherm() {
       <label class="wzveld">Gevelhoogte: DISTO tegen de gevel, recht omhoog naar de onderkant van de goot. Lukt dat niet, gebruik de hoogte-functie (cm)${maatVeld('gevelH', 'bijv. 900')}</label>
       <div class="wzklein">Lukt er één niet? Dan rekent de app met een gelaserd kozijn beneden.</div></div>`}
     <div class="wzhint" style="margin-top:14px">Kun je niets laseren? Zet een waterpas of baak tegen de gevel en maak de foto met de lat erop. Op kantoor is de lat dan je maat.</div>`,
-    kan: () => { const m = wzMist(s); return m.length ? { ok: false, mis: m.join(' en ') } : { ok: true, let: n ? 'Klaar met laseren? Dan Volgende: het statief (mag).' : 'Let op: nog geen lasermaat op deze gevel. Toch verder? Druk op Volgende.' }; },
-    verder: 'Volgende' }; }
-  // Statief (mag): DISTO X6 op de DST 360-X. De DISTO meet zelf point-to-point (P2P waterpas): de uitkomst komt als maat binnen.
-  if (i.stap === 4) { const hoog = s.fotos.reduce((t, f) => t + (f.lijnen || []).filter(l => l.p2p && l.maat > 0).length, 0);
-    return { html: kop('Mag, hoeft niet', 'Meet de gevel met het statief', 'Met de DISTO op de DST 360-X meet je punten die je niet kunt aanraken: de goot, de gevelhoeken, kozijnen boven. Op kantoor staat het gevelraster dan op maat, ook boven.') +
-    `<div class="wzkaart"><b>1. Opstellen</b><div class="wzklein">Statief 5 à 10 m recht voor het midden van de gevel, het liefst waar je de overzichtsfoto maakte. DST 360-X erop, DISTO erin en waterpas zetten. Kies op de DISTO <b>P2P waterpas</b> (point to point). De DISTO rekent zelf de afstand tussen 2 punten uit; die stuurt hij naar de app.</div></div>
-    <div class="wzkaart"><b>2. Gevelmaten met P2P</b>
-      <label class="wzveld">Gevelbreedte: richt op de goot links, dan op de goot rechts. De horizontale afstand komt hier (cm)${maatVeld('gevelB', 'bijv. 762')}</label>
-      <label class="wzveld">Gevelhoogte: richt op de stoep, dan recht erboven op de onderkant van de goot. Het hoogteverschil komt hier (cm)${maatVeld('gevelH', 'bijv. 914')}</label>
-      <div class="wzuitk" id="wzgevuit"></div></div>
-    <div class="wzkaart"><b>3. Kozijnen boven (mag)</b><div class="wzklein">Tik op een foto, trek een lijn over het kozijn en meet met P2P de twee uiteinden. Een liggende lijn krijgt de horizontale afstand, een staande het hoogteverschil. Zulke maten krijgen "P2P" en tellen als lasermaat.</div>
-      ${wzDuim(s.fotos.filter(f => !f.controle), s, true)}<div class="wzuitk">${hoog ? `<b>${hoog}</b> ${hoog === 1 ? 'maat' : 'maten'} met P2P op deze gevel.` : 'Nog geen P2P-maat op een foto.'}</div></div>
-    <div class="wzhint" style="margin-top:14px">Komt er een andere waarde binnen dan het scherm van de DISTO toont? Typ hem dan over. Bij Instellingen, Metertest zie je wat de meter precies stuurt.</div>`,
-    kan: () => ({ ok: true, let: wzGevel(s).B && wzGevel(s).H ? 'Gevelmaten staan. Klaar met deze gevel? Druk op Gevel klaar.' : 'Geen statief bij je? Druk gewoon op Gevel klaar.' }),
+    kan: () => { const m = wzMist(s); return m.length ? { ok: false, mis: m.join(' en ') } : { ok: true, let: n ? 'Klaar met deze gevel? Druk op Gevel klaar.' : 'Let op: nog geen lasermaat op deze gevel. Toch klaar? Druk op Gevel klaar.' }; },
     verder: 'Gevel klaar' }; }
+  // Statief (mag), meteen na de overzichtsfoto en vanaf dezelfde plek: DISTO X6 op de DST 360-X, P2P waterpas.
+  // Je trekt lijnen op de overzichtsfoto en meet ze met P2P: die lasermaten staan dan op de foto waar op kantoor het raster op komt.
+  if (i.stap === 2) { const p2pOv = ov.reduce((t, f) => t + (f.lijnen || []).filter(l => l.p2p && l.maat > 0).length, 0);
+    return { html: kop('Mag, hoeft niet', 'Meet op de overzichtsfoto met het statief', 'Met de DISTO op de DST 360-X meet je wat je niet kunt aanraken: de goot, de gevelhoeken, kozijnen boven. De maten komen meteen op de overzichtsfoto. Op kantoor staat het gevelraster dan op maat, ook boven.') +
+    `<div class="wzkaart"><b>1. Opstellen</b><div class="wzklein">Zet het statief op de plek waar je de overzichtsfoto maakte. DST 360-X erop, DISTO erin en waterpas zetten. Kies op de DISTO <b>P2P waterpas</b> (point to point). De DISTO rekent zelf de afstand tussen 2 punten uit en stuurt die naar de app.</div></div>
+    <div class="wzkaart"><b>2. Lijnen op de overzichtsfoto</b><div class="wzklein">Tik op de overzichtsfoto en trek je lijnen. Kies een lijn en richt de DISTO op het ene en dan op het andere uiteinde. Een liggende lijn krijgt de horizontale afstand, een staande het hoogteverschil. Zulke maten krijgen "P2P".</div>
+      <div class="wzklein" style="margin-top:6px"><b>Gevelbreedte:</b> liggend, goot links tot goot rechts.<br><b>Gevelhoogte:</b> staand, stoep tot onderkant goot.<br><b>Kozijnen boven:</b> breedte en hoogte van elk kozijn dat je niet kunt aanraken.</div>
+      ${ov.length ? wzDuim(ov, s, true) : '<div class="wzhint let">Nog geen overzichtsfoto. Ga een stap terug en maak hem eerst.</div>'}<div class="wzuitk">${p2pOv ? `<b>${p2pOv}</b> ${p2pOv === 1 ? 'maat' : 'maten'} met P2P op de overzichtsfoto.` : 'Nog geen P2P-maat op de overzichtsfoto.'}</div></div>
+    <div class="wzhint" style="margin-top:14px">Komt er een andere waarde binnen dan het scherm van de DISTO toont? Typ hem dan over. Bij Instellingen, Metertest zie je wat de meter precies stuurt.</div>`,
+    kan: () => ({ ok: true, let: p2pOv ? "Klaar met meten? Dan Volgende: de ingezoomde foto's." : 'Geen statief bij je? Druk gewoon op Volgende.' }) }; }
   // Afgerond: overzicht en door naar de volgende gevel of Klaar op locatie.
   const andere = p.submappen.filter(x => x !== s), n = s.fotos.reduce((t, f) => t + wzLasers(f), 0), g = wzGevel(s);
   return { html: kop('Klaar', `${esc(s.naam)} is klaar`, '') +
@@ -1608,9 +1608,9 @@ function wzRender() {
     inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); }; });
   el.querySelectorAll('[data-wzd]').forEach(b => b.onclick = () => { WZ.doel = b.dataset.wzd; const inp = el.querySelector(`[data-wzv="${WZ.doel}"]`);
     if (Laser.status === 'verbonden') { inp?.focus(); toast('Druk op de meetknop van de DISTO.'); } else { Laser.knop(); toast('Lasermeter verbinden… Daarna de meetknop indrukken.'); } });
-  if (st === 3 || st === 4) { Laser.opMeting = wzLaser; wzUitkomst(); }
+  if (st === 4) { Laser.opMeting = wzLaser; wzUitkomst(); }
   // Op het statief meet de DISTO point-to-point: maten op een lijn (foto openen vanuit deze stap) krijgen dan "P2P".
-  Laser.p2p = st === 4;
+  Laser.p2p = st === 2;
   wzVoet();
 }
 function renderSubmap(m, p, s) {
@@ -3287,8 +3287,8 @@ function mpBalk() {
   const vierKnop = `<button class="mptc" id="mpvierknop" title="Tik de 4 hoeken aan in plaats van 2 lijnen te trekken">⬚ 4 hoeken</button>`;
   if (!x && typeof V !== 'undefined' && V?.s === s && V.telDeel && mpOndOp(f, V.telDeel)) { bk.innerHTML = `<div class="mphint">Delen in ${esc(V.telDeel)}: trek de breedte en de hoogte van het raam.</div>${vierKnop}<button class="mptc" id="mpdeelklaar">Klaar</button>`; $('#mpvierknop', bk).onclick = () => mpVierStart(true);
     $('#mpdeelklaar', bk).onclick = () => { V.telDeel = null; V.telNu = null; V.ond = null; MP.ond = null; MP.ondV = null; MP.sel = null; tekenUI(); mpTeken(); }; return; }
-  const p2pG = !!(s.inmeet?.p2pB || s.inmeet?.p2pH);
-  const stucTip = !x && (s.inmeet?.soort === 'stuc' || p2pG) && isOverzicht(f) && !mpRasterGezet(s, f.id) && (wzGevel(s).B || wzGevel(s).H) ? `${p2pG ? 'Gemeten met P2P' : 'Stucwerk'}: zet het gevelraster (▦ rechtsonder) op de 4 hoeken van de gevel, stoep en onderkant goot. Je ${p2pG ? 'met het statief gemeten' : 'gelaserde'} gevel${wzGevel(s).B ? `breedte ${Math.round(wzGevel(s).B)}` : ''}${wzGevel(s).B && wzGevel(s).H ? ' en -' : ''}${wzGevel(s).H ? `hoogte ${Math.round(wzGevel(s).H)}` : ''} cm ${wzGevel(s).B && wzGevel(s).H ? 'zijn' : 'is'} dan de maat voor de hele gevel. ` : '';
+  const p2pG = !!(s.inmeet?.p2pB || s.inmeet?.p2pH || (f.lijnen || []).some(l => l.p2p && l.maat > 0));
+  const stucTip = !x && (s.inmeet?.soort === 'stuc' || p2pG) && isOverzicht(f) && !mpRasterGezet(s, f.id) && (wzGevel(s).B || wzGevel(s).H) ? `${p2pG ? 'Gemeten met P2P' : 'Stucwerk'}: zet het gevelraster (▦ rechtsonder) op de 4 hoeken van de gevel, stoep en onderkant goot. Je ${p2pG ? 'met het statief gemeten' : 'gelaserde'} gevel${wzGevel(s).B ? `breedte ${Math.round(wzGevel(s).B)}` : ''}${wzGevel(s).B && wzGevel(s).H ? ' en -' : ''}${wzGevel(s).H ? `hoogte ${Math.round(wzGevel(s).H)}` : ''} cm ${wzGevel(s).B && wzGevel(s).H ? 'zijn' : 'is'} dan de maat voor de hele gevel. ` : p2pG && !x && isOverzicht(f) && !mpRasterGezet(s, f.id) ? 'Gemeten met P2P: zet het gevelraster (▦ rechtsonder) op de 4 hoeken van de gevel, stoep en onderkant goot. De P2P-maten op deze foto zijn dan de maat voor de hele gevel, ook boven. ' : '';
   if (!x && mpKoppelNodig(s, f)) { const snel = knOverzichten(s, f).length > 0, oudK = mpKoppelKeuze(s, f).length > 0;
     bk.innerHTML = `<div class="mphint">${stucTip}${mpStenenLeidend(s) ? MP_TEL_HINT : 'Deze foto heeft nog geen maat. ' + (snel ? 'Koppel: overzichtsfoto en deze foto naast elkaar, klik op beide de 4 hoeken van hetzelfde kozijn.' : 'Koppel hem aan een kozijn van de overzichtsfoto.')}</div><button class="mptc" id="mpkoppel" title="${snel ? 'Overzichtsfoto en detailfoto naast elkaar: klik op beide de 4 hoeken van hetzelfde kozijn' : 'Kies een kozijn van de overzichtsfoto'}">${mpStenenLeidend(s) ? 'Geen stenen? Koppel' : 'Koppel'}</button>${snel && oudK ? '<button class="mptc klaar" id="mpkoppelond" title="Kies een onderdeel dat al maten heeft en tik alleen hier de 4 hoeken">Via onderdeel</button>' : ''}${vierKnop}`;
     $('#mpkoppel', bk).onclick = () => snel ? knOpen() : mpKoppelStart(); const ko = $('#mpkoppelond', bk); if (ko) ko.onclick = () => mpKoppelStart(); $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
@@ -5422,7 +5422,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.14-1';
+const APP_VERSIE = '2026.12.14-2';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
