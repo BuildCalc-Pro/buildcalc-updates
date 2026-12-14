@@ -1432,8 +1432,9 @@ const fotoBewerkt = f => f.lijnen.length > 0 || (f.labels || []).length > 0 || (
 // Stucwerk: gevelbreedte (hoek tot hoek) en gevelhoogte (tot onderkant goot) zijn op kantoor de ijkmaat van het gevelraster.
 // Alles staat per map in s.inmeet; de steenmaat gaat ook naar de steenmaat van die gevel (en van het project als die nog leeg is).
 let WZ = null;
-const WZ_STAPPEN = ['Soort gevel', 'Overzichtsfoto', "Ingezoomde foto's", 'Laseren beneden'];
-const wzVan = s => { const i = (s.inmeet ??= {}); i.strekN ??= 5; i.stap ??= 0; return i; };
+const WZ_STAPPEN = ['Soort gevel', 'Overzichtsfoto', "Ingezoomde foto's", 'Laseren beneden', 'Statief (P2P)'];
+// Stap 5 (Statief) kwam er in december 2026 bij: een gevel die toen al klaar was (stap 4) blijft klaar (stap 5).
+const wzVan = s => { const i = (s.inmeet ??= {}); i.strekN ??= 5; i.stap ??= 0; if (!i.v5) { if (i.klaar && i.stap === 4) i.stap = 5; i.v5 = 1; } return i; };
 const wzCm = v => { const t = String(v ?? '').trim(); if (!t) return null; const n = /[+*x×]/i.test(t) ? getal(rekenSom(t)) : getal(t); return n > 0 && n < 100000 ? n : null; };
 const wzLaag = s => { const n = wzCm(s?.inmeet?.lagen10); return n ? n / 10 : null; };
 const wzStrek = s => { const i = s?.inmeet, n = wzCm(i?.strekCm); return n && i.strekN > 0 ? n / i.strekN : null; };
@@ -1461,11 +1462,11 @@ function wzOpen(p, s) {
   if (!s) return;
   if (!WZ) { WZ = { el: document.createElement('div') }; WZ.el.className = 'wz'; document.body.appendChild(WZ.el); }
   Object.assign(WZ, { p, s, doel: null }); wzVan(s); wzRender(); }
-function wzSluit() { if (!WZ) return; WZ.el.remove(); WZ = null; if (Laser.opMeting === wzLaser) Laser.opMeting = null; render(); }
+function wzSluit() { if (!WZ) return; WZ.el.remove(); WZ = null; Laser.p2p = false; if (Laser.opMeting === wzLaser) Laser.opMeting = null; render(); }
 // Andere gevel kiezen (of een nieuwe map maken).
 function wzKiesGevel(p, na) {
   const d = sheet(`<h2 style="margin:0 0 8px">Welke gevel?</h2><div class="card wzlijst">${p.submappen.map(s => { const i = s.inmeet;
-      return `<button class="srij" data-wzs="${s.id}"><span class="t"><b>${esc(volNaam(p, s))}</b><small>${i?.klaar ? '✓ klaar' : i?.soort ? `bezig, stap ${Math.min(4, (i.stap || 0) + 1)} van 4` : 'nog niet begonnen'} · ${s.fotos.length === 1 ? '1 foto' : s.fotos.length + " foto's"}</small></span>${i?.klaar ? '<span class="spil ok">✓</span>' : ''}</button>`; }).join('')}
+      return `<button class="srij" data-wzs="${s.id}"><span class="t"><b>${esc(volNaam(p, s))}</b><small>${i?.klaar ? '✓ klaar' : i?.soort ? `bezig, stap ${Math.min(5, (i.stap || 0) + 1)} van 5` : 'nog niet begonnen'} · ${s.fotos.length === 1 ? '1 foto' : s.fotos.length + " foto's"}</small></span>${i?.klaar ? '<span class="spil ok">✓</span>' : ''}</button>`; }).join('')}
       <button class="srij" id="wzNieuw"><span class="t" style="color:var(--a2);font-weight:600">＋ Nieuwe map</span></button></div>`);
   d.querySelectorAll('[data-wzs]').forEach(b => b.onclick = () => { sluit(d); const s = p.submappen.find(x => x.id === b.dataset.wzs); (na || wzOpen)(p, s); });
   $('#wzNieuw', d).onclick = async () => { sluit(d); const naam = await vraagNaam('Nieuwe map', p); if (!naam) return;
@@ -1489,7 +1490,10 @@ function wzKlaarOpLocatie(p) {
 function wzLaser(m) {
   if (!WZ?.doel) return toast(`Gemeten: ${wzNl(m * 100)} cm. Tik eerst op het vak waar de maat in moet.`);
   const inp = WZ.el.querySelector(`[data-wzv="${WZ.doel}"]`), v = wzNl(m * 100);
-  wzVan(WZ.s)[WZ.doel] = v; if (inp) inp.value = v; wzMaatNa(); toast(`DISTO: ${v} cm`);
+  const i = wzVan(WZ.s); i[WZ.doel] = v; if (inp) inp.value = v;
+  // Gevelmaat in de stap Statief: gemeten met point-to-point. Op kantoor staat er dan "P2P" bij het raster.
+  if (Laser.p2p && /^gevel[BH]$/.test(WZ.doel)) i['p2p' + WZ.doel.slice(-1)] = true;
+  wzMaatNa(); toast(`DISTO${Laser.p2p ? ' P2P' : ''}: ${v} cm`);
   // Door naar het volgende lege vak.
   const vakken = [...WZ.el.querySelectorAll('[data-wzv]')], volg = vakken.slice(vakken.indexOf(inp) + 1).find(x => !x.value);
   if (volg) { WZ.doel = volg.dataset.wzv; volg.focus(); }
@@ -1497,7 +1501,8 @@ function wzLaser(m) {
 function wzMaatNa() { const { p, s } = WZ; wzSteenOpslaan(p, s); bewaar(); wzUitkomst(); wzVoet(); }
 function wzUitkomst() {
   const s = WZ.s, i = s.inmeet, el = WZ.el, l = wzLaag(s), st = wzStrek(s);
-  const a = $('#wzlaag', el), b = $('#wzstrekuit', el), w = $('#wzwaarsch', el);
+  const a = $('#wzlaag', el), b = $('#wzstrekuit', el), w = $('#wzwaarsch', el), gu = $('#wzgevuit', el), g = wzGevel(s);
+  if (gu) gu.innerHTML = g.B || g.H ? `Gevel <b>${g.B ? wzNl(g.B) : '?'}</b> × <b>${g.H ? wzNl(g.H) : '?'}</b> cm${i.p2pB || i.p2pH ? ' · P2P' : ''}` : 'Nog geen gevelmaat.';
   if (a) a.innerHTML = l ? `= <b>${wzNl(l, 2)} cm</b> per laag` : 'Voorbeeld: 62 cm is 6,2 cm per laag.';
   if (b) b.innerHTML = st ? `= <b>${wzNl(st, 2)} cm</b> per strek` : `Voorbeeld: ${i.strekN} strekken van ${i.strekN * 22} cm is 22 cm per strek.`;
   if (w) { const t = []; if (l && (l < 5.5 || l > 7.5)) t.push(`Een laag van ${wzNl(l)} cm is ongewoon (meestal 6 tot 6,7). Heb je echt 10 lagen gemeten?`);
@@ -1539,13 +1544,27 @@ function wzScherm() {
       <label class="wzveld">Gevelhoogte: DISTO tegen de gevel, recht omhoog naar de onderkant van de goot. Lukt dat niet, gebruik de hoogte-functie (cm)${maatVeld('gevelH', 'bijv. 900')}</label>
       <div class="wzklein">Lukt er één niet? Dan rekent de app met een gelaserd kozijn beneden.</div></div>`}
     <div class="wzhint" style="margin-top:14px">Kun je niets laseren? Zet een waterpas of baak tegen de gevel en maak de foto met de lat erop. Op kantoor is de lat dan je maat.</div>`,
-    kan: () => { const m = wzMist(s); return m.length ? { ok: false, mis: m.join(' en ') } : { ok: true, let: n ? 'Klaar met deze gevel? Druk op Gevel klaar.' : 'Let op: nog geen lasermaat op deze gevel. Toch klaar? Druk op Gevel klaar.' }; },
+    kan: () => { const m = wzMist(s); return m.length ? { ok: false, mis: m.join(' en ') } : { ok: true, let: n ? 'Klaar met laseren? Dan Volgende: het statief (mag).' : 'Let op: nog geen lasermaat op deze gevel. Toch verder? Druk op Volgende.' }; },
+    verder: 'Volgende' }; }
+  // Statief (mag): DISTO X6 op de DST 360-X. De DISTO meet zelf point-to-point (P2P waterpas): de uitkomst komt als maat binnen.
+  if (i.stap === 4) { const hoog = s.fotos.reduce((t, f) => t + (f.lijnen || []).filter(l => l.p2p && l.maat > 0).length, 0);
+    return { html: kop('Mag, hoeft niet', 'Meet de gevel met het statief', 'Met de DISTO op de DST 360-X meet je punten die je niet kunt aanraken: de goot, de gevelhoeken, kozijnen boven. Op kantoor staat het gevelraster dan op maat, ook boven.') +
+    `<div class="wzkaart"><b>1. Opstellen</b><div class="wzklein">Statief 5 à 10 m recht voor het midden van de gevel, het liefst waar je de overzichtsfoto maakte. DST 360-X erop, DISTO erin en waterpas zetten. Kies op de DISTO <b>P2P waterpas</b> (point to point). De DISTO rekent zelf de afstand tussen 2 punten uit; die stuurt hij naar de app.</div></div>
+    <div class="wzkaart"><b>2. Gevelmaten met P2P</b>
+      <label class="wzveld">Gevelbreedte: richt op de goot links, dan op de goot rechts. De horizontale afstand komt hier (cm)${maatVeld('gevelB', 'bijv. 762')}</label>
+      <label class="wzveld">Gevelhoogte: richt op de stoep, dan recht erboven op de onderkant van de goot. Het hoogteverschil komt hier (cm)${maatVeld('gevelH', 'bijv. 914')}</label>
+      <div class="wzuitk" id="wzgevuit"></div></div>
+    <div class="wzkaart"><b>3. Kozijnen boven (mag)</b><div class="wzklein">Tik op een foto, trek een lijn over het kozijn en meet met P2P de twee uiteinden. Een liggende lijn krijgt de horizontale afstand, een staande het hoogteverschil. Zulke maten krijgen "P2P" en tellen als lasermaat.</div>
+      ${wzDuim(s.fotos.filter(f => !f.controle), s, true)}<div class="wzuitk">${hoog ? `<b>${hoog}</b> ${hoog === 1 ? 'maat' : 'maten'} met P2P op deze gevel.` : 'Nog geen P2P-maat op een foto.'}</div></div>
+    <div class="wzhint" style="margin-top:14px">Komt er een andere waarde binnen dan het scherm van de DISTO toont? Typ hem dan over. Bij Instellingen, Metertest zie je wat de meter precies stuurt.</div>`,
+    kan: () => ({ ok: true, let: wzGevel(s).B && wzGevel(s).H ? 'Gevelmaten staan. Klaar met deze gevel? Druk op Gevel klaar.' : 'Geen statief bij je? Druk gewoon op Gevel klaar.' }),
     verder: 'Gevel klaar' }; }
   // Afgerond: overzicht en door naar de volgende gevel of Klaar op locatie.
   const andere = p.submappen.filter(x => x !== s), n = s.fotos.reduce((t, f) => t + wzLasers(f), 0), g = wzGevel(s);
   return { html: kop('Klaar', `${esc(s.naam)} is klaar`, '') +
     `<div class="wzkaart"><div class="wzuitk"><b>${ms ? 'Metselwerk' : 'Stucwerk'}</b> · ${ov.length} ${ov.length === 1 ? 'overzichtsfoto' : "overzichtsfoto's"} · ${dt.length} ingezoomd · ${n} ${n === 1 ? 'lasermaat' : 'lasermaten'}</div>
-      <div class="wzuitk">${ms ? `Steenmaat: <b>${wzNl(wzLaag(s), 2)} cm</b> per laag, <b>${wzNl(wzStrek(s), 2)} cm</b> per strek` : `Gevel: <b>${g.B ? wzNl(g.B) : '?'}</b> breed × <b>${g.H ? wzNl(g.H) : '?'}</b> hoog (cm)`}</div></div>
+      <div class="wzuitk">${ms ? `Steenmaat: <b>${wzNl(wzLaag(s), 2)} cm</b> per laag, <b>${wzNl(wzStrek(s), 2)} cm</b> per strek` : `Gevel: <b>${g.B ? wzNl(g.B) : '?'}</b> breed × <b>${g.H ? wzNl(g.H) : '?'}</b> hoog (cm)`}</div>
+      ${ms && (g.B || g.H) ? `<div class="wzuitk">Gevel: <b>${g.B ? wzNl(g.B) : '?'}</b> breed × <b>${g.H ? wzNl(g.H) : '?'}</b> hoog (cm)${i.p2pB || i.p2pH ? ' · P2P' : ''}</div>` : ''}</div>
     ${andere.length ? `<div class="label">VOLGENDE GEVEL</div><div class="card wzlijst">${andere.map(x => `<button class="srij" data-wzs="${x.id}"><span class="t"><b>${esc(volNaam(p, x))}</b><small>${x.inmeet?.klaar ? '✓ klaar' : x.inmeet?.soort ? 'bezig' : 'nog niet begonnen'}</small></span>${x.inmeet?.klaar ? '<span class="spil ok">✓</span>' : '<span class="pijl">▸</span>'}</button>`).join('')}</div>` : ''}
     <button class="outline" id="wzNieuwG" style="margin-top:12px;color:var(--gold)">＋ Nog een gevel (nieuwe map)</button>`,
     kan: () => ({ ok: true, let: 'Alle gevels gehad? Dan Klaar op locatie.' }), verder: '✓ Klaar op locatie' };
@@ -1560,9 +1579,9 @@ function wzRender() {
   if (!p.submappen.includes(s)) return wzSluit();
   const r = WZ.r = wzScherm(), el = WZ.el, st = i.stap, y = $('#wzin', el)?.scrollTop || 0, zelfde = WZ.laatst === s.id + ':' + st; WZ.laatst = s.id + ':' + st;
   el.innerHTML = `<div class="wzkop"><div class="wzr1"><button class="iconbtn" id="wzx" aria-label="Stappenplan sluiten">${ic('back')}</button>
-      <div class="t"><b>${esc(volNaam(p, s))}</b><small>${esc(p.adres)}</small></div>${p.submappen.length > 1 || st === 4 ? '<button class="wzgev" id="wzgev">Andere gevel</button>' : ''}</div>
+      <div class="t"><b>${esc(volNaam(p, s))}</b><small>${esc(p.adres)}</small></div>${p.submappen.length > 1 || st === 5 ? '<button class="wzgev" id="wzgev">Andere gevel</button>' : ''}</div>
       <div class="wzbalk">${WZ_STAPPEN.map((_, k) => `<i class="${k < st ? 'af' : k === st ? 'nu' : ''}"></i>`).join('')}</div>
-      <div class="wzstap"><b>Op locatie</b>${st < 4 ? `Stap ${st + 1} van 4 · ${WZ_STAPPEN[st]}` : 'Gevel klaar'}</div></div>
+      <div class="wzstap"><b>Op locatie</b>${st < 5 ? `Stap ${st + 1} van 5 · ${WZ_STAPPEN[st]}` : 'Gevel klaar'}</div></div>
     <div class="wzin" id="wzin">${r.html}</div>
     <div class="wzvoet"><div class="in"><div class="wznodig" id="wznodig"></div><div class="wzknop"><button class="outline" id="wzterug">${st === 0 ? 'Sluiten' : 'Terug'}</button><button class="primary" id="wzverder">${r.verder || 'Volgende'}</button></div></div></div>`;
   if (zelfde) $('#wzin', el).scrollTop = y;
@@ -1572,8 +1591,8 @@ function wzRender() {
   if ($('#wzgev', el)) $('#wzgev', el).onclick = () => wzKiesGevel(p);
   $('#wzterug', el).onclick = () => st === 0 ? wzSluit() : ga(st - 1);
   $('#wzverder', el).onclick = () => {
-    if (st < 3) return ga(st + 1);
-    if (st === 3) { i.klaar = true; return ga(4); }
+    if (st < 4) return ga(st + 1);
+    if (st === 4) { i.klaar = true; return ga(5); }
     if (!wzKlaarOpLocatie(p)) return;
     p.modus = 'kantoor'; delete p.kiesMappen; bewaar(); wzSluit(); toast('Klaar op locatie. Op kantoor werk je de foto\'s verder uit.'); };
   el.querySelectorAll('[data-wzsoort]').forEach(b => b.onclick = () => { i.soort = b.dataset.wzsoort; bewaar(); ga(1); });
@@ -1585,11 +1604,13 @@ function wzRender() {
     const nw = { id: nieuwId(), naam, aangemaakt: new Date().toISOString(), fotos: [], notities: [] }; p.submappen.push(nw); ordenMappen(p); bewaar(); render(); wzOpen(p, nw); };
   el.querySelectorAll('[data-wzsn]').forEach(b => b.onclick = () => { i.strekN = Math.max(1, Math.min(20, (i.strekN || 5) + +b.dataset.wzsn)); wzSteenOpslaan(p, s); bewaar(); wzRender(); });
   el.querySelectorAll('[data-wzv]').forEach(inp => { inp.onfocus = () => { WZ.doel = inp.dataset.wzv; };
-    inp.oninput = () => { i[inp.dataset.wzv] = inp.value; wzMaatNa(); };
+    inp.oninput = () => { i[inp.dataset.wzv] = inp.value; if (/^gevel[BH]$/.test(inp.dataset.wzv)) delete i['p2p' + inp.dataset.wzv.slice(-1)]; wzMaatNa(); };
     inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); }; });
   el.querySelectorAll('[data-wzd]').forEach(b => b.onclick = () => { WZ.doel = b.dataset.wzd; const inp = el.querySelector(`[data-wzv="${WZ.doel}"]`);
     if (Laser.status === 'verbonden') { inp?.focus(); toast('Druk op de meetknop van de DISTO.'); } else { Laser.knop(); toast('Lasermeter verbinden… Daarna de meetknop indrukken.'); } });
-  if (st === 3) { Laser.opMeting = wzLaser; wzUitkomst(); }
+  if (st === 3 || st === 4) { Laser.opMeting = wzLaser; wzUitkomst(); }
+  // Op het statief meet de DISTO point-to-point: maten op een lijn (foto openen vanuit deze stap) krijgen dan "P2P".
+  Laser.p2p = st === 4;
   wzVoet();
 }
 function renderSubmap(m, p, s) {
@@ -3266,7 +3287,8 @@ function mpBalk() {
   const vierKnop = `<button class="mptc" id="mpvierknop" title="Tik de 4 hoeken aan in plaats van 2 lijnen te trekken">⬚ 4 hoeken</button>`;
   if (!x && typeof V !== 'undefined' && V?.s === s && V.telDeel && mpOndOp(f, V.telDeel)) { bk.innerHTML = `<div class="mphint">Delen in ${esc(V.telDeel)}: trek de breedte en de hoogte van het raam.</div>${vierKnop}<button class="mptc" id="mpdeelklaar">Klaar</button>`; $('#mpvierknop', bk).onclick = () => mpVierStart(true);
     $('#mpdeelklaar', bk).onclick = () => { V.telDeel = null; V.telNu = null; V.ond = null; MP.ond = null; MP.ondV = null; MP.sel = null; tekenUI(); mpTeken(); }; return; }
-  const stucTip = !x && s.inmeet?.soort === 'stuc' && isOverzicht(f) && !mpRasterGezet(s, f.id) && (wzGevel(s).B || wzGevel(s).H) ? `Stucwerk: zet het gevelraster (▦ rechtsonder) op de 4 hoeken van de gevel, stoep en onderkant goot. Je gelaserde gevel${wzGevel(s).B ? `breedte ${Math.round(wzGevel(s).B)}` : ''}${wzGevel(s).B && wzGevel(s).H ? ' en -' : ''}${wzGevel(s).H ? `hoogte ${Math.round(wzGevel(s).H)}` : ''} cm ${wzGevel(s).B && wzGevel(s).H ? 'zijn' : 'is'} dan de maat voor de hele gevel. ` : '';
+  const p2pG = !!(s.inmeet?.p2pB || s.inmeet?.p2pH);
+  const stucTip = !x && (s.inmeet?.soort === 'stuc' || p2pG) && isOverzicht(f) && !mpRasterGezet(s, f.id) && (wzGevel(s).B || wzGevel(s).H) ? `${p2pG ? 'Gemeten met P2P' : 'Stucwerk'}: zet het gevelraster (▦ rechtsonder) op de 4 hoeken van de gevel, stoep en onderkant goot. Je ${p2pG ? 'met het statief gemeten' : 'gelaserde'} gevel${wzGevel(s).B ? `breedte ${Math.round(wzGevel(s).B)}` : ''}${wzGevel(s).B && wzGevel(s).H ? ' en -' : ''}${wzGevel(s).H ? `hoogte ${Math.round(wzGevel(s).H)}` : ''} cm ${wzGevel(s).B && wzGevel(s).H ? 'zijn' : 'is'} dan de maat voor de hele gevel. ` : '';
   if (!x && mpKoppelNodig(s, f)) { const snel = knOverzichten(s, f).length > 0, oudK = mpKoppelKeuze(s, f).length > 0;
     bk.innerHTML = `<div class="mphint">${stucTip}${mpStenenLeidend(s) ? MP_TEL_HINT : 'Deze foto heeft nog geen maat. ' + (snel ? 'Koppel: overzichtsfoto en deze foto naast elkaar, klik op beide de 4 hoeken van hetzelfde kozijn.' : 'Koppel hem aan een kozijn van de overzichtsfoto.')}</div><button class="mptc" id="mpkoppel" title="${snel ? 'Overzichtsfoto en detailfoto naast elkaar: klik op beide de 4 hoeken van hetzelfde kozijn' : 'Kies een kozijn van de overzichtsfoto'}">${mpStenenLeidend(s) ? 'Geen stenen? Koppel' : 'Koppel'}</button>${snel && oudK ? '<button class="mptc klaar" id="mpkoppelond" title="Kies een onderdeel dat al maten heeft en tik alleen hier de 4 hoeken">Via onderdeel</button>' : ''}${vierKnop}`;
     $('#mpkoppel', bk).onclick = () => snel ? knOpen() : mpKoppelStart(); const ko = $('#mpkoppelond', bk); if (ko) ko.onclick = () => mpKoppelStart(); $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
@@ -3545,7 +3567,7 @@ function mpRasterBalk(bk) {
   // Controle: bekende maten op deze foto (referentie, lasermaat, ingebrande pijl) gemeten met het raster.
   const bekend = mpBekend(s, f);
   const e = mpRaster(s, f.id), ctl = e && (r.B > 0 || r.H > 0) ? bekend.filter(k => !(e.verstopt?.refs || []).some(z => z.a === k.a || JSON.stringify(z.a) === JSON.stringify(k.a))).map(k => ({ ...k, nu: mpRasterCm(e, k.a, k.b, k.r) })).filter(k => k.nu && Math.abs(k.nu - k.cm) >= 1 && (k.r === 'h' ? r.B > 0 : r.H > 0)) : [];
-  const ph = (k, w) => e && e.bron[k] === 'gevel' ? `${Math.round(e[k])} gelaserd` : e && e.bron[k] !== 'typ' ? `≈${Math.round(e[k])}${e.bron[k] === 'foto' ? ` (foto ${e.bron.foto})` : ''}` : w;
+  const ph = (k, w) => e && e.bron[k] === 'gevel' ? `${Math.round(e[k])} ${s.inmeet?.['p2p' + k] ? 'P2P' : 'gelaserd'}` : e && e.bron[k] !== 'typ' ? `≈${Math.round(e[k])}${e.bron[k] === 'foto' ? ` (foto ${e.bron.foto})` : ''}` : w;
   bk.innerHTML = `<span class="mprich">▦</span><span class="mpl" title="Breedte van het raster, tussen de 4 hoeken">↔<span class="mpwoord"> breedte</span></span><input id="mprb" inputmode="decimal" autocomplete="off" value="${esc(r.B ?? '')}" placeholder="${ph('B', 'auto')}" title="Echte breedte van het raster in cm (bijv. je lasermaat). Leeg = uit je lasermaten"><span class="mpl" title="Hoogte van het raster, tussen de 4 hoeken">↕<span class="mpwoord"> hoogte</span></span><input id="mprh" inputmode="decimal" autocomplete="off" value="${esc(r.H ?? '')}" placeholder="${ph('H', 'auto')}" title="Echte hoogte van het raster in cm (bijv. je lasermaat). Leeg = uit je lasermaten"><span class="mpl">cm</span>
     ${ctl.slice(0, 2).map((k, i) => `<button class="mpijk" data-ijk="${i}" title="Tik om het raster hierop te ijken">${k.r === 'h' ? '↔' : '↕'}${k.cm}→${Math.round(k.nu)}</button>`).join('')}
     ${e?.verstopt || s.mp.verstopt === false ? `<button class="mpijk" id="mpverst" title="Kozijnen zitten deels achter het metselwerk en de waterslag. Geleerd uit je lasermaten van kozijnen op deze gevel. Tik om aan of uit te zetten.">${s.mp.verstopt === false ? 'Achter muur: uit' : `Achter muur${e.verstopt.h ? ` ↔+${e.verstopt.h}` : ''}${e.verstopt.v ? ` ↕+${e.verstopt.v}` : ''}`}</button>` : ''}
@@ -3867,12 +3889,14 @@ function laserOpLijn(m) {
   const f = foto(), lijnen = f.lijnen;
   const lijn = lijnen.find(l => l.id === V.sel) || sjNu(f) || volgendeOpenLijn(lijnen, null);
   if (!lijn) return toast(`Gemeten: ${formatMeter(m)}. Teken eerst een lijn om de maat op te zetten.`);
-  delete lijn.stenen; delete lijn.uitRef; lijn.maat = m; lijn.bron = 'laser'; bewaar();
+  delete lijn.stenen; delete lijn.uitRef; lijn.maat = m; lijn.bron = 'laser'; if (Laser.p2p) lijn.p2p = true; else delete lijn.p2p; bewaar();
+  // Een liggende maat die met een scheve meter is gemeten is te lang (geldt niet voor P2P: de DISTO rekent dan zelf horizontaal).
+  const hl = Laser.hellingNu(), schuin = !Laser.p2p && hl != null && lijn.richting === 'horizontaal' && Math.abs(hl) > 3 ? ` Let op: de DISTO stond ${Math.round(Math.abs(hl))}° schuin, de maat is dan te lang.` : '';
   // Sjabloon (trapwand, plafond): de gouden balk zegt wat de volgende is; kort trillen = maat binnen.
   if (lijn.rol) { trilKort(); V.sel = null; tekenUI(); return; }
   const volgende = volgendeOpenLijn(lijnen, lijn);
   V.sel = volgende?.id ?? null; tekenUI();
-  toast(`${formatMeter(m)} opgeslagen` + (volgende ? `. Nu de ${volgende.richting === 'horizontaal' ? 'horizontale' : 'verticale'} lijn` : '. Alle lijnen op deze foto zijn gemeten'));
+  toast(`${formatMeter(m)}${lijn.p2p ? ' (P2P)' : ''} opgeslagen` + (volgende ? `. Nu de ${volgende.richting === 'horizontaal' ? 'horizontale' : 'verticale'} lijn` : '. Alle lijnen op deze foto zijn gemeten') + schuin, schuin ? 6000 : undefined);
 }
 function losUit() { if (!V) return; V.los = false; V.el.classList.remove('los'); tekenUI(); requestAnimationFrame(() => V && schik()); }
 function sluitViewer() { Laser.opMeting = null; window.removeEventListener('resize', schik); V?.el.remove(); V = null; render(); }
@@ -3972,7 +3996,7 @@ function tekenUI2() {
       $(`[data-xplus=${r}]`, st).onclick = () => zetAantal(l, lijnAantal(l) + 1);
       $(`[data-xnum=${r}]`, st).onchange = e => zetAantal(l, e.target.value); }
     if ($('#gmsteenl', st)) $('#gmsteenl', st).onclick = () => gmSteenInvullen(V.s, () => tekenUI());
-    if ($('#lwis', st)) $('#lwis', st).onclick = () => { delete lijn.uitRef; lijn.maat = null; lijn.bron = null; delete lijn.stenen; bewaar(); tekenUI(); };
+    if ($('#lwis', st)) $('#lwis', st).onclick = () => { delete lijn.uitRef; lijn.maat = null; lijn.bron = null; delete lijn.stenen; delete lijn.p2p; bewaar(); tekenUI(); };
     $('#lmaat', st).onclick = () => lijn && maatSheet(lijn);
     // Een lijn met een maat gaat nooit weg: alleen aanpassen (verslepen, maat wijzigen, opnieuw laseren). Lege lijnen mogen weg.
     $('#lweg', st).onclick = async () => { const id = V.sel, l = f.lijnen.find(x => x.id === id);
@@ -4171,7 +4195,7 @@ const stenenTekst = l => ligtLijn(l)
 // Maat met het verstopte deel erbij (kozijn boven): "161 cm (+3)".
 const verstoptLabel = (f, l) => { const o = l.maat != null ? verstoptBij(f, l) : 0, oz = l.uitRef && l.maat != null ? '≈' : '';
   return o ? `${oz}${maatLabel(Math.round((l.maat + o / 100) * 1000) / 1000)} (+${o})` : oz + maatLabel(l.maat); };
-const lijnLabel = (l, fo = V && foto()) => l.lagen10 ? `10 lagen ${maatLabel(l.maat)}` : l.vlakRef ? `vlak ${maatLabel(l.maat)}` : l.hoek ? `◣ ${l.hoekB ? `≈${Math.round(l.hoekB * 100)}×${Math.round(l.hoekD * 100)}` : 'hoek'}` : (l.aftrek ? '− ' : '') + (l.kozijn ? fotoLetter(l.kozijn) + ' ' : '') + (l.uitRef && l.maat == null ? 'foto' : l.maat === 0 && l.bron === 'geen' ? 'geen' : verstoptLabel(fo, l)) + (lijnAantal(l) >= 1 ? ` (x${lijnAantal(l)})` : '');
+const lijnLabel = (l, fo = V && foto()) => l.lagen10 ? `10 lagen ${maatLabel(l.maat)}` : l.vlakRef ? `vlak ${maatLabel(l.maat)}` : l.hoek ? `◣ ${l.hoekB ? `≈${Math.round(l.hoekB * 100)}×${Math.round(l.hoekD * 100)}` : 'hoek'}` : (l.aftrek ? '− ' : '') + (l.kozijn ? fotoLetter(l.kozijn) + ' ' : '') + (l.uitRef && l.maat == null ? 'foto' : l.maat === 0 && l.bron === 'geen' ? 'geen' : verstoptLabel(fo, l)) + (l.p2p && l.maat != null ? ' P2P' : '') + (lijnAantal(l) >= 1 ? ` (x${lijnAantal(l)})` : '');
 // "4 stijlen", "vier stijlen", "2 tussendorpels" uit een ingesproken of getypte tekst.
 function splitsAantal(tekst) {
   const woorden = { een: 1, 'één': 1, twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, zeven: 7, acht: 8, negen: 9, tien: 10 };
@@ -5398,7 +5422,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.08-7';
+const APP_VERSIE = '2026.12.14-1';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -5511,11 +5535,14 @@ async function zoekUpdate(handmatig = false) {
 // Elke meter heeft een of meer meetkanalen. Oudere DISTO's sturen de afstand op 3ab10101,
 // nieuwere (zoals de D2) op 3ab1010d. Vinden we geen bekend kanaal, dan luisteren we op elk
 // kanaal van de service dat meldingen stuurt en lezen alleen berichten van precies 4 bytes.
+// De DISTO X-serie (X3, X4, X6) stuurt op 3ab1010d een basismeting: afstand (m) en helling (radialen).
+// Met de DST 360(-X) komt er ook een point-to-point-bericht op 3ab1010f. Hoe dat is opgebouwd publiceert Leica niet:
+// dat kanaal geeft geen maat, maar komt wel in de Metertest (Instellingen) te staan, zodat we het kunnen uitzoeken.
 const disto = id => `3ab101${id}-f831-4395-b29d-570977d5bf94`;
 const float32 = (dv, o) => { if (dv.byteLength < o + 4) return null; const v = dv.getFloat32(o, true); return v > 0 && v < 300 ? v : null; };
 const LASER_PROTOCOLLEN = [
-  { merk: 'Leica DISTO', service: disto('00'), kanalen: [disto('01'), disto('0d')], vrij: true,
-    decodeer: (dv, bekend) => bekend || dv.byteLength === 4 ? float32(dv, 0) : null },
+  { merk: 'Leica DISTO', service: disto('00'), kanalen: [disto('01'), disto('0d'), disto('0f')], vrij: true,
+    decodeer: (dv, bekend, kan) => kan === disto('0f') ? null : bekend || dv.byteLength === 4 ? float32(dv, 0) : null },
   { merk: 'Bosch GLM', service: '02a6c0d0-0451-4000-b000-fb3210111989', kanalen: ['02a6c0d1-0451-4000-b000-fb3210111989'],
     start: [0xC0, 0x55, 0x02, 0x01, 0x00, 0x1A],
     decodeer: dv => (dv.byteLength >= 11 && dv.getUint8(0) === 0xC0 && dv.getUint8(1) === 0x55 && dv.getUint8(2) === 0x10 && dv.getUint8(3) === 0x06)
@@ -5527,7 +5554,18 @@ const metLimiet = (p, ms, tekst) => Promise.race([p, wacht(ms).then(() => { thro
 const LASER_NAAM = /disto|leica|glm|bosch|plr|stabila|hilti|pd-|dewalt|makita|laser/i;
 const Laser = {
   status: 'los', naam: null, fout: null, device: null, luisteraars: new Set(), opMeting: null, laatste: 0, poging: 0, sluitKiezer: null,
+  // p2p: de meter staat op het statief en meet point-to-point (stap Statief): een maat op een lijn krijgt dan "P2P".
+  // log: de laatste berichten van de meter, ruw, voor de Metertest. helling: hoek van de laatste basismeting (graden).
+  p2p: false, log: [], opLog: null, helling: null,
   melden() { [...this.luisteraars].forEach(f => f()); },
+  ruw(kan, dv, m) {
+    const k = String(kan || '').toLowerCase(), bytes = [...new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)];
+    if (k === disto('0d') && dv.byteLength >= 8) { const r = dv.getFloat32(4, true); if (isFinite(r) && Math.abs(r) <= 1.6) this.helling = { deg: r * 180 / Math.PI, t: Date.now() }; }
+    this.log.unshift({ t: Date.now(), kan: k.slice(4, 8) || '?', hex: bytes.map(b => b.toString(16).padStart(2, '0')).join(' '), m });
+    this.log.length = Math.min(this.log.length, 40); this.opLog?.();
+  },
+  // Helling van de meting die nu binnenkomt (alleen als hij net is gemeten), in graden.
+  hellingNu() { return this.helling && Date.now() - this.helling.t < 1500 ? this.helling.deg : null; },
   // Android meldt de services soms pas een moment na het verbinden; daarom een paar pogingen.
   async zoekService(device) {
     let fout;
@@ -5594,7 +5632,7 @@ const Laser = {
       for (const ch of kanalen) {
         const bekend = proto.kanalen.includes(ch.uuid.toLowerCase());
         await ble.addListener(`notification|${id}|${svc.uuid}|${ch.uuid}`, ({ value }) => {
-          const m = proto.decodeer(uitHex(value), bekend);
+          const dv = uitHex(value), m = proto.decodeer(dv, bekend, ch.uuid.toLowerCase()); this.ruw(ch.uuid, dv, m);
           if (m == null || Date.now() - this.laatste < 500) return;
           this.laatste = Date.now();
           this.opMeting?.(Math.round(m * 10000) / 10000);
@@ -5712,7 +5750,7 @@ const Laser = {
       for (const ch of kanalen) {
         const bekend = proto.kanalen.includes(ch.uuid.toLowerCase());
         ch.addEventListener('characteristicvaluechanged', e => {
-          const m = proto.decodeer(e.target.value, bekend);
+          const m = proto.decodeer(e.target.value, bekend, ch.uuid.toLowerCase()); this.ruw(ch.uuid, e.target.value, m);
           // Sommige meters sturen dezelfde meting op twee kanalen: binnen een halve seconde negeren.
           if (m == null || Date.now() - this.laatste < 500) return;
           this.laatste = Date.now();
@@ -5741,6 +5779,22 @@ function laserKnopHtml() {
   return `<button class="outline" data-laser style="color:${kleur};border-color:${kleur}">${ic(icoon)} ${tekst}</button>
     ${Laser.fout ? `<div class="melding fout">${esc(Laser.fout)}</div>` : ''}
     ${Laser.status === 'verbonden' ? '<div class="melding ok">Druk op de meetknop van de lasermeter: de maat wordt direct opgeslagen en de volgende open lijn gekozen.</div>' : ''}`;
+}
+// Metertest: laat per meting zien wat de lasermeter via Bluetooth stuurt (ruwe bytes per kanaal). Zo is te zien of een
+// nieuwe meter (zoals de DISTO X6 met de DST 360-X) goed binnenkomt, en wat hij bij point-to-point stuurt.
+function metertest() {
+  const s = sheet(`<h2>Metertest</h2><div class="melding" id="mtst"></div><div id="mtlog" style="max-height:45vh;overflow:auto;font:12px/1.45 ui-monospace,monospace"></div>
+    <div class="actions"><button id="mtkop">Kopiëren</button><button id="mtleeg">Leegmaken</button><button id="mtdicht">Sluiten</button></div>`);
+  const teken = () => {
+    if (!s.isConnected) { if (Laser.opLog === teken) Laser.opLog = null; return; }
+    $('#mtst', s).textContent = Laser.status === 'verbonden' ? `${Laser.naam} verbonden. Meet een paar keer, ook met point-to-point op het statief. Schrijf erbij wat het scherm van de meter toonde.` : 'Koppel eerst de lasermeter (knop hierboven in Instellingen).';
+    $('#mtlog', s).innerHTML = Laser.log.length ? Laser.log.map(x => `<div style="padding:4px 0;border-bottom:1px solid var(--surface-high)"><b>${new Date(x.t).toLocaleTimeString('nl-NL')}</b> · kanaal ${esc(x.kan)} · ${x.m != null ? `<span style="color:var(--ok)">${wzNl(x.m * 100)} cm</span>` : '<span style="color:var(--muted)">geen maat</span>'}<br>${esc(x.hex)}</div>`).join('') : '<div style="color:var(--muted)">Nog niets ontvangen.</div>';
+  };
+  Laser.opLog = teken; teken();
+  $('#mtkop', s).onclick = async () => { const t = Laser.log.map(x => `${new Date(x.t).toISOString()} ${x.kan} ${x.m != null ? (x.m * 100).toFixed(1) + 'cm' : '-'} | ${x.hex}`).join('\n');
+    try { await navigator.clipboard.writeText(`${Laser.naam || 'meter'} ${APP_VERSIE}\n${t}`); toast('Gekopieerd. Plak het in een bericht.'); } catch { toast('Kopiëren lukt hier niet.'); } };
+  $('#mtleeg', s).onclick = () => { Laser.log = []; teken(); };
+  $('#mtdicht', s).onclick = () => { Laser.opLog = null; sluit(s); };
 }
 function koppelLaserKnop(el) {
   el.querySelectorAll('[data-laser]').forEach(b => b.onclick = () => Laser.knop());
@@ -5815,8 +5869,8 @@ function maatSheet(lijn) {
       if (vraag) { gevraagd = inp.value; melding.textContent = `${vraag} Klopt ${rest} cm toch, tik dan nog een keer op Opslaan.`; melding.classList.add('fout'); return; } }
     if (aantal != null) lijn.aantal = aantal;
     if (rest) { inp.value = rest; const maat = naarMaat(); if (maat == null) { melding.textContent = soort === 'cm' ? 'Vul een maat in cm in, bijvoorbeeld 120, of een som zoals 590+125.' : 'Vul een aantal in, bijvoorbeeld 12.'; melding.classList.add('fout'); return; }
-      if (lijn.stenen && Math.abs(maat - lijn.maat) > 0.004) delete lijn.stenen; delete lijn.uitRef; lijn.maat = maat; lijn.bron = bron; }
-    else if (aantal == null) { delete lijn.uitRef; lijn.maat = null; lijn.bron = null; delete lijn.stenen; }
+      if (lijn.stenen && Math.abs(maat - lijn.maat) > 0.004) delete lijn.stenen; delete lijn.uitRef; if (Math.abs(maat - lijn.maat) > 0.004) delete lijn.p2p; lijn.maat = maat; lijn.bron = bron; }
+    else if (aantal == null) { delete lijn.uitRef; lijn.maat = null; lijn.bron = null; delete lijn.stenen; delete lijn.p2p; }
     bewaar(); afsluiten(); tekenUI();
   };
   const afsluiten = () => { Laser.opMeting = V ? laserOpLijn : null; Laser.luisteraars.delete(laserUpdate); sluit(s); };
@@ -9132,7 +9186,7 @@ function renderInstellingen(m) {
   $('#iTerug', m).onclick = backupTerugzetten;
   $('#iDrive', m).onclick = backupNaarDrive;
   if ($('#iUpd', m)) $('#iUpd', m).onclick = () => zoekUpdate(true);
-  const vak = $('#iLaser', m), laser = () => { if (!vak.isConnected) { Laser.luisteraars.delete(laser); return; } vak.innerHTML = laserKnopHtml(); koppelLaserKnop(vak); };
+  const vak = $('#iLaser', m), laser = () => { if (!vak.isConnected) { Laser.luisteraars.delete(laser); return; } vak.innerHTML = laserKnopHtml() + '<button class="ghost" id="iMetertest" style="margin-top:8px">Metertest: wat stuurt de meter?</button>'; koppelLaserKnop(vak); $('#iMetertest', vak).onclick = metertest; };
   Laser.luisteraars.add(laser); laser();
   const bij = () => { if (!m.isConnected || tab !== 'instellingen' || !$('#iUpd', m) && Native) { UPD.luisteraars.delete(bij); return; } UPD.luisteraars.delete(bij); render(); };
   UPD.luisteraars.add(bij);
