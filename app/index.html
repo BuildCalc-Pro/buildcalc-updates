@@ -782,6 +782,8 @@ function openPagina(soort, p, s) {
     <div class="t"><b>${{ topcalc: 'Topcalc-lijst' }[soort] || 'Rapport'}</b><small>${esc(p.adres)}</small></div></div><div class="pbody"></div>`;
   document.body.appendChild(el);
   PAG = { soort, el, body: $('.pbody', el) };
+  // Topcalc-lijst: wat je op de foto's hebt gemeten staat er meteen in (en is bijgewerkt), zonder eerst op een knop te drukken.
+  if (soort === 'topcalc') try { tcVanFotos(p); } catch (e) { console.warn(e); }
   $('#pgTerug', el).onclick = () => sluitPagina();
   render();
 }
@@ -3748,7 +3750,8 @@ function ondNaarTopcalc(s, f, o) {
     if (d === o && delen.length > 1 && !rij.b && !rij.h && !c.code) return;   // kozijn zonder maten en code: alleen de delen
     let r = lijst.find(x => x.ond === sleutel);
     if (!r) { r = { id: nieuwId(), n: '1', ond: sleutel, foto: f.id }; lijst.push(r); }
-    Object.assign(r, rij); if (rij.n == null) r.n = String(d.aantal || 1); uit.push(r);
+    // Aantal zelf aangepast in de lijst: dat blijft staan, ook als de lijst opnieuw van de foto's wordt gevuld.
+    const nZelf = r.nZelf && r.n; Object.assign(r, rij); if (nZelf) r.n = nZelf; else if (rij.n == null) r.n = String(d.aantal || 1); uit.push(r);
   });
   bewaar(); return uit;
 }
@@ -3797,11 +3800,19 @@ function gmFotoKnopKoppel(m, p) {
   m.querySelectorAll('[data-tcfotomap]').forEach(b => b.onclick = () => gmFotosNaarLijst(m, p, p.submappen.find(s => s.id === b.dataset.tcfotomap)));
   const k = m.querySelector('#tcFotos'); if (k) k.onclick = () => gmFotosNaarLijst(m, p, null);
 }
+// Alles wat op de foto's gemeten is in de Topcalc-lijst zetten (en bijwerken). Regels van een onderdeel dat niet meer
+// bestaat of niets meer heeft (weggehaald, of het deel heeft geen maten en code meer) gaan eruit. Zelf getypte regels blijven.
+function tcVanFotos(p, alleen = null) {
+  const rijen = [], mappen = alleen ? [alleen] : p.submappen || [];
+  for (const { s, f, o } of gmFotoOnderdelen(p, alleen)) { try { if (typeof stenenHerreken === 'function') stenenHerreken(f); } catch (e) {}
+    rijen.push(...ondNaarTopcalc(s, f, o)); }
+  const nu = new Set(rijen);
+  for (const s of mappen) if (s.tc) s.tc = s.tc.filter(r => !r.ond || nu.has(r));
+  bewaar(); return rijen;
+}
 function gmFotosNaarLijst(m, p, alleen) {
-  { let n = 0, zonder = 0;
-    for (const { s, f, o } of gmFotoOnderdelen(p, alleen)) { try { if (typeof stenenHerreken === 'function') stenenHerreken(f); } catch (e) {}
-      for (const r of ondNaarTopcalc(s, f, o)) { n++; if (!r.code) zonder++; } }
-    bewaar(); renderTopcalc(m);
+  { const rijen = tcVanFotos(p, alleen), n = rijen.length, zonder = rijen.filter(r => !r.code).length;
+    renderTopcalc(m);
     toast(`${n} regel${n === 1 ? '' : 's'} van ${alleen ? alleen.naam : "alle gevels"} staan in de lijst.${zonder ? ` ${zonder} nog zonder code: klik op Code in die regel.` : ''} Daarna "CSV voor Topcalc".`, 7000); }
 }
 
@@ -5459,7 +5470,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.15-7';
+const APP_VERSIE = '2026.12.15-8';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -8355,7 +8366,7 @@ function renderTopcalc(m) {
     const zetUitkomst = tr => { const c = tr.querySelector('.tcuit'), r = tr.dataset.id ? rijVan(tr) : null; if (c) c.innerHTML = tcUitkomstHtml(r); };
     body.addEventListener('input', e => { const inp = e.target, tr = inp.closest('tr'); if (!inp.dataset.v) return;
       if (inp.dataset.v === 'type') { const pos = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange?.(pos, pos); }
-      const r = maakEcht(tr); r[inp.dataset.v] = inp.value;
+      const r = maakEcht(tr); r[inp.dataset.v] = inp.value; if (inp.dataset.v === 'n' && r.ond) r.nZelf = true;
       // Strekkend rekent zichzelf uit, net als in Topcalc: bij een m1-code (2 × breedte) + (2 × hoogte).
       // Typ je zelf iets in Strekkend (bijv. met extra stijlen erbij), dan blijft dat staan.
       if (inp.dataset.v === 'st') r.stAuto = false; else if (!r.bron) autoStrekkend(r, tr);
@@ -8378,7 +8389,7 @@ function renderTopcalc(m) {
         uit = String(Math.round(c)); }
       if (uit == null || uit === inp.value) return;
       const tr = inp.closest('tr'), r = rijVan(tr); if (!r) return;
-      inp.value = uit; r[v] = uit; if (v !== 'st' && !r.bron) autoStrekkend(r, tr); toonInfo(tr); zetUitkomst(tr); bewaar(); });
+      inp.value = uit; r[v] = uit; if (v === 'n' && r.ond) r.nZelf = true; if (v !== 'st' && !r.bron) autoStrekkend(r, tr); toonInfo(tr); zetUitkomst(tr); bewaar(); });
     body.addEventListener('focusout', bewaarNu);
     body.addEventListener('keydown', e => {
       if (e.key !== 'Enter' || !e.target.dataset.v) return; e.preventDefault();
