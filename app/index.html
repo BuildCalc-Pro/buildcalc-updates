@@ -2339,7 +2339,7 @@ function mpNieuwOnd(x) {
     nieuwOnderdeel(f, L, n); const o = mpOndOp(f, L); o.bestek = b; if (o.codes?.length && !o.codes.every(c => codePastBij(String(c.code).split(' ')[0], b))) delete o.codes;
     MP.wacht = null; MP.ond = L; if (x && MP.s.mp.lijn.includes(x)) x.ond = L; mpSpiegelAlles(MP.s, f.id); bewaar(); mpTeken();
     const c = await kiesBestekCode(b, `${b}-code voor ${L}${n ? ' ' + n : ''}`, o.codes?.[0]?.code || ''); if (c) { o.codes = [{ code: c, bestek: b }]; bewaar(); }
-    if (MP) { mpTeken(); toast(`Trek de breedte en de hoogte van ${L}${n ? ' ' + n : ''}.`); } }]));
+    if (MP && !x) mpMeetStart(L, o.codes?.[0]?.code); else if (MP) { mpTeken(); toast(`Trek de breedte en de hoogte van ${L}${n ? ' ' + n : ''}.`); } }]));
 }
 
 let MP = null;
@@ -2891,20 +2891,35 @@ const mpVierLijnen = (s, q) => (s.mp.lijn || []).filter(x => x.vier === q.id);
 function mpVierZet(s, q) {
   const [tl, tr, br, bl] = hoekVolgorde(q.p, q.iw, q.ih), r = mpRaster(s, q.fotoId);
   // Met raster: midden van de randen op de gevel zelf (perspectief), anders op de foto.
-  const mid = (a, b) => { if (r) { const g = mpOpGevel(r, a), h = mpOpGevel(r, b), m = g && h && mpVanGevel(r, [(g[0] + h[0]) / 2, (g[1] + h[1]) / 2]); if (m && isFinite(m[0]) && isFinite(m[1])) return m; } return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+  // Valt dat midden niet ongeveer halverwege de rand (raster dat niet bij dit vlak past, bijv. een deur onder de horizon
+  // van een scheef raster), dan gewoon het midden op de foto. Anders kwam er "te klein of te scheef" bij een gewone deur.
+  const bijRand = (m, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (!L2) return false;
+    const t = ((m[0] - a[0]) * dx + (m[1] - a[1]) * dy) / L2, d = Math.abs((m[0] - a[0]) * dy - (m[1] - a[1]) * dx) / L2; return t > .25 && t < .75 && d < .15; };
+  const mid = (a, b) => { if (r) { const g = mpOpGevel(r, a), h = mpOpGevel(r, b), m = g && h && mpVanGevel(r, [(g[0] + h[0]) / 2, (g[1] + h[1]) / 2]); if (m && isFinite(m[0]) && isFinite(m[1]) && bijRand(m, a, b)) return m; } return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
   for (const x of mpVierLijnen(s, q)) { if (x.vk === 'b') { x.a = mid(tl, bl); x.b = mid(tr, br); } else { x.a = mid(tl, tr); x.b = mid(bl, br); } x.iw = q.iw; x.ih = q.ih; }
 }
 // Welke index in q.p is linksboven, rechtsboven, rechtsonder, linksonder (q.p staat in aantik-volgorde).
 function mpVierRol(q) { const v = hoekVolgorde(q.p, q.iw, q.ih), rol = v.map(a => q.p.findIndex(b => b[0] === a[0] && b[1] === a[1]));
   return new Set(rol).size === 4 && !rol.includes(-1) ? rol : []; }
 function mpVierAlles(s, fid) { for (const q of mpVierOp(s, fid)) mpVierZet(s, q); }
+// Na een nieuw onderdeel meteen meten, zonder extra klik: de code bepaalt hoe. Een m1-code (strekkend) = Lijn,
+// anders (m², stuks, of nog geen code) = 4 hoeken. Wisselen kan daarna nog met de knoppen Lijn en ⬚ 4 hoeken.
+function mpMeetStart(L, code) {
+  if (!MP) return; MP.ond = L;
+  const z = code && zoekCode(String(code).trim()), m1 = z?.[1]?.eenheid === 'M1';
+  if (!m1) { MP.lijnAan = false; return mpVierStart(true); }
+  MP.vier = null; MP.vierNu = null; MP.sel = null;
+  const muis = matchMedia('(hover: hover) and (pointer: fine)').matches; if (muis) MP.lijnAan = true;
+  mpTeken(); toast(`m1-code: trek de lijn van ${L}${muis ? '' : ' met je vinger'}. Toch een vlak? Druk op ⬚ 4 hoeken.`, 5000);
+}
 function mpVierStart(aan, gevel = false) {
   if (aan && gevel && MP.R) mpZetRecht(false, true);
   MP.vier = aan ? [] : null; MP.vierGevel = !!(aan && gevel); MP.vierNu = null; if (aan) MP.sel = null; if (!aan || gevel) MP.koppel = null;
   if (aan && gevel) mpZoom(1, null, true);   // hele foto in beeld, zodat je alle 4 gevelhoeken ziet
   mpTeken();
   if (aan) toast(gevel ? 'Gevel rechttrekken: tik de 4 hoeken van de gevel aan (bij de dakgoot en bij de stoep). Daarna trekt de app hem meteen recht.'
-    : 'Tik de 4 hoeken van het kozijn, de deur of het raam aan. Houd vast en schuif voor een precieze hoek.', 5000);
+    : 'Tik de 4 hoeken van het kozijn, de deur of het raam aan. Houd vast en schuif voor een precieze hoek.'
+      + (matchMedia('(hover: hover) and (pointer: fine)').matches ? ' Alleen een lengte (m1)? Druk op Lijn.' : ''), 5000);
 }
 // Knop Stijlen: de app zoekt alle rechte stijlen en lijnen op de foto (kozijnranden, voegen, goten) en rekent daarmee
 // het vlak van de gevel recht, met de lens uit de foto. Dat wordt het gevelraster (met de juiste verhouding breedte/hoogte),
@@ -4128,7 +4143,7 @@ function tekenUI2() {
   // ＋ ONB, ＋ ONI, ＋ RDO, ＋ GOB, ＋ GOI: een nieuw onderdeel in dat bestek. De codekiezer toont alleen codes die erbij passen;
   // bij RDO typ je de code zoals in Topcalc.
   const plusOnderdeel = async b => {
-    const L = volgendeLetter(f);
+    const L = volgendeLetter(f), metLijn = typeof MP !== 'undefined' && !!MP?.wacht?.x;   // vanuit Maatpijlen met een al getrokken lijn
     const n = b === 'ONB' || b === 'ONI' ? await kiesOndSoort(f, L) : await vraagTekst(`${b}: onderdeel ${L}`, 'Naam', b === 'RDO' ? 'Bijv. Kozijn of Gevel' : b === 'RCB' ? 'Bijv. Gevel of Borstwering' : b.startsWith('G') ? 'Bijv. Raam dakkapel' : 'Bijv. Kozijn 1e verdieping of Voordeur', '', onderdeelNamen()); if (n == null) return;
     nieuwOnderdeel(f, L, n); V.ond = L; V.alles = false; V.sel = null;
     const o = ondVan(f).find(x => x.letter === L); if (o) { o.bestek = b; if (o.codes?.length && !o.codes.every(c => codePastBij(String(c.code).split(' ')[0], b))) delete o.codes; }
@@ -4138,6 +4153,8 @@ function tekenUI2() {
     if (c && o) { o.codes = [{ code: c, bestek: b }]; bewaar(); tekenUI(); }
     // Meteen in Lijn-stand: breedte en hoogte trekken (of zelf typen, zie de balk).
     V.modus = 'lijn'; V.sel = null; V.ond = L; tekenUI();
+    // In Maatpijlen: meteen 4 hoeken aantikken, zonder eerst nog op de knop ⬚ 4 hoeken te drukken.
+    if (!metLijn && typeof MP !== 'undefined' && MP && MP.s === V.s && MP.f === f && o && !isWand(o)) { MP.wacht = null; mpMeetStart(L, c); return; }
     toast(`Trek de breedte en de hoogte van ${L}${n ? ' ' + n : ''}${c ? ` (${b} ${c})` : ` (${b})`}. Lasermaten blijven referentie.`);
   };
   vx.querySelectorAll('[data-deelin]').forEach(k => k.onclick = e => { e.stopPropagation(); deelLijnStart(k.dataset.deelin); });
@@ -5431,7 +5448,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.15-4';
+const APP_VERSIE = '2026.12.15-5';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
