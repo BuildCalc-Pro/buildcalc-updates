@@ -2170,18 +2170,15 @@ function mpPijlSvg(x, W, H, kl, tekst, zs = 1, dik = 2.2, extra = '') {
     ${tekst ? `<text x="${mx}" y="${my}" transform="rotate(${hoek} ${mx} ${my})" dy="${-6 / zs}" text-anchor="middle" fill="${kl}" stroke="#000" stroke-width="${3.2 / zs}" paint-order="stroke" font-size="${14 / zs}" font-weight="700" pointer-events="none">${esc(tekst)}</text>` : ''}</g>`;
 }
 const MP_REF_KL = '#57E0D2', MP_KL = '#FFD54F', MP_NU = '#FF8A50';
-// Tekst bij de lijn: de maat, met R voor een referentie. Zonder referentie op deze foto: "ref?".
 // Project met onderdelen (lijst "Op deze foto"): alles gaat via de onderdelen naar Topcalc, niet ook nog los per lijn.
 const mpEenWeg = () => typeof V !== 'undefined' && !!V?.p?.simpel && V.s === MP?.s;
-function mpTekst(s, x) {
-  const v = mpWaarde(s, x), oz = mpIsLaser(x) ? '' : '≈';   // ≈ = maat uit de foto, niet gelaserd
-  if (x.soort === MP_REF) return `R ${v != null ? v + ' cm' : '? cm'}`;
-  // Losse lijn met lasermaat = referentie: geen naam (geen K1), alleen de maat. Herkenbaar aan de andere kleur.
-  if (mpLosRef(x)) return `${v} cm`;
-  if (mpOndVan(x)) { const f = mpFotoVan(s, x), o = v != null && f ? verstoptBij(f, (f.lijnen || []).find(l => l.mp === x.id)) : 0;
-    return `${mpIsLaser(x) ? '◉ ' : ''}${x.ond} ${v != null ? oz + (v + o) + ' cm' + (o ? ` (+${o})` : '') : mpZonderMaat(s)}`; }
-  if (mpEenWeg()) return `${mpIsLaser(x) ? '◉ ' : ''}${v != null ? oz + v + ' cm' : mpZonderMaat(s)}`;
-  return `${mpIsLaser(x) ? '◉ ' : ''}${x.soort === 'Kozijn' ? 'K' : x.soort === 'Draairaam' ? 'DR' : x.soort === 'Deur' ? 'D' : 'BD'}${x.nr || 1} ${v != null ? oz + v + ' cm' : mpZonderMaat(s)}`;
+// Op de foto: alleen de naam bij de lijn (A, K1), geen maat. De maten staan al in de lijst en in de balk onder de foto.
+function mpLabel(s, x) {
+  if (x.soort === MP_REF || mpLosRef(x)) return '';
+  const l = mpIsLaser(x) ? '◉ ' : '';
+  if (mpOndVan(x)) return l + x.ond;
+  if (mpEenWeg()) return l.trim();
+  return `${l}${x.soort === 'Kozijn' ? 'K' : x.soort === 'Draairaam' ? 'DR' : x.soort === 'Deur' ? 'D' : 'BD'}${x.nr || 1}`;
 }
 // Referentie (losse lijn met lasermaat, niet bij een onderdeel): eigen kleur in plaats van een naam.
 const mpLosRef = x => mpIsLaser(x) && !mpOndVan(x);
@@ -2198,9 +2195,15 @@ function mpFamilie() {
 }
 // Rustig (Alle uit): alleen het onderdeel (of deel, A1) waar je nu mee bezig bent; de rest helemaal weg, ook niet vaag.
 // Knop Alle of het onderdeel aantikken in de lijst: weer zichtbaar.
+// Bezig met 4 hoeken aantikken (nieuw kozijn of een los raam in een kozijn): afgeronde onderdelen helemaal weg.
+// Bezig met een raam in een kozijn (Deel): het kozijn zelf weg, zodat je alleen het raam ziet.
 function mpRustig(x, fam) {
-  if (MP.alles || !x.ond || x.id === MP.sel || !mpOndOp(MP.f, x.ond)) return false;
-  if ((mpOndOp(MP.f, x.ond).in || x.ond) !== fam) return 'weg';
+  if (MP.alles || !x.ond || !mpOndOp(MP.f, x.ond)) return false;
+  if (MP.vier && !MP.koppel && (x.id !== MP.sel || MP.vier.length || MP.vierNu)) return 'weg';
+  if (x.id === MP.sel) return false;
+  const o = mpOndOp(MP.f, x.ond);
+  if ((o.in || x.ond) !== fam) return 'weg';
+  if (!o.in && typeof V !== 'undefined' && V?.telDeel === x.ond) return 'weg';
   const sel = MP.sel && MP.sel !== 'raster' ? mpLijnenOp(MP.s, MP.f.id).find(y => y.id === MP.sel) : null, nu = sel?.ond || MP.ond;
   return nu && x.ond !== nu ? 'weg' : false;
 }
@@ -2208,7 +2211,7 @@ const mpAchter = x => !MP.alles && x.id !== MP.sel && !x.ond && (x.soort === MP_
 // In de gewone fotoweergave: alle lijnen van deze foto, alleen om te zien.
 function mpSvg(s, f, W, H) {
   if (!s?.mp || !f) return ''; mpVan(s);
-  return mpLijnenOp(s, f.id).filter(x => x.soort !== MP_REF && !mpOndVan(x) && !x.paar).map(x => mpPijlSvg(x, W, H, mpKleur(x), mpTekst(s, x), 1, 2, 'pointer-events="none"')).join('');
+  return mpLijnenOp(s, f.id).filter(x => x.soort !== MP_REF && !mpOndVan(x) && !x.paar).map(x => mpPijlSvg(x, W, H, mpKleur(x), mpLabel(s, x), 1, 2, 'pointer-events="none"')).join('');
 }
 
 // ---------- Koppeling met de onderdelen (lijst "Op deze foto" met + Onderdeel, codes en aantal) ----------
@@ -2555,8 +2558,9 @@ function mpTeken() {
     if (rus) return `<g><g opacity=".7" data-vaag="1" pointer-events="none"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="${3 / zs}" opacity=".5"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${MP_KL}" stroke-width="${1.4 / zs}" stroke-dasharray="${5 / zs} ${3 / zs}"/></g>${romp}</g>`;
     if (mpAchter(x)) return '';   // lasermaten (referentie) weg; knop Alle laat ze weer zien
     if (!mpZichtbaar(x)) return '';
-    { const t = mpTekst(s, x), fs = 14 / zs, w = t.length * fs * .58, mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - 6 / zs - fs * .35; vakken.push([mx - w / 2, my - fs / 2, mx + w / 2, my + fs / 2]); }
-    return `<g>${mpPijlSvg(d, W, H, nu ? MP_NU : mpKleur(x), mpTekst(s, x), zs, nu ? 2.6 : 2)}${nu && !x.hand ? mpStreepSvg(d, W, H, zs, mpTicks(x)) : ''}
+    const t = mpLabel(s, x);
+    if (t) { const fs = 14 / zs, w = t.length * fs * .58, mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - 6 / zs - fs * .35; vakken.push([mx - w / 2, my - fs / 2, mx + w / 2, my + fs / 2]); }
+    return `<g>${mpPijlSvg(d, W, H, nu ? MP_NU : mpKleur(x), t, zs, nu ? 2.6 : 2)}${nu && !x.hand ? mpStreepSvg(d, W, H, zs, mpTicks(x)) : ''}
       <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(0,0,0,0)" stroke-width="${hit}" stroke-linecap="round" data-romp="${x.id}"/>
       ${nu ? [[x1, y1], [x2, y2]].map(([px, py], i) => `<circle cx="${px}" cy="${py}" r="${hit}" fill="rgba(0,0,0,0)" data-punt="${i}" data-van="${x.id}"/><circle cx="${px}" cy="${py}" r="${rh}" fill="rgba(0,0,0,.25)" stroke="${MP_NU}" stroke-width="${2 / zs}" pointer-events="none"/>`).join('') : ''}</g>`;
   }).join('') + mpVierSvg(W, H, zs, vakken);
@@ -3220,7 +3224,7 @@ function mpVierSvg(W, H, zs, vakken) {
   for (const q of mpVierOp(s, MP.f.id)) {
     const L = mpVierLijnen(s, q), b = L.find(x => x.vk === 'b'), h = L.find(x => x.vk === 'h'); if (!b || !h) continue;
     const nu = MP.sel === b.id || MP.sel === h.id, kl = nu ? MP_NU : MP_KL, hk = hoekVolgorde(q.p, q.iw, q.ih).map(P), [tl, tr, br, bl] = hk;
-    const rus = !nu && mpRustig(b, fam); if (rus === 'weg') continue;
+    const rus = (!nu || MP.vier) && mpRustig(b, fam); if (rus === 'weg') continue;
     if (rus) { uit += `<g opacity=".7" data-vaag="1" pointer-events="none"><polygon points="${hk.map(a => a.join(',')).join(' ')}" fill="none" stroke="#000" stroke-width="${3 / zs}" opacity=".5"/><polygon points="${hk.map(a => a.join(',')).join(' ')}" fill="none" stroke="${MP_KL}" stroke-width="${1.4 / zs}" stroke-dasharray="${5 / zs} ${3 / zs}"/></g>`;
       for (const [a, c, id] of [[tl, tr, b.id], [bl, br, b.id], [tl, bl, h.id], [tr, br, h.id]]) uit += `<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" stroke="rgba(0,0,0,0)" stroke-width="${18 / zs}" data-romp="${id}"/>`;
       continue; }
@@ -3228,9 +3232,8 @@ function mpVierSvg(W, H, zs, vakken) {
     uit += `<polygon points="${hk.map(a => a.join(',')).join(' ')}" fill="${nu ? 'rgba(255,138,80,.10)' : 'rgba(255,213,79,.06)'}" stroke="#000" stroke-width="${4 / zs}" opacity=".5" pointer-events="none"/>
       <polygon points="${hk.map(a => a.join(',')).join(' ')}" fill="none" stroke="${kl}" stroke-width="${(nu ? 2.6 : 2) / zs}" pointer-events="none"/>`;
     for (const [a, c, id] of [[tl, tr, b.id], [bl, br, b.id], [tl, bl, h.id], [tr, br, h.id]]) uit += `<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" stroke="rgba(0,0,0,0)" stroke-width="${18 / zs}" data-romp="${id}"/>`;
-    const tb = m(tl, tr), bb = m(bl, br), lb = m(tl, bl), rb = m(tr, br), tB = '↔ ' + mpTekst(s, b), tH = '↕ ' + mpTekst(s, h), wH = tH.length * fs * .29 + 8 / zs;
-    uit += label([[tb[0], tb[1] - d], [bb[0], bb[1] + d], [tb[0], tb[1] + d]], tB, nu && MP.sel === b.id ? MP_NU : MP_KL, b.id);
-    uit += label([[rb[0] + wH, rb[1]], [lb[0] - wH, lb[1]], [rb[0] - wH, rb[1]]], tH, nu && MP.sel === h.id ? MP_NU : MP_KL, h.id);
+    const tb = m(tl, tr), bb = m(bl, br), tN = mpLabel(s, b);   // alleen de naam (A), de maten staan in de lijst
+    if (tN) uit += label([[tb[0], tb[1] - d], [bb[0], bb[1] + d], [tb[0], tb[1] + d]], tN, kl, b.id);
     uit += q.p.map((pt, i) => { const [x, y] = P(pt); return `<circle cx="${x}" cy="${y}" r="${(nu ? 20 : 14) / zs}" fill="rgba(0,0,0,0)" data-vhoek="${q.id}:${i}"/><circle cx="${x}" cy="${y}" r="${(nu ? 7 : 4.5) / zs}" fill="rgba(0,0,0,.3)" stroke="${kl}" stroke-width="${2 / zs}" pointer-events="none"/>`; }).join('');
   }
   // Nog bezig met aantikken: de hoeken tot nu toe.
@@ -5422,7 +5425,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.14-2';
+const APP_VERSIE = '2026.12.15-1';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
