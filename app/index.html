@@ -2336,10 +2336,12 @@ function mpNieuwOnd(x) {
   if (knop) return knop.click();
   menu(BESTEK_KNOPPEN.map(b => ['plus', `${b} · ${BESTEKKEN[b][0]}`, async () => {
     const f = MP.f, L = volgendeLetter(f), n = await kiesOndSoort(f, L); if (n == null || !MP) return;
-    nieuwOnderdeel(f, L, n); const o = mpOndOp(f, L); o.bestek = b; if (o.codes?.length && !o.codes.every(c => codePastBij(String(c.code).split(' ')[0], b))) delete o.codes;
+    nieuwOnderdeel(f, L, n); if (typeof V !== 'undefined' && V) { V.telDeel = null; V.telNu = null; } const o = mpOndOp(f, L); o.bestek = b; if (o.codes?.length && !o.codes.every(c => codePastBij(String(c.code).split(' ')[0], b))) delete o.codes;
     MP.wacht = null; MP.ond = L; if (x && MP.s.mp.lijn.includes(x)) x.ond = L; mpSpiegelAlles(MP.s, f.id); bewaar(); mpTeken();
     const c = await kiesBestekCode(b, `${b}-code voor ${L}${n ? ' ' + n : ''}`, o.codes?.[0]?.code || ''); if (c) { o.codes = [{ code: c, bestek: b }]; bewaar(); }
-    if (MP && !x) mpMeetStart(L, o.codes?.[0]?.code); else if (MP) { mpTeken(); toast(`Trek de breedte en de hoogte van ${L}${n ? ' ' + n : ''}.`); } }]));
+    if (MP && !x) mpMeetStart(L, o.codes?.[0]?.code); else if (MP) { mpTeken(); const m1 = zoekCode(String(o.codes?.[0]?.code || '').trim())?.[1]?.eenheid === 'M1';
+      // De code bepaalt het: m1 (strekkend) = deze ene lijn is genoeg; m² of stuks = ook de hoogte trekken.
+      toast(m1 ? `${L}${n ? ' ' + n : ''} is m1: deze lijn is de lengte. Klaar.` : `Trek nu ook de ${mpRicht(x) === 'h' ? 'hoogte' : 'breedte'} van ${L}${n ? ' ' + n : ''}.`); } }]));
 }
 
 let MP = null;
@@ -2859,6 +2861,13 @@ function mpNieuweLijnKlaar(x) {
   const s = MP.s, r = mpRicht(x);
   if (mpPx(x) < 10) { s.mp.lijn = s.mp.lijn.filter(y => y !== x); MP.sel = null; return mpTeken(); }
   mpZetSoort(s, x, MP.laatste);
+  // Delen in D, maar de lijn ligt buiten D (bijv. een bovenpaneel of latei boven een ander raam): Delen in D stopt.
+  // De lijn blijft gekozen, zodat je meteen ziet bij welk onderdeel hij hoort (of ＋ Nieuw onderdeel).
+  if (typeof V !== 'undefined' && V?.telDeel && V.s === s) { const d = mpOndOp(MP.f, V.telDeel);
+    const [x1, y1] = x.a, [x2, y2] = x.b;
+    if (d && !binnenKozijn(MP.f, d, [[x1, y1], [x2, y1], [x2, y2], [x1, y2]])) { const was = V.telDeel;
+      V.telDeel = null; V.telNu = null; V.ond = null; MP.ond = null; MP.ondV = null; delete x.paar; MP.sel = x.id; tekenUI();
+      toast(`Deze lijn ligt buiten ${was}: Delen in ${was} is gestopt. Kies hieronder bij welk onderdeel hij hoort, of ＋ Nieuw onderdeel.`, 6000); bewaar(); return mpTeken(); } }
   // Eén losse lijn binnen een kozijn dat al breedte en hoogte heeft: dat is een kort stuk dorpel of stijl van dat kozijn.
   const kort = !(typeof V !== 'undefined' && V?.telDeel) && mpKortStukIn(MP.f, x);
   if (kort) { x.ond = kort.letter; MP.ond = kort.letter; delete x.paar;
@@ -2905,7 +2914,7 @@ function mpVierAlles(s, fid) { for (const q of mpVierOp(s, fid)) mpVierZet(s, q)
 // Na een nieuw onderdeel meteen meten, zonder extra klik: de code bepaalt hoe. Een m1-code (strekkend) = Lijn,
 // anders (m², stuks, of nog geen code) = 4 hoeken. Wisselen kan daarna nog met de knoppen Lijn en ⬚ 4 hoeken.
 function mpMeetStart(L, code) {
-  if (!MP) return; MP.ond = L;
+  if (!MP) return; MP.ond = L; if (typeof V !== 'undefined' && V && !mpOndOp(MP.f, L)?.in) { V.telDeel = null; V.telNu = null; }
   const z = code && zoekCode(String(code).trim()), m1 = z?.[1]?.eenheid === 'M1';
   if (!m1) { MP.lijnAan = false; return mpVierStart(true); }
   MP.vier = null; MP.vierNu = null; MP.sel = null;
@@ -4145,7 +4154,8 @@ function tekenUI2() {
   const plusOnderdeel = async b => {
     const L = volgendeLetter(f), metLijn = typeof MP !== 'undefined' && !!MP?.wacht?.x;   // vanuit Maatpijlen met een al getrokken lijn
     const n = b === 'ONB' || b === 'ONI' ? await kiesOndSoort(f, L) : await vraagTekst(`${b}: onderdeel ${L}`, 'Naam', b === 'RDO' ? 'Bijv. Kozijn of Gevel' : b === 'RCB' ? 'Bijv. Gevel of Borstwering' : b.startsWith('G') ? 'Bijv. Raam dakkapel' : 'Bijv. Kozijn 1e verdieping of Voordeur', '', onderdeelNamen()); if (n == null) return;
-    nieuwOnderdeel(f, L, n); V.ond = L; V.alles = false; V.sel = null;
+    // Een nieuw los onderdeel (bijv. een latei boven een raamstel) is geen deel meer van het vorige stel: Delen in A stopt.
+    nieuwOnderdeel(f, L, n); V.ond = L; V.alles = false; V.sel = null; V.telDeel = null; V.telNu = null;
     const o = ondVan(f).find(x => x.letter === L); if (o) { o.bestek = b; if (o.codes?.length && !o.codes.every(c => codePastBij(String(c.code).split(' ')[0], b))) delete o.codes; }
     bewaar(); tekenUI();
     // Meteen de code erbij (mag ook later of nooit: Annuleren).
@@ -4155,6 +4165,7 @@ function tekenUI2() {
     V.modus = 'lijn'; V.sel = null; V.ond = L; tekenUI();
     // In Maatpijlen: meteen 4 hoeken aantikken, zonder eerst nog op de knop ⬚ 4 hoeken te drukken.
     if (!metLijn && typeof MP !== 'undefined' && MP && MP.s === V.s && MP.f === f && o && !isWand(o)) { MP.wacht = null; mpMeetStart(L, c); return; }
+    if (metLijn && c && zoekCode(String(c).trim())?.[1]?.eenheid === 'M1') return toast(`${L}${n ? ' ' + n : ''} is m1 (${b} ${c}): je lijn is de lengte. Klaar.`);
     toast(`Trek de breedte en de hoogte van ${L}${n ? ' ' + n : ''}${c ? ` (${b} ${c})` : ` (${b})`}. Lasermaten blijven referentie.`);
   };
   vx.querySelectorAll('[data-deelin]').forEach(k => k.onclick = e => { e.stopPropagation(); deelLijnStart(k.dataset.deelin); });
@@ -5448,7 +5459,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.15-5';
+const APP_VERSIE = '2026.12.15-7';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
