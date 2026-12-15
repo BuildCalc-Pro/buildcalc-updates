@@ -2317,7 +2317,8 @@ const mpPaarAan = () => typeof V !== 'undefined' && V?.s === MP?.s && V.p?.simpe
 // De delen erin (draairaam, paneel) komen daarna met "Deel in A". Geeft de naam terug, of null bij Annuleren.
 function kiesOndSoort(f, L) {
   return new Promise(res => {
-    const soorten = ['Kozijn', 'Draairaam', 'Paneel', 'Deur', 'Vast raam', 'Valraam', 'Klepraam', 'Luik'];
+    // Bovenaan Deurstel en Raamstel: een stel (A, B…) met de deur, ramen en panelen erin als delen ("Deel in A").
+    const soorten = ['Deurstel', 'Raamstel', 'Kozijn', 'Draairaam', 'Paneel', 'Deur', 'Vast raam', 'Valraam', 'Klepraam', 'Luik'];
     const sh = sheet(`<div style="font-weight:700;font-size:17px;margin:2px 4px 10px">Wat is ${esc(L)}?</div><div class="menu">` + soorten.map(x => `<button data-s="${x}"><span style="color:var(--gold)">${ic('plus')}</span>${x}</button>`).join('')
       + `<button data-s=""><span style="color:var(--gold)">${ic('edit')}</span>Anders… (zelf typen, bijv. Garagedeur)</button></div>`);
     let klaar = false; const af = v => { if (!klaar) { klaar = true; res(v); } };
@@ -4061,7 +4062,7 @@ function tekenUI2() {
     if (o.zonderVerstopt) delete o.zonderVerstopt; else o.zonderVerstopt = true; bewaar(); tekenUI(); if (typeof MP !== 'undefined' && MP) mpTeken();
     toast(o.zonderVerstopt ? `${ondTonen(o)}: alleen wat op de foto staat.` : `${ondTonen(o)}: deel achter muur/waterslag telt weer mee.`); });
   vx.querySelectorAll('[data-ondkop]').forEach(b => b.onclick = () => { const o = ondVan(f).find(x => x.letter === b.dataset.ondkop); if (!o) return;
-    menu(SOORTEN.map(sn => ['plus', sn, () => zetSoort(f, o, sn)])); });
+    menu(SOORT_WIJZIG.map(sn => ['plus', sn, () => zetSoort(f, o, sn)])); });
   vx.querySelectorAll('[data-wandok]').forEach(b => b.onclick = () => { const o = ondVan(f).find(x => x.letter === b.dataset.wandok); if (!o) return; o.hoogtesOk = true; bewaar(); tekenUI(); });
   vx.querySelectorAll('[data-lsel]').forEach(b => b.onclick = () => { const l = f.lijnen.find(x => x.id === b.dataset.lsel); if (!l) return; if (l.kozijn) V.ond = l.kozijn; V.sel = l.id; tekenUI(); });
   anderKoppel(vx);
@@ -4098,7 +4099,7 @@ function tekenUI2() {
         ongedaanToast(`De lijnen van ${o.letter} zijn nu referentielijnen. Tonen met de knop "Lasermaten".`, () => { f.lijnen = oud.lijnen; f.onderdelen = oud.ond; V.ond = o.letter; bewaar(); tekenUI(); }); }],
       ['plus', `Aantal keer (nu ${o.aantal || 1}×)`, async () => { const v = await vraagTekst(`Hoe vaak komt ${o.letter}${o.naam ? ' ' + esc(o.naam) : ''} voor?`, 'Aantal', 'Bijv. 9 (zelfde op elke verdieping)', String(o.aantal || 1)); if (v == null) return;
         const n = Math.max(1, Math.min(999, Math.round(+String(v).replace(',', '.') || 1))); o.aantal = n; bewaar(); tekenUI(); toast(`${o.letter}${o.naam ? ' ' + o.naam : ''} telt nu ${n}×. Druk op "+ Naar Topcalc" (of bijwerken) om de lijst aan te passen.`, 5000); }],
-      ['plus', 'Soort wijzigen (kozijn, deur…)', () => menu(SOORTEN.map(sn => ['plus', sn, () => zetSoort(f, o, sn)]))],
+      ['plus', 'Soort wijzigen (kozijn, deur…)', () => menu(SOORT_WIJZIG.map(sn => ['plus', sn, () => zetSoort(f, o, sn)]))],
       ...(!isWand(o) && ['ONB', 'ONI'].includes(ob) ? [['ruler', ob === 'ONI' ? 'Omzetten naar buiten (ONB)' : 'Omzetten naar binnen (ONI)', async () => { const nb = ob === 'ONI' ? 'ONB' : 'ONI';
         for (const x of [o, ...ondKinderen(f, o.letter)]) { const sd = String(x.naam || '').replace(/ in [A-Z]+\b.*$/, '').replace(/ \d+$/, '');
           let mem = {}; try { mem = JSON.parse(localStorage.getItem('bc_soortcode') || '{}'); } catch (e) {}
@@ -5144,19 +5145,19 @@ function lijnPaarVraag(f, a, b) {
   if (!ouder) ouder = kozijnRond(f, kader[0][0], kader[0][1], kader[2][0], kader[2][1]);
   V.tikVoorstel = kader; tekenLijnen();
   const maak = (soort, bt) => {
-    V.tikVoorstel = null;
+    V.tikVoorstel = null; if (STELLEN.includes(soort)) ouder = null;   // een stel of kozijn is altijd een eigen onderdeel (A, B…)
     // Lijnen die al op de foto stonden houden hun eigen onderdeel.
     // Lijnen die nog los op de foto stonden (je lasermaten) worden referentielijnen: ze tellen niet mee, maar geven wel de schaal.
     const los = f.lijnen.filter(l => l !== a && l !== b && !l.kozijn && !l.ref);
     if (!ondVan(f).length && los.length) { los.forEach(l => { l.ref = true; }); setTimeout(() => toast(`Je ${los.length === 1 ? 'lasermaat is' : los.length + ' lasermaten zijn'} nu referentielijnen: ze tellen niet mee. Tonen met de knop "Lasermaten".`), 2500); }
-    const nr = ouder && soort !== 'Kozijn' ? ondVan(f).filter(o => (o.naam || '').startsWith(soort)).length + 1 : volgNr(f, soort);
-    const naam = ouder && soort !== 'Kozijn' ? `${soort} in ${ouder.letter}${nr > 1 ? ' ' + nr : ''}` : `${soort} ${nr}`;
+    const nr = ouder ? ondVan(f).filter(o => (o.naam || '').startsWith(soort)).length + 1 : volgNr(f, soort);
+    const naam = ouder ? `${soort} in ${ouder.letter}${nr > 1 ? ' ' + nr : ''}` : `${soort} ${nr}`;
     a.kozijn = b.kozijn = null;
-    const L = ouder && soort !== 'Kozijn' ? deelLetter(f, ouder.letter) : volgendeLetter(f); nieuwOnderdeel(f, L, naam, [a, b]);
+    const L = ouder ? deelLetter(f, ouder.letter) : volgendeLetter(f); nieuwOnderdeel(f, L, naam, [a, b]);
     a.kozijn = b.kozijn = L;
     const o = ondVan(f).find(x => x.letter === L); o.kader = kader;
     if (bt) { o.bestek = bt; f.tikBestek = bt; }
-    if (ouder && soort !== 'Kozijn') { o.in = ouder.letter; if (ouder.bestek) o.bestek = ouder.bestek;
+    if (ouder) { o.in = ouder.letter; if (ouder.bestek) o.bestek = ouder.bestek;
       // Een deel van een kozijn: geen code vragen (die vul je in Topcalc in), meteen het deelpaneel met soort, ± en aantal.
       // Maat uit de maat van het kozijn (zoveel keer zo breed en hoog op de foto), behalve een lijn die je met de laser mat.
       const box = ondBox(f, ouder), km = kozijnMaten(f, ouder.letter);
@@ -5181,6 +5182,7 @@ function lijnPaarVraag(f, a, b) {
       ['plus', `Een los kozijn (hoort niet bij ${ouder.letter})`, () => maak('Kozijn', bt)],
       ['close', 'Niks, gewoon twee lijnen', () => { V.tikVoorstel = null; V.modus = 'bekijken'; tekenUI(); }]]);
     menu([...(ouder ? [] : [['ruler', bt === 'ONB' ? 'Buiten (ONB), tik voor Binnen (ONI)' : 'Binnen (ONI), tik voor Buiten (ONB)', () => { f.tikBestek = bt === 'ONB' ? 'ONI' : 'ONB'; bewaar(); setTimeout(toonMenu, 60); }]]),
+      ['plus', 'Deurstel', () => maak('Deurstel', bt)], ['plus', 'Raamstel', () => maak('Raamstel', bt)],
       ['plus', 'Kozijn', () => maak('Kozijn', bt)], ['plus', 'Draairaam', () => maak('Draairaam', bt)], ['plus', 'Paneel', () => maak('Paneel', bt)], ['plus', 'Luik', () => maak('Luik', bt)],
       ['plus', 'Deur', () => maak('Deur', bt)], ['plus', 'Vast raam (glas)', () => maak('Vast raam', bt)],
       ['edit', 'Anders… (zelf typen, bijv. Garagedeur)', async () => { const t = (await vraagTekst('Wat is het?', 'Naam van het onderdeel', 'bijv. Garagedeur, Dakkapel, Rolluik', '', ['Garagedeur', 'Dakkapel', 'Rolluik', 'Voordeur', 'Achterdeur']) || '').trim(); if (t) maak(t, bt); else toonMenu(); }],
@@ -5203,7 +5205,7 @@ function zelfdeHtml(f, l) {
 }
 function maakZelfde(f, l, L) {
   const o = ondVan(f).find(x => x.letter === L), ander = zelfdeBronnen(f, l).find(x => x.o === o)?.ander; if (!o || !ander) return;
-  const soort = (o.naam || '').match(/^(Kozijn|Draairaam|Paneel|Luik|Deur|Vast raam)/)?.[1] || (o.naam || '').replace(/\s*\d+$/, '') || 'Onderdeel';
+  const soort = (o.naam || '').match(/^(Deurstel|Raamstel|Kozijn|Draairaam|Paneel|Luik|Deur|Vast raam)/)?.[1] || (o.naam || '').replace(/\s*\d+$/, '') || 'Onderdeel';
   const nr = volgNr(f, soort), N = volgendeLetter(f);
   nieuwOnderdeel(f, N, `${soort} ${nr}`);
   const n = ondVan(f).find(x => x.letter === N);
@@ -5220,6 +5222,9 @@ function maakZelfde(f, l, L) {
 }
 // Verkeerde soort gekozen (bijv. Deur voor het hele kozijn): naam aanpassen en de code opnieuw kiezen. Lijnen blijven staan.
 const SOORTEN = ['Kozijn', 'Draairaam', 'Paneel', 'Luik', 'Deur', 'Vast raam'];
+// Eigen onderdelen met delen erin (nooit zelf een deel): Deurstel A, Raamstel B, Kozijn C.
+const STELLEN = ['Deurstel', 'Raamstel', 'Kozijn'];
+const SOORT_WIJZIG = ['Deurstel', 'Raamstel', ...SOORTEN];
 // Een deel bij een onderdeel (bijv. de deur bij A): eigen lijnen en eigen code, maar het hoort bij A.
 async function plusDeel(f, ouder, soort) {
   const L = deelLetter(f, ouder.letter); nieuwOnderdeel(f, L, `${soort} in ${ouder.letter}`);
@@ -5231,9 +5236,9 @@ async function plusDeel(f, ouder, soort) {
   toast(`Trek de breedte en de hoogte van ${soort.toLowerCase()} bij ${ouder.letter}. Het hoort bij ${ouder.letter}.`);
 }
 function zetSoort(f, o, soort) {
-  const oud = /^(Kozijn|Draairaam|Paneel|Luik|Deur|Vast raam)\b/;
+  const oud = /^(Deurstel|Raamstel|Kozijn|Draairaam|Paneel|Luik|Deur|Vast raam)\b/;
   o.naam = oud.test(o.naam || '') ? o.naam.replace(oud, soort) : `${soort}${o.naam ? ' ' + o.naam : ''}`;
-  if (soort === 'Kozijn') { delete o.in; o.naam = o.naam.replace(/ in [A-Z]+\b/, ''); if (o.naam === 'Kozijn') o.naam = `Kozijn ${volgNr(f, 'Kozijn')}`; if (/\d$/.test(o.letter)) letterWissel(f, o.letter, volgendeLetter(f)); }
+  if (STELLEN.includes(soort)) { delete o.in; o.naam = o.naam.replace(/ in [A-Z]+\b/, ''); if (o.naam === soort) o.naam = `${soort} ${volgNr(f, soort)}`; if (/\d$/.test(o.letter)) letterWissel(f, o.letter, volgendeLetter(f)); }
   delete o.codes; bewaar(); tekenUI();
   const k = kozijnMaten(f, o.letter);
   tikCodeVraag(f, o, soort, k ? `${cmTekst(k.B)} × ${cmTekst(k.H)} cm` : '');
@@ -5425,7 +5430,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.15-2';
+const APP_VERSIE = '2026.12.15-3';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -8024,7 +8029,7 @@ function tcVanOnderdeel(f, o, c) {
   const ouder = o.in ? ondVan(f).find(x => x.letter === o.in) : null, n = ouder?.aantal != null ? (o.aantal || 1) * ouder.aantal : o.aantal;
   // In Topcalc moet je zien bij welk kozijn een raam hoort: "Draairaam kozijn 1", "Paneel in Voordeur".
   const on = ouder ? (ondKortNaam(ouder) || `Kozijn ${fotoLetter(ouder.letter)}`) : '';
-  const oms = !ouder ? ondKortNaam(o) || `Onderdeel ${o.letter}` : `${soortDeel(o)} ${/^kozijn\b/i.test(on) ? on.replace(/^K/, 'k') : 'in ' + on}`;
+  const oms = !ouder ? ondKortNaam(o) || `Onderdeel ${o.letter}` : `${soortDeel(o)} ${/^(kozijn|raamstel|deurstel)\b/i.test(on) ? on.replace(/^./, c => c.toLowerCase()) : 'in ' + on}`;
   return { code, type, oms, b: hor?.maat != null ? String(cmOp(hor.maat) + (k?.lengte ? 0 : dk)) : '', h: k?.lengte ? '' : cm(ver?.maat), st, stAuto: false, bestek, dikte: k?.lengte ? 0 : dk, ...(n != null ? { n: String(n) } : {}) };
 }
 function tcLijst(s) {
