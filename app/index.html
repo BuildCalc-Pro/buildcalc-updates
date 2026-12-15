@@ -306,6 +306,7 @@ table.tcgrid th { color: var(--gold); font-weight: 600; font-size: 11px; text-al
 table.tcgrid td { padding: 1px; border-bottom: 1px solid var(--line, #333); } table.tcgrid tr.tcactief td { background: rgba(212,175,55,.14); }
 table.tcgrid input { box-sizing: border-box; min-width: 0; padding: 5px 4px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: inherit; font: inherit; }
 table.tcgrid input:focus { outline: none; border-color: var(--gold); background: var(--surface-high); }
+table.tcgrid input.tczelf { border-color: #FF8A50; }
 .dkbadge { position: absolute; right: 2px; top: -2px; font-size: 10px; font-weight: 700; color: var(--gold); pointer-events: none; }
 table.tcgrid input[data-v=b], table.tcgrid input[data-v=h], table.tcgrid input[data-v=st], table.tcgrid input[data-v=n] { text-align: right; }
 table.tcgrid input[data-v=code], table.tcgrid input[data-v=type] { font-weight: 700; }
@@ -2854,7 +2855,11 @@ function mpKortStukIn(f, x) {
   return ondVan(f).find(o => { if (o.in || isWand(o)) return false;
     if (!['horizontaal', 'verticaal'].every(rr => f.lijnen.some(l => l.kozijn === o.letter && !l.ref && l.richting === rr))) return false;
     const b = ondBox(f, o); if (!b) return false; const mx = (b[2] - b[0]) * .04, my = (b[3] - b[1]) * .04;
-    return xs.every(v => v > b[0] - mx && v < b[2] + mx) && ys.every(v => v > b[1] - my && v < b[3] + my); }) || null;
+    // Langs de lijn mag hij iets uitsteken; dwars erop moet hij echt binnen het kozijn liggen. Een lijn op of net boven de
+    // bovenkant (een latei, een bovenpaneel) is geen tussendorpel.
+    const hor = Math.abs(x.b[0] - x.a[0]) >= Math.abs(x.b[1] - x.a[1]);
+    return hor ? xs.every(v => v > b[0] - mx && v < b[2] + mx) && ys.every(v => v > b[1] + my && v < b[3] - my)
+      : xs.every(v => v > b[0] + mx && v < b[2] - mx) && ys.every(v => v > b[1] - my && v < b[3] + my); }) || null;
 }
 // Nieuwe lijn klaar: nog geen referentie in deze richting op deze foto? Dan wordt het de referentie (typ de lasermaat).
 // Anders hoort hij bij hetzelfde soort onderdeel als de vorige lijn.
@@ -2871,7 +2876,11 @@ function mpNieuweLijnKlaar(x) {
       V.telDeel = null; V.telNu = null; V.ond = null; MP.ond = null; MP.ondV = null; delete x.paar; MP.sel = x.id; tekenUI();
       toast(`Deze lijn ligt buiten ${was}: Delen in ${was} is gestopt. Kies hieronder bij welk onderdeel hij hoort, of ＋ Nieuw onderdeel.`, 6000); bewaar(); return mpTeken(); } }
   // Eén losse lijn binnen een kozijn dat al breedte en hoogte heeft: dat is een kort stuk dorpel of stijl van dat kozijn.
-  const kort = !(typeof V !== 'undefined' && V?.telDeel) && mpKortStukIn(MP.f, x);
+  // Maar niet als je net een ander onderdeel hebt gekozen dat nog een maat nodig heeft (bijv. een nieuwe latei): die lijn hoort daarbij.
+  const gekozen = MP.ond && mpOndOp(MP.f, MP.ond), wilMaat = gekozen && !isWand(gekozen) && !kozijnMaten(MP.f, gekozen.letter)
+    && !['horizontaal', 'verticaal'].every(rr => MP.f.lijnen.some(l => l.kozijn === gekozen.letter && !l.ref && l.richting === rr && l.maat != null));
+  let kort = !(typeof V !== 'undefined' && V?.telDeel) && mpKortStukIn(MP.f, x);
+  if (kort && wilMaat && kort.letter !== gekozen.letter && gekozen.in !== kort.letter) kort = null;
   if (kort) { x.ond = kort.letter; MP.ond = kort.letter; delete x.paar;
     toast(`Telt mee bij ${kort.letter} als ${r === 'h' ? 'kort stuk dorpel' : 'korte stijl'}. Klopt dat niet? Kies hieronder een ander onderdeel. Een raam of paneel in ${kort.letter}? Gebruik "Deel in ${kort.letter}".`, 6000); }
   else if (mpPaarAan()) {
@@ -3289,6 +3298,7 @@ const mpCm = v => { const n = getal(String(v ?? '').replace(/[^\d.,]/g, '')) ?? 
 function mpKozijnLijn(f, letter, r) { const z = (f.lijnen || []).filter(l => l.richting === r && l.kozijn === letter); return z.find(l => l.maat != null) || z[0] || null; }
 function mpStijlHtml(f, x) {
   const o = x.ond && mpOndOp(f, x.ond); if (!o || o.in || isWand(o)) return '';
+  try { kozijnMaten(f, o.letter); } catch (e) {}
   // Een extra lijn in het kozijn (niet de breedte of hoogte zelf) telt als een kort stuk: een dorpel of stijl die niet
   // de hele maat loopt, bijv. tussen een klein raampje en het paneel erboven.
   const zelfde = mpLijnenOp(MP.s, f.id).filter(y => y.ond === x.ond && mpRicht(y) === mpRicht(x)), hoofd = zelfde.find(y => y.vier) || zelfde[0];
@@ -3300,6 +3310,13 @@ function mpStijlHtml(f, x) {
     return `<span class="mpst" title="${naam} van boven tot onder (stijlen) of van links tot rechts (dorpels), zonder de buitenkant van het kozijn"><small>${naam}</small><button class="mptc" data-mpst="${r}:-1" aria-label="Minder">−</button><b>${lijnAantal(l)}</b><button class="mptc" data-mpst="${r}:1" aria-label="Meer">+</button>${lijnAantal(l) < 0 ? `<small style="color:#FF8A50;font-weight:700">geen ${r === 'horizontaal' ? 'onderdorpel' : 'stijl'}</small>` : ''}</span>`; };
   return tel('verticaal', '↕ Verticaal') + tel('horizontaal', '↔ Horizontaal');
 }
+// Altijd zichtbaar waar je volgende lijn of 4 hoeken heen gaan, zodat de app niet stil een ander onderdeel kiest.
+function mpNaarHtml(f) {
+  const tel = typeof V !== 'undefined' && V?.s === MP.s && V.telDeel && mpOndOp(f, V.telDeel), o = !tel && MP.ond && mpOndOp(f, MP.ond);
+  const naam = o => `${esc(fotoLetter(o.letter))} · ${esc(ondKortNaam(o) || soortDeel(o))}`;
+  return tel ? `<b style="color:var(--gold)">Gaat naar: nieuw deel in ${naam(tel)}</b><br>` : o ? `<b style="color:var(--gold)">Gaat naar: ${naam(o)}</b><br>`
+    : ondVan(f).length ? '<b style="color:var(--gold)">Gaat naar: nog geen onderdeel (kies het daarna)</b><br>' : '';
+}
 function mpBalk() {
   const bk = $('#mpbalk', MP.el), { s, f, fi } = MP, x = mpNu();
   const actief = document.activeElement?.id === 'mpcm' && bk.contains(document.activeElement) ? document.activeElement.value : null;
@@ -3309,7 +3326,7 @@ function mpBalk() {
   if (MP.koppelKies && !MP.vier) { bk.innerHTML = `<div class="mphint">Welk kozijn staat ook op deze foto?</div>${MP.koppelKies.map((k, i) => `<button class="mptc" data-kop="${i}">${esc(k.naam)} · foto ${k.gi + 1}</button>`).join('')}<button class="mptc" id="mpkopstop">Stop</button>`;
     bk.querySelectorAll('[data-kop]').forEach(b => b.onclick = () => mpKoppelStart(MP.koppelKies[+b.dataset.kop])); $('#mpkopstop', bk).onclick = () => { MP.koppelKies = null; mpTeken(); }; return; }
   if (MP.vier) { const drie = MP.vier.length === 3;
-    bk.innerHTML = `<div class="mphint">${drie ? 'Tik hoek <b>4</b> aan. Zit hij verstopt (boom, hek)? Tik op <b>4e hoek invullen</b>.' : `${typeof V !== 'undefined' && V?.telDeel && !MP.vier.length ? `Delen in ${esc(V.telDeel)}: tik` : 'Tik'} hoek <b>${MP.vier.length + 1}</b> van 4 ${MP.vierGevel ? 'van de <b>gevel</b>' : MP.koppel ? `van <b>${esc(MP.koppel.naam)}</b>` : ''} aan.`}</div>${drie ? '<button class="mptc" id="mpvier4">4e hoek invullen</button>' : ''}<button class="mptc" id="mpvierstop">Stop</button>`;
+    bk.innerHTML = `<div class="mphint">${MP.vierGevel || MP.koppel ? '' : mpNaarHtml(f)}${drie ? 'Tik hoek <b>4</b> aan. Zit hij verstopt (boom, hek)? Tik op <b>4e hoek invullen</b>.' : `${typeof V !== 'undefined' && V?.telDeel && !MP.vier.length ? `Delen in ${esc(V.telDeel)}: tik` : 'Tik'} hoek <b>${MP.vier.length + 1}</b> van 4 ${MP.vierGevel ? 'van de <b>gevel</b>' : MP.koppel ? `van <b>${esc(MP.koppel.naam)}</b>` : ''} aan.`}</div>${drie ? '<button class="mptc" id="mpvier4">4e hoek invullen</button>' : ''}<button class="mptc" id="mpvierstop">Stop</button>`;
     $('#mpvierstop', bk).onclick = () => mpVierStart(false);
     if (drie) $('#mpvier4', bk).onclick = () => { MP.vier.push(mpVierde(MP.vier)); mpVierKlaar(MP.vier);
       toast(mpRaster(MP.s, MP.f.id) ? '4e hoek ingevuld met het gevelraster. Klopt hij niet precies? Sleep hem nog op zijn plek.'
@@ -3326,7 +3343,7 @@ function mpBalk() {
   const gk = !x && s.mp.raster?.[f.id]?.koppel;
   if (gk) { bk.innerHTML = `<div class="mphint">Gekoppeld aan foto ${gk.foto}: de maten op deze foto komen uit de overzichtsfoto (≈).</div><button class="mptc klaar" id="mpkoppel" title="Overzichtsfoto en deze foto weer naast elkaar; de hoeken van de vorige keer staan er nog">↻ Koppel</button>${vierKnop}`;
     $('#mpkoppel', bk).onclick = () => knOverzichten(s, f).length ? knOpen() : mpKoppelStart(); $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
-  if (!x) { bk.innerHTML = `<div class="mphint">${stucTip}${matchMedia('(hover: hover) and (pointer: fine)').matches ? (MP.lijnAan ? 'Trek nu de lijn.' : 'Slepen = foto schuiven. Kozijn: ⬚ 4 hoeken. Zelf een lijn: knop Lijn.') : mpLijnenOp(s, f.id).length ? 'Tik op een lijn, of trek een nieuwe.' : (mpRaster(s, f.id) ? 'Trek een lijn op het kozijn, de deur of het draairaam.' : 'Trek een lijn op het kozijn. ▦ rechtsonder = gevelraster.')}</div>${vierKnop}`; $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
+  if (!x) { bk.innerHTML = `<div class="mphint">${mpNaarHtml(f)}${stucTip}${matchMedia('(hover: hover) and (pointer: fine)').matches ? (MP.lijnAan ? 'Trek nu de lijn.' : 'Slepen = foto schuiven. Kozijn: ⬚ 4 hoeken. Zelf een lijn: knop Lijn.') : mpLijnenOp(s, f.id).length ? 'Tik op een lijn, of trek een nieuwe.' : (mpRaster(s, f.id) ? 'Trek een lijn op het kozijn, de deur of het draairaam.' : 'Trek een lijn op het kozijn. ▦ rechtsonder = gevelraster.')}</div>${vierKnop}`; $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
   const een = mpEenWeg(), ond = mpOndVan(x), ref = x.soort === MP_REF, v = mpWaarde(s, x), calc = mpCalc(s, x), hand = !ref && x.hand != null;
   const rij = !ref && mpGroep(s, x).map(y => mpTcRij(s, y)).find(Boolean), w = !ref && mpTcWaarden(s, x);
   const zelfde = rij && ['oms', 'b', 'h', 'st', 'n'].every(k => String(rij[k] ?? '') === w[k]);
@@ -3751,9 +3768,24 @@ function ondNaarTopcalc(s, f, o) {
     let r = lijst.find(x => x.ond === sleutel);
     if (!r) { r = { id: nieuwId(), n: '1', ond: sleutel, foto: f.id }; lijst.push(r); }
     // Aantal zelf aangepast in de lijst: dat blijft staan, ook als de lijst opnieuw van de foto's wordt gevuld.
-    const nZelf = r.nZelf && r.n; Object.assign(r, rij); if (nZelf) r.n = nZelf; else if (rij.n == null) r.n = String(d.aantal || 1); uit.push(r);
+    // Wat je zelf in de lijst hebt aangepast (aantal, strekkend, omschrijving…) blijft staan, ook als de lijst opnieuw van de foto's komt.
+    if (r.nZelf) { (r.zelf ??= {}).n = 1; delete r.nZelf; }
+    const eigen = Object.fromEntries(Object.keys(r.zelf || {}).filter(k => String(r[k] ?? '').trim()).map(k => [k, r[k]]));
+    Object.assign(r, rij); if (rij.n == null && !eigen.n) r.n = String(d.aantal || 1); Object.assign(r, eigen); uit.push(r);
   });
   bewaar(); return uit;
+}
+// Zelf aangepast in een regel van een foto: die waarde blijft staan (oranje rand). Vak leeg maken = weer de waarde van de foto.
+const TC_ZELF_TITEL = 'Zelf aangepast: blijft staan, ook als de foto verandert. Maak het vak leeg om weer de waarde van de foto te krijgen.';
+function tcZelf(r, k, inp) {
+  if (!r?.ond || !k) return; r.zelf ??= {};
+  if (String(r[k] ?? '').trim()) r.zelf[k] = 1; else delete r.zelf[k];
+  if (inp) { inp.classList.toggle('tczelf', !!r.zelf[k]); inp.title = r.zelf[k] ? TC_ZELF_TITEL : ''; }
+}
+// Het onderdeel (en welke code) achter een regel van een foto.
+function tcOndVan(s, r) {
+  const [fid, L, ci] = String(r?.ond || '').split('|'), f = (s.fotos || []).find(g => g.id === fid), o = f && ondVan(f).find(x => x.letter === L);
+  return o ? { f, o, ci: +ci || 0 } : null;
 }
 function ondInTopcalc(s, f, o) { return (s.tc || []).some(r => r.ond?.startsWith(`${f.id}|${o.letter}|`)); }
 
@@ -3804,6 +3836,8 @@ function gmFotoKnopKoppel(m, p) {
 // bestaat of niets meer heeft (weggehaald, of het deel heeft geen maten en code meer) gaan eruit. Zelf getypte regels blijven.
 function tcVanFotos(p, alleen = null) {
   const rijen = [], mappen = alleen ? [alleen] : p.submappen || [];
+  // Eerst alle maten opnieuw uitrekenen: een detailfoto die aan de overzichtsfoto gekoppeld is, rekent dan met de nieuwste maten.
+  for (const s of mappen) for (const f of s.fotos || []) try { if (s.mp?.lijn?.some(x => x.fotoId === f.id)) mpSpiegelAlles(s, f.id); } catch (e) { console.warn(e); }
   for (const { s, f, o } of gmFotoOnderdelen(p, alleen)) { try { if (typeof stenenHerreken === 'function') stenenHerreken(f); } catch (e) {}
     rijen.push(...ondNaarTopcalc(s, f, o)); }
   const nu = new Set(rijen);
@@ -3991,6 +4025,7 @@ function tekenUI2() {
     const lijn = f.lijnen.find(l => l.id === V.sel);
     if (lijn?.kozijn && ondVan(f).length) V.ond = lijn.kozijn;
     // De hoofdlijn per richting (breedte of hoogte) van dit onderdeel; andere lijnen zijn extra stukken.
+    if (lijn?.kozijn) try { kozijnMaten(f, lijn.kozijn); } catch (e) {}
     const richtingLijn = r => { if (!lijn) return null; const zelfde = f.lijnen.filter(l => l.richting === r && (l.kozijn || null) === (lijn.kozijn || null));
       return zelfde.find(l => l.maat != null) || (lijn.richting === r ? lijn : zelfde[0]); };
     const extraRij = (r, naam, uitleg) => { const l = richtingLijn(r);
@@ -4224,7 +4259,8 @@ function tekenUI2() {
 const maatLabel = m => m == null ? '?' : `${String(Math.round(m * 1000) / 10).replace('.', ',')} cm`;
 // Vermenigvuldiger voor tussenstijlen (verticaal) en tussendorpels (horizontaal), zonder extra lijnen.
 // Standaard 0: de meeste kozijnen hebben geen tussenstijlen; zelf ophogen met +.
-const lijnAantal = l => l.aantal ?? 0;
+// Zelf gezet met − en +, anders wat de app uit de delen in het kozijn haalt (zie kozijnAutoTel), anders 0.
+const lijnAantal = l => l.aantal ?? l.autoN ?? 0;
 // Een extra stuk (korte stijl of kort stuk dorpel): soort kies je zelf, standaard naar de richting van de lijn; aantal standaard 1.
 const stukSoort = l => l.soort || (l.richting === 'horizontaal' ? 'dorpel' : 'stijl');
 const stukAantal = l => l.stuks ?? 1;
@@ -5470,7 +5506,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.15-8';
+const APP_VERSIE = '2026.12.15-9';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -7744,19 +7780,31 @@ function isLengte(o) {
   if (!z.every(x => x?.[1]?.eenheid === 'M1')) return false;
   return LENGTE_NAAM.test(ondKortNaam(o)) || z.some(x => LENGTE_OBJ.has(x[0].code));
 }
+// Twee ramen naast elkaar in een raamstel = één tussenstijl over de hele hoogte; boven elkaar = één tussendorpel over de
+// hele breedte. Alleen stijlen en dorpels die door het hele kozijn lopen; een kort stuk tel je zelf (lijn of − en +).
+function kozijnAutoTel(f, letter) {
+  const box = ondVan(f).filter(o => o.in === letter).map(o => ondBox(f, o)).filter(Boolean);
+  const scheid = (i0, i1) => { const v = [...box].sort((a, b) => a[i0] - b[i0]); let n = 0, eind = -Infinity;
+    for (const b of v) { const marge = (b[i1] - b[i0]) * .15; if (eind > -Infinity && b[i0] >= eind - marge) n++; eind = Math.max(eind, b[i1]); } return n; };
+  return box.length < 2 ? { st: 0, dp: 0 } : { st: scheid(0, 2), dp: scheid(1, 3) };
+}
 function kozijnMaten(f, letter = null) {
   const eigen = f.lijnen.filter(l => !l.ref && !l.zelfde && (l.kozijn || null) === letter);
   const hor = eigen.find(l => l.richting === 'horizontaal' && l.maat != null), ver = eigen.find(l => l.richting === 'verticaal' && l.maat != null);
   // Lengte (strekkend = de breedte): vensterbank, goot, plint… of elk onderdeel met alleen m1-codes en alleen een
   // breedte (geen hoogte), zoals 903 W3 waterslagen reinigen, hoe het onderdeel ook heet.
   const og = letter && ondVan(f).find(o => o.letter === letter);
-  if (hor && og && (isLengte(og) || (!ver && alleenM1(og)))) {
+  // Ook staand gemeten (alleen een hoogte, bijv. een stijl of een m1-paneel op zijn kant): dan is de hoogte de lengte.
+  const lang = og && (isLengte(og) || alleenM1(og)) ? (hor && (isLengte(og) || !ver) ? hor : !hor && ver ? ver : null) : null;
+  if (lang) {
     const extra = [];
     for (const l of eigen) if (l !== hor && l !== ver && l.maat != null && stukAantal(l) > 0) extra.push({ naam: 'Extra stuk', aantal: stukAantal(l), m: l.maat, lijn: true });
     const ex = extra.reduce((a, d) => a + d.aantal * d.m, 0);
-    return { B: hor.maat, H: ver?.maat ?? 0, st: 0, dp: 0, extra, ex, totaal: hor.maat + ex, lengte: true };
+    return { B: lang.maat, H: lang === hor ? ver?.maat ?? 0 : 0, st: 0, dp: 0, extra, ex, totaal: lang.maat + ex, lengte: true };
   }
   if (!hor || !ver) return null;
+  // Tussenstijlen en -dorpels die je niet zelf met − en + hebt gezet: uit de delen (ramen, panelen) in het kozijn.
+  if (letter) { const auto = kozijnAutoTel(f, letter); for (const [l, n] of [[ver, auto.st], [hor, auto.dp]]) { if (n) l.autoN = n; else delete l.autoN; } }
   // Kozijn boven: deel achter het metselwerk en de waterslag (geleerd uit je lasermaten beneden) erbij.
   const vk = letter ? kozijnVerstopt(f, letter) : null, mee = vk && !vk.uit;
   const B = Math.round((hor.maat + (mee ? vk.b / 100 : 0)) * 1000) / 1000, H = Math.round((ver.maat + (mee ? vk.h / 100 : 0)) * 1000) / 1000, st = lijnAantal(ver), dp = lijnAantal(hor);
@@ -8070,7 +8118,7 @@ function tcVanOnderdeel(f, o, c) {
   // In Topcalc moet je zien bij welk kozijn een raam hoort: "Draairaam kozijn 1", "Paneel in Voordeur".
   const on = ouder ? (ondKortNaam(ouder) || `Kozijn ${fotoLetter(ouder.letter)}`) : '';
   const oms = !ouder ? ondKortNaam(o) || `Onderdeel ${o.letter}` : `${soortDeel(o)} ${/^(kozijn|raamstel|deurstel)\b/i.test(on) ? on.replace(/^./, c => c.toLowerCase()) : 'in ' + on}`;
-  return { code, type, oms, b: hor?.maat != null ? String(cmOp(hor.maat) + (k?.lengte ? 0 : dk)) : '', h: k?.lengte ? '' : cm(ver?.maat), st, stAuto: false, bestek, dikte: k?.lengte ? 0 : dk, ...(n != null ? { n: String(n) } : {}) };
+  return { code, type, oms, b: k?.lengte ? String(cmOp(k.B)) : hor?.maat != null ? String(cmOp(hor.maat) + dk) : '', h: k?.lengte ? '' : cm(ver?.maat), st, stAuto: false, bestek, dikte: k?.lengte ? 0 : dk, ...(n != null ? { n: String(n) } : {}) };
 }
 function tcLijst(s) {
   tcLijstBasis(s); for (const r of s.tc) if (r.bron) delete r.bron;   // alleen nog via "+ Naar Topcalc" of zelf typen
@@ -8281,7 +8329,7 @@ function renderTopcalc(m) {
   const p = vind(RP.projectId); if (!p) return;
   const fotos = tcFotos(p);
   // Regels van een foto: alleen het aantal is hier aan te passen; de rest komt van de foto (📷 opent die foto).
-  const rijHtml = (r, b, kz) => `<tr data-id="${r ? r.id : ''}"${r?.bron ? ' class="tcvanfoto"' : ''}>${TC_VELDEN.map(([k, , w]) => `<td${k === 'b' && r?.dikte ? ' style="position:relative"' : ''}><input data-v="${k}" value="${esc(r?.[k] ?? '')}" style="width:${w}" autocomplete="off" spellcheck="false"${!r && k === 'oms' && kz ? ` placeholder="Kozijn ${kz}"` : ''}${r?.bron && k !== 'n' && k !== 'bv' ? ' readonly tabindex="-1"' : ''}${k === 'b' && r?.dikte ? ` title="Inclusief ${r.dikte} cm diktekant"` : ''}>${k === 'b' && r?.dikte ? `<small class="dkbadge">+${r.dikte}</small>` : ''}</td>`).join('')}<td class="tcuit" style="text-align:right;white-space:nowrap;font-weight:700;font-size:13px;padding-left:8px">${tcUitkomstHtml(r)}</td><td>${r?.bron
+  const rijHtml = (r, b, kz) => `<tr data-id="${r ? r.id : ''}"${r?.bron ? ' class="tcvanfoto"' : ''}>${TC_VELDEN.map(([k, , w]) => `<td${k === 'b' && r?.dikte ? ' style="position:relative"' : ''}><input data-v="${k}" value="${esc(r?.[k] ?? '')}" style="width:${w}"${r?.ond && r.zelf?.[k] ? ` class="tczelf" title="${TC_ZELF_TITEL}"` : ''} autocomplete="off" spellcheck="false"${!r && k === 'oms' && kz ? ` placeholder="Kozijn ${kz}"` : ''}${r?.bron && k !== 'n' && k !== 'bv' ? ' readonly tabindex="-1"' : ''}${k === 'b' && r?.dikte ? ` title="Inclusief ${r.dikte} cm diktekant"` : ''}>${k === 'b' && r?.dikte ? `<small class="dkbadge">+${r.dikte}</small>` : ''}</td>`).join('')}<td class="tcuit" style="text-align:right;white-space:nowrap;font-weight:700;font-size:13px;padding-left:8px">${tcUitkomstHtml(r)}</td><td>${r?.bron
     ? `<button class="tcweg" data-tcfoto="${esc(r.foto || '')}" title="Van de foto: maten pas je aan op de foto" tabindex="-1">📷</button>` : '<button class="tcweg" data-weg title="Regel verwijderen" tabindex="-1">✕</button>'}</td></tr>`;
   m.innerHTML = `<div class="pad" style="padding-bottom:40px">
     <div style="color:var(--muted);font-size:14px;margin:0 2px 12px">Vul per map de regels in, net als in Topcalc. Kijk ondertussen naar je foto's en Google Maps. <b>Tab</b> = volgend vakje, <b>Enter</b> = volgende regel. Per gevel begin je bij <b>Kozijn A</b>: alle regels die je invult horen bij A, tot je op <b>Volgend kozijn</b> drukt (of <b>Ctrl+Enter</b>), dan wordt het B. Strekkend rekent zichzelf uit bij een m1-code; pas het aan als er stijlen bij of af moeten. Weet je de code niet? Klik op Code of Type om een code te kiezen. Bij een maat of aantal komt er een cijferblok bij, bij Omschrijving knopjes met namen.</div>
@@ -8360,16 +8408,20 @@ function renderTopcalc(m) {
       body.insertAdjacentHTML('beforeend', rijHtml(null, body.dataset.bestek, kz)); return r; };
     const zoekCode2 = async tr => { if (rijVan(tr)?.bron) return toast('Deze regel komt van een foto. Kies de code op de foto.'); const r = maakEcht(tr);
       const c = await codeKiezer(r.oms || `${s.naam}: code`, `${r.code} ${r.type}`.trim(), false, rijBestek(r, s)); if (!c) return;
-      [r.code, r.type] = c.split(' '); $('[data-v=code]', tr).value = r.code; $('[data-v=type]', tr).value = r.type || ''; bewaar(); toonInfo(tr); $('[data-v=oms]', tr).focus(); };
+      [r.code, r.type] = c.split(' '); $('[data-v=code]', tr).value = r.code; $('[data-v=type]', tr).value = r.type || '';
+      // Regel van een foto: de code gaat ook naar het onderdeel op de foto, zodat hij blijft staan.
+      const vo = tcOndVan(s, r); if (vo) { const cs = (vo.o.codes || []).filter(x => x?.code); if (vo.ci < cs.length) cs[vo.ci] = { ...cs[vo.ci], code: c }; else cs.push({ code: c }); vo.o.codes = cs;
+        if (r.zelf) { delete r.zelf.code; delete r.zelf.type; } tr.querySelectorAll('[data-v=code],[data-v=type]').forEach(i => i.classList.remove('tczelf')); }
+      bewaar(); toonInfo(tr); $('[data-v=oms]', tr).focus(); };
     body.addEventListener('mousedown', e => { const i = e.target.closest('[data-v=code],[data-v=type]'); if (!i || i.readOnly || Native) return;
       e.preventDefault(); zoekCode2(i.closest('tr')); });
     const zetUitkomst = tr => { const c = tr.querySelector('.tcuit'), r = tr.dataset.id ? rijVan(tr) : null; if (c) c.innerHTML = tcUitkomstHtml(r); };
     body.addEventListener('input', e => { const inp = e.target, tr = inp.closest('tr'); if (!inp.dataset.v) return;
       if (inp.dataset.v === 'type') { const pos = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange?.(pos, pos); }
-      const r = maakEcht(tr); r[inp.dataset.v] = inp.value; if (inp.dataset.v === 'n' && r.ond) r.nZelf = true;
+      const r = maakEcht(tr); r[inp.dataset.v] = inp.value; tcZelf(r, inp.dataset.v, inp);
       // Strekkend rekent zichzelf uit, net als in Topcalc: bij een m1-code (2 × breedte) + (2 × hoogte).
       // Typ je zelf iets in Strekkend (bijv. met extra stijlen erbij), dan blijft dat staan.
-      if (inp.dataset.v === 'st') r.stAuto = false; else if (!r.bron) autoStrekkend(r, tr);
+      if (inp.dataset.v === 'st') r.stAuto = false; else if (!r.bron) { const was = r.st; autoStrekkend(r, tr); if (r.st !== was) tcZelf(r, 'st', $('[data-v=st]', tr)); }
       if (tr.dataset.id && !$('[data-v=n]', tr).value && inp.dataset.v !== 'n') $('[data-v=n]', tr).value = r.n;
       toonInfo(tr); zetUitkomst(tr); bewaarStraks(); });
     body.addEventListener('focusin', e => { const tr = e.target.closest('tr'); if (!tr) return; toonInfo(tr);
@@ -8389,7 +8441,7 @@ function renderTopcalc(m) {
         uit = String(Math.round(c)); }
       if (uit == null || uit === inp.value) return;
       const tr = inp.closest('tr'), r = rijVan(tr); if (!r) return;
-      inp.value = uit; r[v] = uit; if (v === 'n' && r.ond) r.nZelf = true; if (v !== 'st' && !r.bron) autoStrekkend(r, tr); toonInfo(tr); zetUitkomst(tr); bewaar(); });
+      inp.value = uit; r[v] = uit; tcZelf(r, v, inp); if (v !== 'st' && !r.bron) { const was = r.st; autoStrekkend(r, tr); if (r.st !== was) tcZelf(r, 'st', $('[data-v=st]', tr)); } toonInfo(tr); zetUitkomst(tr); bewaar(); });
     body.addEventListener('focusout', bewaarNu);
     body.addEventListener('keydown', e => {
       if (e.key !== 'Enter' || !e.target.dataset.v) return; e.preventDefault();
