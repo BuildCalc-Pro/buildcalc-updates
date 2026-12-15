@@ -5425,7 +5425,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.15-1';
+const APP_VERSIE = '2026.12.15-2';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -7689,6 +7689,10 @@ function ondNietZelfde(f, doel) {
 // Eén liggende lijn is dan genoeg; een hoogte hoeft niet.
 const LENGTE_NAAM = /(daklijst|goot|boei|windve|overstek|lijst|plint|dorpel|vensterbank|muurplank|trim|kolom)/i;
 const LENGTE_OBJ = new Set(['025', '046', '076', '077', '089', '090', '125', '225', '325', '525', '625']);
+// Kozijn-, raam-, glaslat- en sponningcodes rekenen met de omtrek: een half gemeten kozijn (nog geen hoogte) is geen lengte.
+let OMTREK_OBJ = null;
+const omtrekObj = () => OMTREK_OBJ ??= new Set(Object.values(DEFS).filter(d => d.maat === 'omtrek').flatMap(d => [...Object.values(d.buiten || {}), ...Object.values(d.binnen || {})]));
+const alleenM1 = o => !!o && !isWand(o) && !o.in && !!o.codes?.length && o.codes.every(c => { const z = zoekCode(String(c.code || '')); return z?.[1]?.eenheid === 'M1' && !omtrekObj().has(z[0].code); });
 function isLengte(o) {
   if (!o || isWand(o) || !o.codes?.length) return false;
   const z = o.codes.map(c => zoekCode(String(c.code || '')));
@@ -7698,7 +7702,10 @@ function isLengte(o) {
 function kozijnMaten(f, letter = null) {
   const eigen = f.lijnen.filter(l => !l.ref && !l.zelfde && (l.kozijn || null) === letter);
   const hor = eigen.find(l => l.richting === 'horizontaal' && l.maat != null), ver = eigen.find(l => l.richting === 'verticaal' && l.maat != null);
-  if (hor && letter && isLengte(ondVan(f).find(o => o.letter === letter))) {
+  // Lengte (strekkend = de breedte): vensterbank, goot, plint… of elk onderdeel met alleen m1-codes en alleen een
+  // breedte (geen hoogte), zoals 903 W3 waterslagen reinigen, hoe het onderdeel ook heet.
+  const og = letter && ondVan(f).find(o => o.letter === letter);
+  if (hor && og && (isLengte(og) || (!ver && alleenM1(og)))) {
     const extra = [];
     for (const l of eigen) if (l !== hor && l !== ver && l.maat != null && stukAantal(l) > 0) extra.push({ naam: 'Extra stuk', aantal: stukAantal(l), m: l.maat, lijn: true });
     const ex = extra.reduce((a, d) => a + d.aantal * d.m, 0);
