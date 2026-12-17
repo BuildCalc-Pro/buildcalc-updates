@@ -385,6 +385,7 @@ table.form td[data-ncode] { cursor: pointer; text-decoration: underline dotted v
 .mpbalk .mpweg { color: var(--danger); flex: none; }
 .mpbalk .mptc { flex: none; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--gold); background: var(--gold); color: #000; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; }
 .mpbalk .mptc.klaar { background: transparent; color: var(--gold); }
+.mpbalk .idwrap { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; } .mpbalk .idwrap .mphint { flex-basis: 100%; } .mpbalk .idwrap .mptc { padding: 8px 9px; }
 .mpbalk input.mpn { width: 2.4em; font-size: 16px; padding: 7px 2px; }
 .mpbalk .mpl { color: var(--muted); font-size: 15px; }
 @media (max-width: 520px) { .mpbalk .mpwoord { display: none; } }
@@ -2334,6 +2335,7 @@ function kiesOndSoort(f, L) {
 }
 // + Nieuw onderdeel vanuit de balk onder de foto: hetzelfde menu als + Onderdeel in de lijst.
 function mpNieuwOnd(x) {
+  MP.indeel = null; MP.zelfde = null;
   MP.wacht = { x, voor: new Set(ondVan(MP.f).map(o => o.letter)) };
   const knop = typeof V !== 'undefined' && V?.s === MP.s && foto() === MP.f && $('#vplusond', V.el);
   if (knop) return knop.click();
@@ -2411,7 +2413,7 @@ function mpKnoppen() {
   const html = `<button id="mpalles" title="${MP.alles ? 'Rustig: lasermaten verbergen' : 'Alle lijnen en maten tonen, ook de lasermaten'}" class="${MP.alles ? 'aan' : ''}" style="font-size:11px;font-weight:700">Alle</button><button id="mphd" title="${MP.f.scherp ? 'Scherpe foto staat klaar: dubbeltik op een kozijn' : 'Scherpe foto (origineel) erbij zetten'}" class="${MP.f.scherp ? 'aan' : ''}" style="font-size:12px;font-weight:700">HD</button>${matchMedia('(hover: hover) and (pointer: fine)').matches ? `<button id="mplijn" title="Zelf een lijn trekken. In een kozijn telt hij op bij de maat." class="${MP.lijnAan ? 'aan' : ''}" style="font-size:11px;font-weight:700">Lijn</button>` : ''}<button id="mpstijl" title="Gevel automatisch rechttrekken uit de rechte stijlen en lijnen op de foto" style="font-size:9px;font-weight:700">Stijlen</button><button id="mprecht" title="${r ? 'Gevel rechttrekken' : 'Gevel rechttrekken: eerst de 4 hoeken van de gevel zetten'}" class="${MP.R ? 'aan' : ''}" style="font-size:10px;font-weight:700">Recht</button><button id="mpraster" title="${!r ? 'Gevelraster zetten' : !mpRasterZien() ? 'Raster tonen en de maat geven' : MP.sel === 'raster' ? 'Raster verbergen' : 'Raster een maat geven (breedte en/of hoogte in cm)'}" class="${r && mpRasterZien() ? 'aan' : ''}">${!r ? '▦' : mpRasterZien() ? '▦' : '◌'}</button>`;
   if (k.dataset.h === html) return; k.dataset.h = html; k.innerHTML = html;
   $('#mpstijl', k).onclick = () => mpStijlen();
-  const lk = $('#mplijn', k); if (lk) lk.onclick = () => { MP.lijnAan = !MP.lijnAan; if (MP.lijnAan) MP.vier = null; mpTeken();
+  const lk = $('#mplijn', k); if (lk) lk.onclick = () => { MP.lijnAan = !MP.lijnAan; if (MP.lijnAan) { MP.vier = null; MP.indeel = null; } mpTeken();
     if (MP.lijnAan) toast('Trek nu een lijn. In een kozijn telt hij op bij de maat (kort stuk horizontaal of verticaal).', 5000); };
   $('#mprecht', k).onclick = () => { if (MP.R) return mpZetRecht(false); if (mpRasterGezet(MP.s, MP.f.id)) return mpZetRecht(true);
     mpVierStart(true, true); };
@@ -2750,6 +2752,7 @@ function mpGebaren(stage) {
       // Tweede vinger: een net begonnen nieuwe lijn vervalt, we gaan zoomen/schuiven.
       if (sleep?.soort === 'nieuw' && sleep.x) { MP.s.mp.lijn = MP.s.mp.lijn.filter(y => y !== sleep.x); MP.sel = sleep.oudSel; }
       if (sleep?.soort === 'vtik') MP.vierNu = null;
+      if (sleep?.soort === 'indeel') { MP.idVeeg = null; if (sleep.div && sleep.bewogen) { sleep.div.at = sleep.at0; idNetjes(sleep.st.indeling.d); idPas(MP.s, MP.f, sleep.st); } }
       const [a, b] = [...vingers.values()]; knijp = { d: Math.hypot(b[0] - a[0], b[1] - a[1]), s: MP.z.s, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], tx: MP.z.tx, ty: MP.z.ty };
       sleep = null; $('#mploep', MP.el).hidden = true; mpTeken(); return; }
     // Knop Lijn aan: altijd een nieuwe lijn, ook als je op een andere lijn begint.
@@ -2758,6 +2761,8 @@ function mpGebaren(stage) {
     // Alles in weergavepunten; bij loslaten/slepen terug naar de echte foto.
     // 4 hoeken aantikken: elke tik is een hoek (vasthouden en schuiven = precies zetten, met de loep).
     if (MP.vier) { const st = mpNorm(e.clientX, e.clientY); sleep = { soort: 'vtik', start: st, van: [...st] }; MP.vierNu = mpVanBeeld(st); mpLoep(st, null, e.clientX); mpTeken(); e.preventDefault(); return; }
+    // Indelen: tik of veeg binnen het stel = stijl, regel of soort. Erbuiten gewoon schuiven.
+    if (idAan() && !MP.lijnAan && !e.target.closest('[data-vhoek]')) { const r = idTikStart(e); if (r) { sleep = r; e.preventDefault(); return; } }
     if (rm) { sleep = { soort: 'tik' }; mpRasterKies(); e.preventDefault(); return; }
     if (vh) { const [qid, i] = vh.dataset.vhoek.split(':'), q = MP.s.mp.vier.find(y => y.id === qid), b = mpVierLijnen(MP.s, q).find(y => y.vk === 'b'), v0 = mpNaarBeeld(q.p[+i]);
       if (b && MP.sel !== b.id && !mpVierLijnen(MP.s, q).some(y => y.id === MP.sel)) { MP.sel = b.id; mpTeken(); }
@@ -2801,6 +2806,7 @@ function mpGebaren(stage) {
       knijp = { ...knijp, s: sc, d: Math.hypot(b[0] - a[0], b[1] - a[1]), m, tx: MP.z.tx, ty: MP.z.ty };
       if (sc === 1) { MP.z.tx = MP.ox; MP.z.ty = MP.oy; } mpTransform(); mpTeken(); return; }
     if (!sleep || sleep.soort === 'tik') return;
+    if (sleep.soort === 'indeel') return idBeweeg(sleep, e);
     const nu = mpNorm(e.clientX, e.clientY);
     if (sleep.soort === 'nieuw' && sleep.schuif) {
       if (!sleep.bewogen && Math.hypot(e.clientX - sleep.cx, e.clientY - sleep.cy) < 12) return;
@@ -2836,7 +2842,8 @@ function mpGebaren(stage) {
     if (sleep?.wacht) { clearTimeout(sleep.wacht); sleep.wacht = null; }
     if (vingers.size < 2) knijp = null;
     if (MP) { MP.sleept = false; $('#mploep', MP.el).hidden = true;
-      if (sleep?.soort === 'vtik') { if (MP.vier && MP.vierNu) { MP.vier.push(MP.vierNu); MP.vierNu = null; if (MP.vier.length === 4) mpVierKlaar(MP.vier); else mpTeken(); } }
+      if (sleep?.soort === 'indeel') { if (MP.indeel) idLos(sleep); }
+      else if (sleep?.soort === 'vtik') { if (MP.vier && MP.vierNu) { MP.vier.push(MP.vierNu); MP.vierNu = null; if (MP.vier.length === 4) mpVierKlaar(MP.vier); else mpTeken(); } }
       else if (sleep?.soort === 'nieuw') {
         if (sleep.x) mpNieuweLijnKlaar(sleep.x);
         else if (sleep.schuif && sleep.bewogen) mpTeken();
@@ -2921,7 +2928,7 @@ function mpVierZet(s, q) {
 // Welke index in q.p is linksboven, rechtsboven, rechtsonder, linksonder (q.p staat in aantik-volgorde).
 function mpVierRol(q) { const v = hoekVolgorde(q.p, q.iw, q.ih), rol = v.map(a => q.p.findIndex(b => b[0] === a[0] && b[1] === a[1]));
   return new Set(rol).size === 4 && !rol.includes(-1) ? rol : []; }
-function mpVierAlles(s, fid) { for (const q of mpVierOp(s, fid)) mpVierZet(s, q); }
+function mpVierAlles(s, fid) { idVolg(s, fid); for (const q of mpVierOp(s, fid)) mpVierZet(s, q); }
 // Na een nieuw onderdeel meteen meten, zonder extra klik: de code bepaalt hoe. Een m1-code (strekkend) = Lijn,
 // anders (m², stuks, of nog geen code) = 4 hoeken. Wisselen kan daarna nog met de knoppen Lijn en ⬚ 4 hoeken.
 function mpMeetStart(L, code) {
@@ -2933,6 +2940,7 @@ function mpMeetStart(L, code) {
   mpTeken(); toast(`m1-code: trek de lijn van ${L}${muis ? '' : ' met je vinger'}. Toch een vlak? Druk op ⬚ 4 hoeken.`, 5000);
 }
 function mpVierStart(aan, gevel = false) {
+  if (aan) MP.indeel = null; MP.zelfde = null;
   if (aan && gevel && MP.R) mpZetRecht(false, true);
   MP.vier = aan ? [] : null; MP.vierGevel = !!(aan && gevel); MP.vierNu = null; if (aan) MP.sel = null; if (!aan || gevel) MP.koppel = null;
   if (aan && gevel) mpZoom(1, null, true);   // hele foto in beeld, zodat je alle 4 gevelhoeken ziet
@@ -3226,12 +3234,14 @@ function mpVierKlaar(pts) {
   if (MP.koppel) return mpKoppelKlaar(pts);
   mpRasterVergeet();
   const s = MP.s, f = MP.f; s.mp.vier ??= [];
+  const zelfde = MP.zelfde && idZelfdeMaak(f);
   const q = { id: nieuwId(), fotoId: f.id, iw: MP.ow, ih: MP.oh, p: pts };
   const mk = vk => ({ id: nieuwId(), fotoId: f.id, iw: MP.ow, ih: MP.oh, a: [0, 0], b: [0, 0], soort: 'Kozijn', vier: q.id, vk });
   const b = mk('b'), h = mk('h'); s.mp.vier.push(q); s.mp.lijn.push(b, h); mpVierZet(s, q);
   MP.vier = typeof V !== 'undefined' && V?.telDeel ? [] : null; MP.vierNu = null;   // bij Deel in A: meteen klaar voor het volgende raam
   if (mpPx(b) < 10 || mpPx(h) < 10 || mpRicht(b) !== 'h' || mpRicht(h) !== 'v') {
     s.mp.lijn = s.mp.lijn.filter(y => y !== b && y !== h); s.mp.vier = s.mp.vier.filter(y => y !== q); MP.sel = null; mpTeken();
+    if (zelfde) verwijderOnderdeel(f, zelfde.o.letter);
     return toast('Dat vlak is te klein of te scheef. Tik de 4 hoeken opnieuw aan.'); }
   mpZetSoort(s, b, MP.laatste); mpZetSoort(s, h, MP.laatste); MP.sel = b.id;
   if (mpPaarAan()) {
@@ -3243,10 +3253,246 @@ function mpVierKlaar(pts) {
       delete b.paar; delete h.paar; mpSpiegelAlles(s, f.id);
     } else b.ond = h.ond = o.letter;
   } else if (MP.ond && mpOndOp(f, MP.ond)) b.ond = h.ond = MP.ond;
+  if (zelfde) { b.ond = h.ond = zelfde.o.letter; mpSpiegelAlles(s, f.id); idZelfdeVakken(s, f, zelfde); }
   const mist = ['h', 'v'].filter(r => !mpHeeftSchaal(s, f.id, r));
+  // Een stel (Raamstel, Deurstel, Kozijn): meteen indelen met stijlen en regels. Nog geen maat op deze foto? Dan eerst
+  // de lasermaat in het vak; Indelen staat dan als knop ▥ in de balk.
+  const stO = b.ond && mpOndOp(f, b.ond); if (idIsStel(stO) && (zelfde || !stO.indeling) && !mist.length) { mpSpiegelAlles(s, f.id); idStart(stO.letter, true); bewaar(); return; }
   if (mist.length) toast(mpStenenLeidend(s) ? (typeof WZ !== 'undefined' && WZ ? 'Druk op de DISTO of typ je lasermaat in het vak.' : MP_TEL_HINT + ' Of typ een lasermaat in het vak.')
     : `Nog geen ${mist.length === 2 ? 'maat' : mist[0] === 'h' ? 'breedte' : 'hoogte'} bekend op deze foto. Typ je lasermaat in het vak: die lijn wordt dan referentie (◉).`, 6000);
   bewaar(); mpTeken();
+}
+// ---------- Indelen: stijlen en regels aantikken in een stel (Raamstel, Deurstel, Kozijn) ----------
+// Na de 4 hoeken van het stel tik je één keer op elke stijl (staand) en regel (liggend). De vakken ontstaan vanzelf als
+// delen (A1, A2…). Daarna kies je een soort (Draairaam, Deur…) en tik je de vakken die zo zijn, net als met een kwast.
+// De lijnen staan in de maat van het stel (0..1, perspectief via de 4 hoeken): st.indeling.d = [{ r: 'v'|'h', at, a, b }].
+const ID_SOORTEN = ['Vast raam', 'Draairaam', 'Paneel', 'Deur'];
+const idAan = () => !!(MP?.indeel && MP.indeel.fid === MP.f?.id && mpOndOp(MP.f, MP.indeel.L));
+const idIsStel = o => !!o && !o.in && !isWand(o) && /^(Deurstel|Raamstel|Kozijn)\b/.test(o.naam || '');
+const idStandaard = st => /^Deurstel\b/.test(st.naam || '') ? 'Deur' : 'Vast raam';
+function idStelQ(s, f, L) { return mpVierOp(s, f.id).find(q => !q.vak && mpVierLijnen(s, q).some(x => x.ond === L)) || null; }
+function idH(q) {
+  const hk = hoekVolgorde(q.p, q.iw, q.ih).map(([x, y]) => [x * q.iw, y * q.ih]), E = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  const naar = homografie(E, hk), van = homografie(hk, E); return naar && van ? { naar, van, iw: q.iw, ih: q.ih } : null;
+}
+const idNaarFoto = (H, u, v) => { const [x, y] = hPunt(H.naar, u, v); return [x / H.iw, y / H.ih]; };
+const idVanFoto = (H, p) => hPunt(H.van, p[0] * H.iw, p[1] * H.ih);
+// Vakken uit de lijnen: een raster van alle stijl- en regelposities, vakjes zonder lijn ertussen horen bij elkaar.
+function idVakken(d) {
+  const pos = r => [...new Set([0, 1, ...d.filter(x => x.r === r).map(x => x.at)])].sort((a, b) => a - b);
+  const xs = pos('v'), ys = pos('h'), nx = xs.length - 1, ny = ys.length - 1, P = [...Array(nx * ny).keys()];
+  const vind = i => P[i] === i ? i : (P[i] = vind(P[i])), een = (a, b) => { P[vind(a)] = vind(b); };
+  const muur = (r, at, t) => d.some(x => x.r === r && Math.abs(x.at - at) < 1e-9 && t > x.a && t < x.b);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const cx = (xs[i] + xs[i + 1]) / 2, cy = (ys[j] + ys[j + 1]) / 2;
+    if (i + 1 < nx && !muur('v', xs[i + 1], cy)) een(j * nx + i, j * nx + i + 1);
+    if (j + 1 < ny && !muur('h', ys[j + 1], cx)) een(j * nx + i, (j + 1) * nx + i); }
+  const g = new Map();
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = vind(j * nx + i), b = g.get(k) || [1, 1, 0, 0];
+    g.set(k, [Math.min(b[0], xs[i]), Math.min(b[1], ys[j]), Math.max(b[2], xs[i + 1]), Math.max(b[3], ys[j + 1])]); }
+  return [...g.values()].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+}
+// Een lijn loopt tot de eerste dwarse lijn (of de rand) aan beide kanten van waar je tikte of veegde.
+function idSpan(d, r, at, p0, p1) {
+  const dw = d.filter(x => x.r !== r && x.a < at && x.b > at).map(x => x.at);
+  return [Math.max(0, ...dw.filter(y => y < p0 - 1e-6)), Math.min(1, ...dw.filter(y => y > p1 + 1e-6))];
+}
+// Na weghalen of verschuiven: een lijn die nergens meer op eindigt, loopt door tot de volgende dwarse lijn of de rand.
+function idNetjes(d) {
+  for (let n = 0; n < 6; n++) { let anders = false;
+    for (const x of d) { const op = t => t <= 1e-6 || t >= 1 - 1e-6 || d.some(y => y.r !== x.r && Math.abs(y.at - t) < 1e-6 && y.a <= x.at + 1e-6 && y.b >= x.at - 1e-6);
+      if (!op(x.a)) { x.a = idSpan(d, x.r, x.at, x.a, x.a)[0]; anders = true; }
+      if (!op(x.b)) { x.b = idSpan(d, x.r, x.at, x.b, x.b)[1]; anders = true; } }
+    if (!anders) break; }
+}
+// Tussenstijlen en -regels voor de m1: over de hele hoogte/breedte telt als stijl/dorpel, korter als kort stuk.
+function idTel(d) {
+  const t = { st: 0, dp: 0, kort: [] };
+  for (const x of d) { if (x.b - x.a >= .97) t[x.r === 'v' ? 'st' : 'dp']++; else if (x.b - x.a > .01) t.kort.push({ r: x.r, l: x.b - x.a }); }
+  return t;
+}
+// Springen op de stijl: helderheid dwars over de lijn, de twee sterkste randen (licht/donker) rond je tik, midden ertussen.
+function idPix(f) {
+  if (MP.idPix?.fid === f.id) return MP.idPix; const img = MP.orig; if (!img?.naturalWidth) return null;
+  try { const k = Math.min(1, 1400 / Math.max(MP.ow, MP.oh)), W = Math.round(MP.ow * k), H = Math.round(MP.oh * k);
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
+    const d = g.getImageData(0, 0, W, H).data; c.width = c.height = 0; return MP.idPix = { fid: f.id, W, H, d }; } catch (e) { return null; }
+}
+function idSnap(H, r, at, a, b) {
+  const px = idPix(MP.f); if (!px) return at;
+  const N = 61, w = .06, stap = 2 * w / (N - 1), prof = [];
+  for (let k = 0; k < N; k++) { const t = at - w + stap * k; let som = 0, n = 0;
+    for (let m = 0; m < 24; m++) { const s = a + (b - a) * (.1 + .8 * m / 23), p = r === 'v' ? idNaarFoto(H, t, s) : idNaarFoto(H, s, t);
+      const x = Math.round(p[0] * px.W), y = Math.round(p[1] * px.H); if (x < 0 || y < 0 || x >= px.W || y >= px.H) continue;
+      const i = (y * px.W + x) * 4; som += .3 * px.d[i] + .59 * px.d[i + 1] + .11 * px.d[i + 2]; n++; }
+    prof.push(n ? som / n : NaN); }
+  const g = prof.map((v, k) => k < 2 || k > N - 3 ? 0 : (prof[k + 2] - prof[k - 2]) || 0), c = (N - 1) / 2;
+  let best = null;
+  for (let i = 2; i < N - 2; i++) for (let j = i + 3; j < Math.min(N - 2, i + 50); j++) {
+    if (Math.sign(g[i]) === Math.sign(g[j]) || c < i - 4 || c > j + 4) continue;
+    const sc = Math.abs(g[i]) + Math.abs(g[j]) - Math.abs(prof[i - 2] - prof[j + 2]) * .5;
+    if (!best || sc > best.sc) best = { sc, i, j }; }
+  return best && best.sc > 30 ? at - w + stap * (best.i + best.j) / 2 : at;
+}
+// Vakken bijwerken: bestaande delen houden hun soort en code (op overlap), nieuwe vakken nemen de soort over van het vak
+// waaruit ze ontstonden. De 4 hoeken van elk vak volgen het stel.
+function idPas(s, f, st) {
+  const ind = st.indeling, q = idStelQ(s, f, st.letter), H = q && idH(q); if (!ind || !H) return;
+  const rects = ind.d.length || ind.heel ? idVakken(ind.d) : [], oud = ondVan(f).filter(o => o.in === st.letter && o.vak);
+  const ov = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const paren = []; rects.forEach((r, i) => oud.forEach(o => { const v = ov(r, o.vak); if (v > 1e-6) paren.push([v, i, o]); })); paren.sort((a, b) => b[0] - a[0]);
+  const bij = new Map(), gebruikt = new Set();
+  for (const [, i, o] of paren) if (!bij.has(i) && !gebruikt.has(o)) { bij.set(i, o); gebruikt.add(o); }
+  const vorm = new Map(paren.map(([, i, o]) => [i, o]).reverse());
+  const info = new Map(oud.map(o => [o, { naam: o.naam, codes: o.codes && JSON.parse(JSON.stringify(o.codes)), aantal: o.aantal }]));
+  for (const o of oud) if (!gebruikt.has(o)) verwijderOnderdeel(f, o.letter);
+  rects.forEach((r, i) => { let o = bij.get(i);
+    if (!o) { const van = vorm.get(i), vi = van && info.get(van); o = idMaakVak(s, f, st, vi ? soortDeel(vi) : idStandaard(st), H);
+      if (vi?.codes) o.codes = JSON.parse(JSON.stringify(vi.codes)); }
+    o.vak = r; idZetQuad(s, f, o, H); });
+}
+function idMaakVak(s, f, st, soort, H) {
+  const L = deelLetter(f, st.letter); nieuwOnderdeel(f, L, `${soort} in ${st.letter}`);
+  const o = mpOndOp(f, L); o.in = st.letter; o.tel = { lijn: true }; if (st.bestek) o.bestek = st.bestek;
+  idZetCode(o, soort);
+  const q = { id: nieuwId(), fotoId: f.id, iw: H.iw, ih: H.ih, p: [[0, 0], [1, 0], [1, 1], [0, 1]], vak: true }; o.vakQ = q.id;
+  const mk = vk => ({ id: nieuwId(), fotoId: f.id, iw: H.iw, ih: H.ih, a: [0, 0], b: [0, 0], soort: 'Kozijn', vier: q.id, vk, ond: L });
+  const b = mk('b'), h = mk('h'); s.mp.vier ??= []; s.mp.vier.push(q); s.mp.lijn.push(b, h); mpZetSoort(s, b, MP?.laatste || 'Kozijn'); mpZetSoort(s, h, MP?.laatste || 'Kozijn');
+  return o;
+}
+function idZetCode(o, soort) {
+  const bt = bestekVan(o) || 'ONB', c = typeof vorigeDeelCode === 'function' ? vorigeDeelCode(soort, bt, o) : '';
+  if (c) o.codes = [{ code: c, bestek: bt }]; else delete o.codes;
+}
+function idZetQuad(s, f, o, H) {
+  const q = (s.mp.vier || []).find(y => y.id === o.vakQ); if (!q || !o.vak) return;
+  const [u0, v0, u1, v1] = o.vak; q.p = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => idNaarFoto(H, u, v)); q.iw = H.iw; q.ih = H.ih;
+  const xs = q.p.map(p => p[0]), ys = q.p.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  o.kader = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; mpVierZet(s, q);
+}
+// Stel versleept (hoek): de vakken schuiven mee.
+function idVolg(s, fid) {
+  const f = (s.fotos || []).find(g => g.id === fid); if (!f) return;
+  for (const st of ondVan(f)) { if (!st.indeling) continue; const q = idStelQ(s, f, st.letter), H = q && idH(q); if (!H) continue;
+    for (const o of ondVan(f)) if (o.in === st.letter && o.vak) idZetQuad(s, f, o, H); }
+}
+function idStart(L, nieuw = false) {
+  const st = mpOndOp(MP.f, L); if (!idIsStel(st)) return;
+  st.indeling ??= { d: [] }; MP.indeel = { L, fid: MP.f.id, tool: st.indeling.d.length ? (MP.indeel?.tool || 'st') : 'st', hist: [] };
+  MP.vier = null; MP.sel = null; MP.lijnAan = false; mpTeken();
+  toast(`${fotoLetter(L)} indelen: tik op elke stijl (staand). Regel (liggend)? Kies Regel. De vakken komen vanzelf.`, nieuw ? 6000 : 4000);
+}
+function idStop() { MP.indeel = null; MP.idVeeg = null; mpTeken(); if (typeof V !== 'undefined' && V) tekenUI(); }
+function idSnapshot(f, st) {
+  return JSON.stringify({ d: st.indeling.d, heel: !!st.indeling.heel, v: ondVan(f).filter(o => o.in === st.letter && o.vak).map(o => ({ c: [(o.vak[0] + o.vak[2]) / 2, (o.vak[1] + o.vak[3]) / 2], naam: o.naam, codes: o.codes })) });
+}
+function idTerug() {
+  const { s, f } = MP, st = mpOndOp(f, MP.indeel?.L), z = MP.indeel?.hist.pop(); if (!st || !z) return;
+  const w = JSON.parse(z); st.indeling.d = w.d; st.indeling.heel = w.heel; idPas(s, f, st);
+  for (const o of ondVan(f).filter(o => o.in === st.letter && o.vak)) { const m = w.v.find(x => x.c[0] > o.vak[0] && x.c[0] < o.vak[2] && x.c[1] > o.vak[1] && x.c[1] < o.vak[3]);
+    if (m) { o.naam = m.naam; if (m.codes) o.codes = m.codes; else delete o.codes; } }
+  bewaar(); mpTeken();
+}
+// Tik of veeg binnen het stel (pointerdown): wat ligt eronder?
+function idTikStart(e) {
+  const { s, f } = MP, st = mpOndOp(f, MP.indeel.L), q = st && idStelQ(s, f, st.letter), H = q && idH(q); if (!H) return null;
+  const sn = mpNorm(e.clientX, e.clientY), uv = idVanFoto(H, mpVanBeeld(sn));
+  if (!(uv[0] > -.03 && uv[0] < 1.03 && uv[1] > -.03 && uv[1] < 1.03)) return null;
+  // Hoeveel van het stel is 1 schermpixel? Voor "dichtbij een lijn" (verslepen of weghalen).
+  const hk = hoekVolgorde(q.p, q.iw, q.ih).map(p => mpNaarBeeld(p)), sw = Math.hypot((hk[1][0] - hk[0][0]) * MP.w, (hk[1][1] - hk[0][1]) * MP.h) * MP.z.s,
+    sh = Math.hypot((hk[3][0] - hk[0][0]) * MP.w, (hk[3][1] - hk[0][1]) * MP.h) * MP.z.s;
+  const t = MP.indeel.tool, r = t === 'st' ? 'v' : t === 'rg' ? 'h' : null;
+  const dicht = r && st.indeling.d.filter(x => x.r === r).map(x => ({ x, px: Math.abs((r === 'v' ? uv[0] : uv[1]) - x.at) * (r === 'v' ? sw : sh), binnen: (r === 'v' ? uv[1] : uv[0]) > x.a - .02 && (r === 'v' ? uv[1] : uv[0]) < x.b + .02 }))
+    .filter(y => y.binnen && y.px < 16).sort((a, b) => a.px - b.px)[0]?.x || null;
+  return { soort: 'indeel', st, H, uv, uv2: uv, c: [e.clientX, e.clientY], div: dicht, at0: dicht?.at, snap: idSnapshot(f, st) };
+}
+function idBeweeg(sl, e) {
+  if (!sl.bewogen && Math.hypot(e.clientX - sl.c[0], e.clientY - sl.c[1]) < 10) return;
+  sl.bewogen = true; sl.uv2 = idVanFoto(sl.H, mpVanBeeld(mpNorm(e.clientX, e.clientY)));
+  if (sl.div) { const x = sl.div, d = sl.st.indeling.d, oud = x.at, nw = Math.max(.02, Math.min(.98, x.r === 'v' ? sl.uv2[0] : sl.uv2[1]));
+    for (const y of d) if (y.r !== x.r) { if (Math.abs(y.a - oud) < 1e-6) y.a = nw; if (Math.abs(y.b - oud) < 1e-6) y.b = nw; }
+    x.at = nw; idPas(MP.s, MP.f, sl.st); }
+  else if (MP.indeel.tool === 'st' || MP.indeel.tool === 'rg') MP.idVeeg = [sl.uv, sl.uv2];
+  mpTeken();
+}
+function idLos(sl) {
+  const { s, f } = MP, st = sl.st, d = st.indeling.d, t = MP.indeel.tool; MP.idVeeg = null;
+  const klaar = () => { MP.indeel.hist.push(sl.snap); if (MP.indeel.hist.length > 40) MP.indeel.hist.shift(); idPas(s, f, st); bewaar(); mpTeken(); if (typeof V !== 'undefined' && V) tekenUI(); };
+  if (sl.div && sl.bewogen) { idNetjes(d); return klaar(); }
+  if (t === 'st' || t === 'rg') {
+    const r = t === 'st' ? 'v' : 'h', i = r === 'v' ? 0 : 1, j = 1 - i;
+    if (sl.div && !sl.bewogen) { st.indeling.d = d.filter(x => x !== sl.div); idNetjes(st.indeling.d); toast(t === 'st' ? 'Stijl weg.' : 'Regel weg.', 1500); return klaar(); }
+    let at = sl.uv[i]; if (at < .02 || at > .98) return toast(`Tik op de ${t === 'st' ? 'stijl' : 'regel'} zelf, niet op de rand van het kozijn.`, 3000);
+    const p0 = Math.max(0, Math.min(sl.uv[j], sl.uv2[j])), p1 = Math.min(1, Math.max(sl.uv[j], sl.uv2[j]));
+    let [a, b] = idSpan(d, r, at, p0, p1); at = Math.max(.02, Math.min(.98, idSnap(sl.H, r, at, a, b)));
+    [a, b] = idSpan(d, r, at, p0, p1);
+    if (d.some(x => x.r === r && Math.abs(x.at - at) < .015 && x.a < b && x.b > a)) return toast('Daar staat al een lijn.', 1500);
+    d.push({ r, at: Math.round(at * 10000) / 10000, a, b }); return klaar();
+  }
+  // Soort aantikken (kwast): het vak onder je vinger wordt deze soort.
+  if (!d.length && !st.indeling.heel) { st.indeling.heel = true; idPas(s, f, st); }
+  const [u, v] = sl.uv, o = ondVan(f).find(o => o.in === st.letter && o.vak && u >= o.vak[0] && u <= o.vak[2] && v >= o.vak[1] && v <= o.vak[3]); if (!o) return;
+  if (soortDeel(o) === t) return toast(`${fotoLetter(o.letter)} is al ${t.toLowerCase()}.`, 1500);
+  o.naam = `${t} in ${st.letter}`; idZetCode(o, t); klaar();
+}
+// Tekenen: lijnen van het stel en de vakken met hun soort.
+function idSvg(W, H0, zs) {
+  if (!idAan()) return ''; const { s, f } = MP, st = mpOndOp(f, MP.indeel.L), q = st && idStelQ(s, f, st.letter), H = q && idH(q); if (!H) return '';
+  const P = (u, v) => { const b = mpNaarBeeld(idNaarFoto(H, u, v)); return [b[0] * W, b[1] * H0]; }, pts = a => a.map(p => p.join(',')).join(' ');
+  let uit = '';
+  for (const o of ondVan(f)) { if (o.in !== st.letter || !o.vak) continue; const [u0, v0, u1, v1] = o.vak, sd = soortDeel(o);
+    const hk = [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], m = P((u0 + u1) / 2, (v0 + v1) / 2);
+    const kl = sd === 'Deur' ? 'rgba(160,100,60,.45)' : sd === 'Paneel' ? 'rgba(200,200,200,.4)' : sd === 'Vast raam' ? 'rgba(120,180,230,.18)' : 'rgba(255,213,79,.28)';
+    uit += `<polygon points="${pts(hk)}" fill="${kl}" stroke="rgba(255,255,255,.6)" stroke-width="${1 / zs}" pointer-events="none"/>`;
+    if (/raam/i.test(sd) && sd !== 'Vast raam') { const tip = sd === 'Klepraam' ? [hk[0], P((u0 + u1) / 2, v1), hk[1]] : sd === 'Valraam' ? [hk[3], P((u0 + u1) / 2, v0), hk[2]] : [hk[0], P(u1, (v0 + v1) / 2), hk[3]];
+      uit += `<polyline points="${pts(tip)}" fill="none" stroke="#fff" stroke-width="${1.6 / zs}" stroke-dasharray="${6 / zs} ${4 / zs}" pointer-events="none"/>`; }
+    const t = `${fotoLetter(o.letter)} ${sd}`, fs = 13 / zs;
+    uit += `<text x="${m[0]}" y="${m[1]}" dy="${fs * .35}" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="${3 / zs}" paint-order="stroke" font-size="${fs}" font-weight="700" pointer-events="none">${esc(t)}</text>`; }
+  for (const x of st.indeling.d) { const [a, b] = x.r === 'v' ? [P(x.at, x.a), P(x.at, x.b)] : [P(x.a, x.at), P(x.b, x.at)];
+    uit += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#000" stroke-width="${5 / zs}" opacity=".5" pointer-events="none"/><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${MP_NU}" stroke-width="${3 / zs}" pointer-events="none"/>`; }
+  if (MP.idVeeg) { const [a, b] = MP.idVeeg.map(([u, v]) => P(u, v)); uit += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#fff" stroke-width="${10 / zs}" stroke-linecap="round" opacity=".45" pointer-events="none"/>`; }
+  return uit;
+}
+// De balk onder de foto tijdens het indelen.
+function idBalk(bk) {
+  const st = mpOndOp(MP.f, MP.indeel.L), t = MP.indeel.tool, L = esc(fotoLetter(st.letter)), n = ondVan(MP.f).filter(o => o.in === st.letter && o.vak).length;
+  const hint = t === 'st' ? `Tik op elke <b>stijl</b> (staand) in ${L}. Nog eens tikken = weg, slepen = verschuiven.`
+    : t === 'rg' ? `Tik op een <b>regel</b> (liggend): hij loopt van stijl tot stijl. Veeg over meer vakken voor een langere regel.`
+    : `Tik de vakken die <b>${esc(t.toLowerCase())}</b> zijn.`;
+  bk.innerHTML = `<div class="idwrap"><div class="mphint"><b style="color:var(--gold)">${L} · ${esc(ondKortNaam(st) || st.naam)}${n ? ` · ${n} vakken` : ''}</b><br>${hint}</div>`
+    + `<button class="mptc${t === 'st' ? '' : ' klaar'}" data-idt="st">│ Stijl</button><button class="mptc${t === 'rg' ? '' : ' klaar'}" data-idt="rg">─ Regel</button>`
+    + ID_SOORTEN.map(x => `<button class="mptc${t === x ? '' : ' klaar'}" data-idt="${x}">${x}</button>`).join('')
+    + `${MP.indeel.hist.length ? '<button class="mptc klaar" id="idterug" title="Laatste stap terug" aria-label="Terug">↶</button>' : ''}<button class="mptc klaar" id="idklaar">Klaar</button></div>`;
+  bk.querySelectorAll('[data-idt]').forEach(b => b.onclick = () => { MP.indeel.tool = b.dataset.idt; mpTeken(); });
+  const tr = $('#idterug', bk); if (tr) tr.onclick = idTerug;
+  $('#idklaar', bk).onclick = idStop;
+}
+// Knop bij een gekozen stel: (opnieuw) indelen.
+function idKnopHtml(f, x) { const o = x?.ond && mpOndOp(f, x.ond); return idIsStel(o) ? `<button class="mptc" id="mpindeel" title="Stijlen en regels aantikken, vakken een soort geven">▥ Indelen</button>` : ''; }
+// Zelfde indeling als A: een stel met een indeling op deze gevel (alle foto's van de map).
+function idBronnen(s) { const uit = []; for (const g of s.fotos || []) for (const o of ondVan(g)) if (idIsStel(o) && o.indeling && (o.indeling.d.length || o.indeling.heel)) uit.push({ g, o }); return uit; }
+function idZelfdeKnop(s) { const b = idBronnen(s); if (!b.length) return ''; const k = b.find(x => x.o === MP.idLaatste) || b[b.length - 1];
+  return `<button class="mptc" id="mpzelfde" title="Een kozijn dat net zo is: tik alleen de 4 hoeken, de indeling komt mee">⧉ Zelfde als ${esc(fotoLetter(k.o.letter))}${b.length > 1 ? '…' : ''}</button>`; }
+function idZelfdeKies() {
+  const b = idBronnen(MP.s); if (!b.length) return;
+  const start = ({ g, o }) => { mpVierStart(true); MP.zelfde = { fid: g.id, L: o.letter }; MP.idLaatste = o; mpTeken(); toast(`Tik de 4 hoeken van het kozijn dat net zo is als ${fotoLetter(o.letter)}. De stijlen, regels en soorten komen mee.`, 5000); };
+  if (b.length === 1) return start(b[0]);
+  menu(b.map(x => ['plus', `${fotoLetter(x.o.letter)} · ${ondKortNaam(x.o) || x.o.naam}${x.g !== MP.f ? ` (foto ${MP.s.fotos.indexOf(x.g) + 1})` : ''}`, () => start(x)]));
+}
+// Na de 4 hoeken bij Zelfde als A: nieuw stel met dezelfde naam, code en indeling.
+function idZelfdeMaak(f) {
+  const z = MP.zelfde; MP.zelfde = null; const g = (MP.s.fotos || []).find(x => x.id === z.fid), bron = g && mpOndOp(g, z.L); if (!bron) return null;
+  const soort = (bron.naam.match(/^(Deurstel|Raamstel|Kozijn)/) || [])[1] || 'Kozijn', L = volgendeLetter(f);
+  nieuwOnderdeel(f, L, `${soort} ${volgNr(f, soort)}`); const o = mpOndOp(f, L);
+  if (bron.codes) o.codes = JSON.parse(JSON.stringify(bron.codes)); if (bron.bestek) o.bestek = bron.bestek;
+  o.indeling = { d: JSON.parse(JSON.stringify(bron.indeling.d)), heel: !!bron.indeling.heel };
+  MP.ond = L; return { o, g, bron };
+}
+function idZelfdeVakken(s, f, z) {
+  idPas(s, f, z.o);
+  const bv = ondVan(z.g).filter(o => o.in === z.bron.letter && o.vak);
+  for (const o of ondVan(f).filter(o => o.in === z.o.letter && o.vak)) { const c = [(o.vak[0] + o.vak[2]) / 2, (o.vak[1] + o.vak[3]) / 2];
+    const m = bv.find(x => c[0] > x.vak[0] && c[0] < x.vak[2] && c[1] > x.vak[1] && c[1] < x.vak[3]); if (!m) continue;
+    o.naam = `${soortDeel(m)} in ${z.o.letter}`; if (m.codes) o.codes = JSON.parse(JSON.stringify(m.codes)); if (m.aantal) o.aantal = m.aantal; }
 }
 // Tekenen: het vlak, de 4 hoeken en de maten. Maten van vlakken schuiven opzij als ze over een andere maat zouden vallen.
 function mpVierSvg(W, H, zs, vakken) {
@@ -3260,6 +3506,7 @@ function mpVierSvg(W, H, zs, vakken) {
   let uit = '';
   for (const q of mpVierOp(s, MP.f.id)) {
     const L = mpVierLijnen(s, q), b = L.find(x => x.vk === 'b'), h = L.find(x => x.vk === 'h'); if (!b || !h) continue;
+    if (q.vak && idAan() && mpOndOp(MP.f, b.ond)?.in === MP.indeel.L) continue;
     const nu = MP.sel === b.id || MP.sel === h.id, kl = nu ? MP_NU : MP_KL, hk = hoekVolgorde(q.p, q.iw, q.ih).map(P), [tl, tr, br, bl] = hk;
     const rus = (!nu || MP.vier) && mpRustig(b, fam); if (rus === 'weg') continue;
     if (rus) { uit += `<g opacity=".7" data-vaag="1" pointer-events="none"><polygon points="${hk.map(a => a.join(',')).join(' ')}" fill="none" stroke="#000" stroke-width="${3 / zs}" opacity=".5"/><polygon points="${hk.map(a => a.join(',')).join(' ')}" fill="none" stroke="${MP_KL}" stroke-width="${1.4 / zs}" stroke-dasharray="${5 / zs} ${3 / zs}"/></g>`;
@@ -3271,8 +3518,9 @@ function mpVierSvg(W, H, zs, vakken) {
     for (const [a, c, id] of [[tl, tr, b.id], [bl, br, b.id], [tl, bl, h.id], [tr, br, h.id]]) uit += `<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" stroke="rgba(0,0,0,0)" stroke-width="${18 / zs}" data-romp="${id}"/>`;
     const tb = m(tl, tr), bb = m(bl, br), tN = mpLabel(s, b);   // alleen de naam (A), de maten staan in de lijst
     if (tN) uit += label([[tb[0], tb[1] - d], [bb[0], bb[1] + d], [tb[0], tb[1] + d]], tN, kl, b.id);
-    uit += q.p.map((pt, i) => { const [x, y] = P(pt); return `<circle cx="${x}" cy="${y}" r="${(nu ? 20 : 14) / zs}" fill="rgba(0,0,0,0)" data-vhoek="${q.id}:${i}"/><circle cx="${x}" cy="${y}" r="${(nu ? 7 : 4.5) / zs}" fill="rgba(0,0,0,.3)" stroke="${kl}" stroke-width="${2 / zs}" pointer-events="none"/>`; }).join('');
+    if (!q.vak) uit += q.p.map((pt, i) => { const [x, y] = P(pt); return `<circle cx="${x}" cy="${y}" r="${(nu ? 20 : 14) / zs}" fill="rgba(0,0,0,0)" data-vhoek="${q.id}:${i}"/><circle cx="${x}" cy="${y}" r="${(nu ? 7 : 4.5) / zs}" fill="rgba(0,0,0,.3)" stroke="${kl}" stroke-width="${2 / zs}" pointer-events="none"/>`; }).join('');
   }
+  uit += idSvg(W, H, zs);
   // Nog bezig met aantikken: de hoeken tot nu toe.
   if (MP.vier) { const pts = [...MP.vier, ...(MP.vierNu ? [MP.vierNu] : [])].map(P);
     if (MP.vier.length === 3 && !MP.vierNu) { const v4 = mpVierde(MP.vier), v = P(v4), rond = hoekVolgorde([...MP.vier, v4], MP.ow, MP.oh).map(P);
@@ -3332,6 +3580,7 @@ function mpBalk() {
       toast(mpRaster(MP.s, MP.f.id) ? '4e hoek ingevuld met het gevelraster. Klopt hij niet precies? Sleep hem nog op zijn plek.'
         : 'Let op: zonder gevelraster is de ingevulde hoek een schatting en kan hij bij een schuine foto ver naast zitten. Zet eerst het raster (▦), of sleep de hoek op zijn plek.', 7000); };
     return; }
+  if (MP.indeel) { if (idAan() && !MP.lijnAan) return idBalk(bk); MP.indeel = null; }
   const vierKnop = `<button class="mptc" id="mpvierknop" title="Tik de 4 hoeken aan in plaats van 2 lijnen te trekken">⬚ 4 hoeken</button>`;
   if (!x && typeof V !== 'undefined' && V?.s === s && V.telDeel && mpOndOp(f, V.telDeel)) { bk.innerHTML = `<div class="mphint">Delen in ${esc(V.telDeel)}: trek de breedte en de hoogte van het raam.</div>${vierKnop}<button class="mptc" id="mpdeelklaar">Klaar</button>`; $('#mpvierknop', bk).onclick = () => mpVierStart(true);
     $('#mpdeelklaar', bk).onclick = () => { V.telDeel = null; V.telNu = null; V.ond = null; MP.ond = null; MP.ondV = null; MP.sel = null; tekenUI(); mpTeken(); }; return; }
@@ -3343,7 +3592,7 @@ function mpBalk() {
   const gk = !x && s.mp.raster?.[f.id]?.koppel;
   if (gk) { bk.innerHTML = `<div class="mphint">Gekoppeld aan foto ${gk.foto}: de maten op deze foto komen uit de overzichtsfoto (≈).</div><button class="mptc klaar" id="mpkoppel" title="Overzichtsfoto en deze foto weer naast elkaar; de hoeken van de vorige keer staan er nog">↻ Koppel</button>${vierKnop}`;
     $('#mpkoppel', bk).onclick = () => knOverzichten(s, f).length ? knOpen() : mpKoppelStart(); $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
-  if (!x) { bk.innerHTML = `<div class="mphint">${mpNaarHtml(f)}${stucTip}${matchMedia('(hover: hover) and (pointer: fine)').matches ? (MP.lijnAan ? 'Trek nu de lijn.' : 'Slepen = foto schuiven. Kozijn: ⬚ 4 hoeken. Zelf een lijn: knop Lijn.') : mpLijnenOp(s, f.id).length ? 'Tik op een lijn, of trek een nieuwe.' : (mpRaster(s, f.id) ? 'Trek een lijn op het kozijn, de deur of het draairaam.' : 'Trek een lijn op het kozijn. ▦ rechtsonder = gevelraster.')}</div>${vierKnop}`; $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
+  if (!x) { bk.innerHTML = `<div class="mphint">${mpNaarHtml(f)}${stucTip}${matchMedia('(hover: hover) and (pointer: fine)').matches ? (MP.lijnAan ? 'Trek nu de lijn.' : 'Slepen = foto schuiven. Kozijn: ⬚ 4 hoeken. Zelf een lijn: knop Lijn.') : mpLijnenOp(s, f.id).length ? 'Tik op een lijn, of trek een nieuwe.' : (mpRaster(s, f.id) ? 'Trek een lijn op het kozijn, de deur of het draairaam.' : 'Trek een lijn op het kozijn. ▦ rechtsonder = gevelraster.')}</div>${vierKnop}${idZelfdeKnop(s)}`; $('#mpvierknop', bk).onclick = () => mpVierStart(true); const zk = $('#mpzelfde', bk); if (zk) zk.onclick = idZelfdeKies; return; }
   const een = mpEenWeg(), ond = mpOndVan(x), ref = x.soort === MP_REF, v = mpWaarde(s, x), calc = mpCalc(s, x), hand = !ref && x.hand != null;
   const rij = !ref && mpGroep(s, x).map(y => mpTcRij(s, y)).find(Boolean), w = !ref && mpTcWaarden(s, x);
   const zelfde = rij && ['oms', 'b', 'h', 'st', 'n'].every(k => String(rij[k] ?? '') === w[k]);
@@ -3353,8 +3602,9 @@ function mpBalk() {
     <button class="iconbtn mpweg" id="mpweg" aria-label="Verwijderen" title="Verwijderen">${ic('trash')}</button>
     ${ref || ond || een ? '' : `<input id="mpn" class="mpn" inputmode="numeric" autocomplete="off" value="${esc(mpGroep(s, x).find(y => y.n > 0)?.n || 1)}" title="Aantal" aria-label="Aantal">`}
     ${ref || ond || een ? '' : `<button class="mptc${zelfde ? ' klaar' : ''}" id="mptc">${!rij ? '+ Naar Topcalc' : zelfde ? '✓ Topcalc' : '↻ Topcalc'}</button>`}
-    ${mpStijlHtml(f, x)}${mpSteenHtml(s, f, x)}${mpOnzekerHtml(s, f, x)}`;
+    ${idKnopHtml(f, x)}${mpStijlHtml(f, x)}${mpSteenHtml(s, f, x)}${mpOnzekerHtml(s, f, x)}`;
   mpSteenKoppel(bk, s, f, x); mpOnzekerKoppel(bk, s, f, x);
+  { const ik = $('#mpindeel', bk); if (ik) ik.onclick = () => idStart(x.ond); }
   bk.querySelectorAll('[data-mpstuk]').forEach(b => b.onclick = () => { const l = (f.lijnen || []).find(y => y.mp === x.id); if (!l) return;
     l.stuks = Math.max(1, Math.min(20, stukAantal(l) + +b.dataset.mpstuk)); bewaar(); mpTeken(); if (typeof V !== 'undefined' && V) tekenUI(); });
   bk.querySelectorAll('[data-mpstukw]').forEach(b => b.onclick = () => { const l = (f.lijnen || []).find(y => y.mp === x.id); if (!l) return;
@@ -5506,7 +5756,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.15-9';
+const APP_VERSIE = '2026.12.17-1';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -7683,7 +7933,7 @@ function deelPaneel(f, st, o) {
 function deelLijnStart(L) {
   V.telDeel = L; V.ond = L; V.alles = true; V.sel = null; V.telNu = null; V.modus = 'lijn'; tekenUI();
   // In Maatpijlen: meteen 4 hoeken aantikken (werkt het fijnst). Liever lijnen? Stop, dan trek je 2 lijnen.
-  if (typeof MP !== 'undefined' && MP && MP.s === V.s) { MP.sel = null; MP.vier = []; MP.vierNu = null; mpTeken();
+  if (typeof MP !== 'undefined' && MP && MP.s === V.s) { MP.sel = null; MP.vier = []; MP.vierNu = null; MP.indeel = null; mpTeken();
     return toast(`Tik de 4 hoeken van het raam in ${L} aan (een verstopte hoek kan de app invullen). Liever 2 lijnen trekken? Tik op Stop.`, 6000); }
   toast(`Trek de breedte en de hoogte van het raam in ${L}: twee lijnen. Daarna kies je wat het is.`, 5000);
 }
@@ -7804,13 +8054,16 @@ function kozijnMaten(f, letter = null) {
   }
   if (!hor || !ver) return null;
   // Tussenstijlen en -dorpels die je niet zelf met − en + hebt gezet: uit de delen (ramen, panelen) in het kozijn.
-  if (letter) { const auto = kozijnAutoTel(f, letter); for (const [l, n] of [[ver, auto.st], [hor, auto.dp]]) { if (n) l.autoN = n; else delete l.autoN; } }
+  const ind = og?.indeling?.d?.length ? idTel(og.indeling.d) : null;
+  if (letter) { const auto = ind || kozijnAutoTel(f, letter); for (const [l, n] of [[ver, auto.st], [hor, auto.dp]]) { if (n) l.autoN = n; else delete l.autoN; } }
   // Kozijn boven: deel achter het metselwerk en de waterslag (geleerd uit je lasermaten beneden) erbij.
   const vk = letter ? kozijnVerstopt(f, letter) : null, mee = vk && !vk.uit;
   const B = Math.round((hor.maat + (mee ? vk.b / 100 : 0)) * 1000) / 1000, H = Math.round((ver.maat + (mee ? vk.h / 100 : 0)) * 1000) / 1000, st = lijnAantal(ver), dp = lijnAantal(hor);
   // Bij een kozijn met letter: extra stijlen en dorpels uit de notitie, wel meegeteld maar niet op de foto getekend.
   const lb = letter && (f.labels || []).find(l => l.tekst === letter);
   const extra = lb ? extraDelen(lb.notitie || '', B, H) : [];
+  // Korte stijlen en regels uit Indelen (niet over de hele hoogte of breedte).
+  if (ind) for (const k of ind.kort) extra.push({ naam: k.r === 'v' ? 'Korte stijl' : 'Kort stuk dorpel', aantal: 1, m: Math.round(k.l * (k.r === 'v' ? H : B) * 1000) / 1000 });
   // Elke volgende lijn bij dit onderdeel is een los extra stuk (bijv. een korte stijl of dorpel die niet de hele maat loopt).
   for (const l of eigen) if (l !== hor && l !== ver && l.maat != null && stukAantal(l) > 0) extra.push({ naam: stukSoort(l) === 'dorpel' ? 'Kort stuk dorpel' : 'Korte stijl', aantal: stukAantal(l), m: l.maat, lijn: true });
   const ex = extra.reduce((a, d) => a + d.aantal * d.m, 0);
