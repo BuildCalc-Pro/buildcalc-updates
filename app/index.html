@@ -2178,6 +2178,7 @@ const MP_REF_KL = '#57E0D2', MP_KL = '#FFD54F', MP_NU = '#FF8A50';
 const mpEenWeg = () => typeof V !== 'undefined' && !!V?.p?.simpel && V.s === MP?.s;
 // Op de foto: alleen de naam bij de lijn (A, K1), geen maat. De maten staan al in de lijst en in de balk onder de foto.
 function mpLabel(s, x) {
+  if (x.ingebrand && x.cm > 0) return `◉ ${String(x.cm).replace('.', ',')} cm`;
   if (x.soort === MP_REF || mpLosRef(x)) return '';
   const l = mpIsLaser(x) ? '◉ ' : '';
   if (mpOndVan(x)) return l + x.ond;
@@ -2187,8 +2188,9 @@ function mpLabel(s, x) {
 // Referentie (losse lijn met lasermaat, niet bij een onderdeel): eigen kleur in plaats van een naam.
 const mpLosRef = x => mpIsLaser(x) && !mpOndVan(x);
 const mpKleur = x => x.soort === MP_REF || mpLosRef(x) ? MP_REF_KL : MP_KL;
-// Referentielijnen worden niet over de foto getekend (alleen terwijl je er een kiest).
-const mpZichtbaar = x => x.soort !== MP_REF || (MP && (MP.sel === x.id || MP.alles));
+// Referentielijnen worden niet over de foto getekend (alleen terwijl je er een kiest). Behalve een lasermaat die al op de
+// foto stond (ingebrand): die zie je altijd, zodat je hem met muis of vinger precies op zijn plek kunt slepen.
+const mpZichtbaar = x => x.soort !== MP_REF || x.ingebrand || (MP && (MP.sel === x.id || MP.alles));
 // Rustig beeld: alleen het onderdeel waar je mee bezig bent (en zijn delen) volledig; afgeronde onderdelen alleen als
 // dunne, vage omtrek (tik erop en ze komen weer helemaal terug). Referenties en raster blijven dun op de achtergrond.
 // Alles blijft bewaard en komt gewoon in het verslag. Knop "Alle" rechts: alles weer volledig tonen.
@@ -2211,7 +2213,7 @@ function mpRustig(x, fam) {
   const sel = MP.sel && MP.sel !== 'raster' ? mpLijnenOp(MP.s, MP.f.id).find(y => y.id === MP.sel) : null, nu = sel?.ond || MP.ond;
   return nu && x.ond !== nu ? 'weg' : false;
 }
-const mpAchter = x => !MP.alles && x.id !== MP.sel && !x.ond && (x.soort === MP_REF || mpIsLaser(x));
+const mpAchter = x => !MP.alles && x.id !== MP.sel && !x.ond && !x.ingebrand && (x.soort === MP_REF || mpIsLaser(x));
 // In de gewone fotoweergave: alle lijnen van deze foto, alleen om te zien.
 function mpSvg(s, f, W, H) {
   if (!s?.mp || !f) return ''; mpVan(s);
@@ -2384,7 +2386,7 @@ async function mpLaad(fi) {
   // De originele foto apart bewaren: het beeld op het scherm (#mpimg) wordt bij Recht de rechtgetrokken versie.
   // Opnieuw rechttrekken (na een lijn weg of een nieuwe maat) moet van het origineel komen, niet van dat beeld.
   img.onload = async () => { if (!MP || MP.f !== f) return; const o = new Image(); o.src = u; try { await o.decode(); } catch (e) {} if (!MP || MP.f !== f) return;
-    MP.iw = MP.ow = o.naturalWidth || img.naturalWidth; MP.ih = MP.oh = o.naturalHeight || img.naturalHeight; MP.orig = o.naturalWidth ? o : img; mpIngebrand(f, MP.orig); mpSchik();
+    MP.iw = MP.ow = o.naturalWidth || img.naturalWidth; MP.ih = MP.oh = o.naturalHeight || img.naturalHeight; MP.orig = o.naturalWidth ? o : img; mpIngebrand(f, MP.orig); mpIngebrandNaarLijn(s, f); mpSchik();
     if (s.mp.rechtAan && mpRasterRuw(s, f.id)) mpZetRecht(true, true);
     // Openen: altijd de hele foto passend in beeld. Inzoomen op de gevel kan met ⤢, scrollen of knijpen.
     // Detailfoto zonder eigen referentie terwijl een andere foto van deze gevel er wel een heeft: meteen zeggen.
@@ -3745,7 +3747,8 @@ function mpLeesGetal(wit, W, H) {
   // Cijfers zijn de hoogste tekens (c en m zijn lager). Ze staan naast elkaar op dezelfde hoogte.
   const hMax = Math.max(0, ...comps.filter(c => c.h < H * .95 && c.w < W * .5).map(c => c.h)); if (hMax < 7) return null;
   const cijf = comps.filter(c => c.h >= hMax * .82 && c.h < H * .95 && c.w <= c.h * 1.1).sort((a, b) => a.x0 - b.x0);
-  if (!cijf.length || cijf.length > 4) return null;
+  // Tot 5 cijfers: "15.238 m" (DISTO, millimeters) heeft er 5.
+  if (!cijf.length || cijf.length > 5) return null;
   const midden = cijf.map(c => (c.y0 + c.y1) / 2), m0 = midden[0];
   if (midden.some(m => Math.abs(m - m0) > hMax * .25)) return null;
   const tpl = mpOcrTemplates(); let tekst = '', zeker = 0;
@@ -3846,17 +3849,32 @@ function mpZoekIngebrand(img, dbg) {
 // Eén keer per foto zoeken (en bewaren bij de foto). Kloppen twee gevonden pijlen in één richting niet met elkaar, dan
 // liever geen dan een verkeerde: dan de vreemde eend eruit (of beide weg als het er maar twee zijn).
 // Alleen pijlen van de huidige herkenning (v2: leest ook "1.095 m" goed); oude, mogelijk 10× te grote waarden tellen niet.
-const mpIngebrandLijst = f => f?.ingebrand?.v === 2 ? f.ingebrand.lijst || [] : [];
+// Zijn ze omgezet naar eigen lijnen (naarLijn), dan tellen die lijnen en niet meer de herkenning.
+// v3 (2026-12-18): leest ook maten van 10 m en meer ("15.238 m", 5 cijfers). Foto's met een oudere zoekronde worden
+// vanzelf opnieuw bekeken bij het openen; wat al gevonden was komt gewoon weer terug.
+const MP_ING_V = 3;
+const mpIngebrandLijst = f => f?.ingebrand?.v === MP_ING_V && !f.ingebrand.naarLijn ? f.ingebrand.lijst || [] : [];
+// In Maatpijlen: elke herkende lasermaat op de foto wordt een eigen referentielijn (◉, met de gelezen maat). Die staat
+// eerst precies over de pijl op de foto en is daarna te verslepen (hele lijn of een uiteinde), ook met de muis op kantoor.
+// De pijl in de foto zelf blijft staan (dat zijn pixels); de lijn van de app is wat telt. Eén keer per foto.
+function mpIngebrandNaarLijn(s, f) {
+  if (!s || !f || f.ingebrand?.v !== MP_ING_V || f.ingebrand.naarLijn) return 0;
+  mpVan(s); const L = f.ingebrand.lijst || [];
+  for (const x of L) s.mp.lijn.push({ id: nieuwId(), fotoId: f.id, iw: f.ingebrand.iw, ih: f.ingebrand.ih, a: [...x.a], b: [...x.b], soort: MP_REF, cm: x.cm, ingebrand: true });
+  f.ingebrand.naarLijn = true; mpRasterVergeet(); bewaar();
+  if (L.length) toast(`Lasermaten op de foto: ${L.map(x => `${x.r === 'h' ? '↔' : '↕'} ${String(x.cm).replace('.', ',')} cm`).join(', ')}. Sleep de lijn of een uiteinde precies op de juiste plek (Shift = fijner).`, 7000);
+  return L.length;
+}
 function mpIngebrand(f, img) {
-  if (!f || !img?.naturalWidth || f.ingebrand?.v === 2) return;
+  if (!f || !img?.naturalWidth || f.ingebrand?.v === MP_ING_V) return;
   let lijst = []; try { lijst = mpZoekIngebrand(img); } catch (e) { console.warn(e); }
   const iw = img.naturalWidth, ih = img.naturalHeight, k = x => Math.hypot((x.b[0] - x.a[0]) * iw, (x.b[1] - x.a[1]) * ih) / x.cm;
   for (const r of ['h', 'v']) { const l = lijst.filter(x => x.r === r); if (l.length < 2) continue;
     const ks = l.map(k).sort((a, b) => a - b), med = ks[ks.length >> 1];
     const weg = l.filter(x => Math.abs(k(x) / med - 1) > .3);
     if (l.length === 2 && weg.length) lijst = lijst.filter(x => x.r !== r); else lijst = lijst.filter(x => !weg.includes(x)); }
-  f.ingebrand = { v: 2, iw, ih, lijst }; bewaar();
-  if (lijst.length) setTimeout(() => toast(`Maatpijlen op de foto gevonden: ${lijst.map(x => `${x.r === 'h' ? '↔' : '↕'} ${x.cm} cm`).join(', ')}. Daarmee rekent de app nu.`, 6000), 400);
+  f.ingebrand = { v: MP_ING_V, iw, ih, lijst }; bewaar();
+  if (lijst.length && !(MP && MP.f === f)) setTimeout(() => toast(`Maatpijlen op de foto gevonden: ${lijst.map(x => `${x.r === 'h' ? '↔' : '↕'} ${x.cm} cm`).join(', ')}. Daarmee rekent de app nu.`, 6000), 400);
 }
 
 // Balk bij het gevelraster: totale breedte en hoogte van de gevel, controle met een bekende maat (ijken), verwijderen.
@@ -4234,7 +4252,7 @@ async function naarFoto(i) {
   if (!V || V.i !== i) return; // intussen al verder geveegd
   img.onload = () => { if (V?.i === i) { V.maat = { w: img.naturalWidth, h: img.naturalHeight };
     // Eerder herkende maatpijlen op de foto (oude herkenning): opnieuw lezen, zodat "1.095 m" niet meer als 1095 cm telt.
-    const f = V.s.fotos[i]; if (f?.ingebrand && f.ingebrand.v !== 2) { mpIngebrand(f, img); mpRasterVergeet(); }
+    const f = V.s.fotos[i]; if (f?.ingebrand && f.ingebrand.v !== MP_ING_V) { mpIngebrand(f, img); mpRasterVergeet(); }
     schik(); } };
   if (u) img.src = u; else wegEl.hidden = false;
   // De buren alvast laden, zodat vegen meteen de foto laat zien.
@@ -5756,7 +5774,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.17-1';
+const APP_VERSIE = '2026.12.18-1';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
