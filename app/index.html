@@ -820,7 +820,7 @@ function koppelHerinnering(m) {
 function renderLijst(m) {
   const n = projecten.length;
   m.innerHTML = `<div class="lijstkop"><div class="count">${n} ${n === 1 ? 'project' : 'projecten'}</div>
-    <span style="display:flex;gap:6px"><button class="ghost" id="haalP" style="color:var(--gold)" aria-label="${Native ? 'Project ontvangen uit bestand' : 'Project importeren uit bestand'}">${ic('terugzet')} ${Native ? 'Project ontvangen' : 'Project importeren'}</button><button class="nieuwknop" id="nieuwP">${ic('plus')} Nieuw project</button></span></div>` + (n === 0
+    <span style="display:flex;gap:6px"><button class="ghost" id="haalP" style="color:var(--gold)" aria-label="${Native ? 'Project ontvangen uit bestand' : 'Project importeren uit bestand'}">${ic('terugzet')} ${Native ? 'Project ontvangen' : 'Project importeren'}</button><button class="nieuwknop" id="nieuwP">${ic('plus')} Nieuw project</button></span></div>` + (!Native && pvKan() ? '<div id="pvKaart"></div>' : '') + (n === 0
     ? `<div class="empty"><div class="big">${ic('folderPlus')}</div><h3>Nog geen projecten</h3>Tik op "Nieuw project" en vul adres, werknummer en klant in.</div><div class="pad"></div>`
     : backupHerinnering() + `<div class="pad" style="padding-top:4px">` + projecten.map(p => {
         const a = p.submappen.length;
@@ -832,6 +832,7 @@ function renderLijst(m) {
   $('#nieuwP').onclick = () => projectForm();
   koppelHerinnering(m);
   $('#haalP').onclick = () => Native ? projectOphalen() : ophalenPc();
+  pvTekenKaart(); pvVerversen();
   const st = document.createElement('div'); st.className = 'appstatus'; $('.pad', m).after(st); koppelAppStatus(st);
   if (prullenbak.length) { const pb = document.createElement('div'); pb.style.cssText = 'text-align:center;padding:4px 0 16px';
     pb.innerHTML = `<button class="ghost" id="prulOpen" style="width:auto;color:var(--muted)">${ic('trash')} Prullenbak (${prullenbak.length})</button>`; st.after(pb); $('#prulOpen', pb).onclick = prulScherm; }
@@ -6040,7 +6041,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.21-4';
+const APP_VERSIE = '2026.12.21-5';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -7457,14 +7458,14 @@ function alsKopie(R, fotos) {
   K.adres = naam; K.gewijzigd = new Date().toISOString(); delete K.verstuurdNaar;
   return { K, fotos: nf };
 }
-async function importeerBestand(f) {
+async function importeerBestand(f, klaar) {
   let d; try { d = leesBackup(await f.text()); } catch (e) { return toast(/\.json$/i.test(f.name) ? e.message : 'Dit is geen BuildCalc-projectbestand. Kies het .json-bestand van je telefoon.'); }
   if (d.projecten.length !== 1) return terugzettenVan(d); // een volledige back-up: zoals altijd
   const R = d.projecten[0], L = vind(R.id), N = L ? null : projecten.find(x => zelfdeNaam(x, R)), nf = Object.keys(d.fotos || {}).length;
   const zetFotos = async fotos => { for (const [id, b64] of Object.entries(fotos || {})) await fotoBewaar(id, uitBase64(b64));
     if (fotos === d.fotos) for (const [id, b64] of Object.entries(d.scherp || {})) await scherpBewaar(id, 'data:image/jpeg;base64,' + b64); };
   const nieuwErbij = async (P, fotos, tekst) => {
-    try { await zetFotos(fotos); zetSimpel(P); projecten.unshift(P); basisZet(P); bewaar(); stapel = [P.id]; render(); toast(tekst); }
+    try { await zetFotos(fotos); zetSimpel(P); projecten.unshift(P); basisZet(P); bewaar(); stapel = [P.id]; render(); toast(tekst); klaar?.(); }
     catch (e) { toast('Importeren mislukt: ' + e.message); }
   };
   const kopie = () => { const { K, fotos } = alsKopie(R, d.fotos); return nieuwErbij(K, fotos, `Geopend als kopie: ${K.adres} (${fotoTal(nf)})`); };
@@ -7476,7 +7477,7 @@ async function importeerBestand(f) {
       await zetFotos(d.fotos);
       const hou = new Set(nieuw.submappen.flatMap(s => s.fotos.map(x => x.id)));
       await fotoWeg(oud.submappen.flatMap(s => s.fotos.map(x => x.id)).filter(id => !hou.has(id)));
-      zetSimpel(nieuw); projecten[projecten.indexOf(oud)] = nieuw; basisZet(R); bewaar(); stapel = [nieuw.id]; render(); toast(tekst);
+      zetSimpel(nieuw); projecten[projecten.indexOf(oud)] = nieuw; basisZet(R); bewaar(); stapel = [nieuw.id]; render(); toast(tekst); klaar?.();
     } catch (e) { toast('Importeren mislukt: ' + e.message); }
   };
   if (N) {
@@ -7534,33 +7535,146 @@ if (!Native) {
 // Een foto die groter is dan normaal gaat verkleind mee (net als "Foto's verkleinen"); op de telefoon blijft alles zoals het is.
 async function stuurNaarLaptop(p) {
   if (!Native) return projectVersturen(p);
-  const fs = plugin('Filesystem'), naam = syncNaam(p), ids = [...new Set(p.submappen.flatMap(s => s.fotos.map(f => f.id)))];
-  const schrijf = (data, eerst) => fs[eerst ? 'writeFile' : 'appendFile']({ path: naam, data, directory: 'CACHE', encoding: 'utf8' });
+  if (!pvKan()) return deelNaarLaptop(p);
+  const s = sheet(`<h2>Stuur naar laptop</h2>
+    <div style="color:var(--muted);font-size:13px;margin-bottom:12px;line-height:1.5">Via je Supabase staat het project (met foto's, maten en wat Astra heeft gevonden) op je laptop klaar onder <b>Van telefoon</b>. Eén tik om te openen; daarna wordt het uit Supabase gewist.</div>
+    <button class="primary" id="pvVia">${ic('stuur')} Via Supabase (aanbevolen)</button>
+    <button class="ghost" id="pvDeel" style="width:100%;margin-top:8px">Delen (Quick Share, Drive…)</button>`);
+  $('#pvVia', s).onclick = () => { sluit(s); pvStuur(p); };
+  $('#pvDeel', s).onclick = () => { sluit(s); deelNaarLaptop(p); };
+}
+// Het project inpakken als één JSON-tekst, in stukjes naar schrijf(): eerst het project, dan per foto, dan de scherpe kopieën.
+async function pakProject(p, schrijf, tekst = 'Project inpakken…') {
+  const ids = [...new Set(p.submappen.flatMap(s => s.fotos.map(f => f.id)))];
+  const kop = JSON.stringify({ app: 'BuildCalc', soort: 'back-up', versie: 1, gemaakt: new Date().toISOString(), sync: true, projecten: [p], geleerd, topcalcCodes: eigenCodes });
+  await schrijf(kop.slice(0, -1) + ',"fotos":{');
+  let n = 0, i = 0;
+  for (const id of ids) {
+    toast(`${tekst} foto ${++i} van ${ids.length}`, 120000);
+    let d = await fotoData(id); if (!d) continue;
+    if (d.length > 1.2e6) try { const b = dataUrlNaarBlob(d); if (await isGroteFoto(b)) { const k = await verklein(b, FOTO_MAX); if (k.size < b.size) d = await naarDataUrl(k); } } catch {}
+    await schrijf((n++ ? ',' : '') + JSON.stringify(id) + ':"' + d.slice(d.indexOf(',') + 1) + '"');
+  }
+  // De scherpe kopieën (volle scherpte) apart, zodat je op de laptop scherp kunt inzoomen.
+  await schrijf('},"scherp":{'); n = 0; i = 0;
+  for (const id of ids) {
+    const sd = await scherpData(id); if (!sd) continue;
+    toast(`${tekst} scherpe foto ${++i}`, 120000);
+    await schrijf((n++ ? ',' : '') + JSON.stringify(id) + ':"' + sd.slice(sd.indexOf(',') + 1) + '"');
+  }
+  await schrijf('}}');
+}
+// Delen: het bestand per foto in de cache-map schrijven en dan het deelmenu (Quick Share, Drive…).
+async function deelNaarLaptop(p) {
+  const fs = plugin('Filesystem'), naam = syncNaam(p);
+  let uri = null;
+  const schrijf = async data => { const r = await fs[uri ? 'appendFile' : 'writeFile']({ path: naam, data, directory: 'CACHE', encoding: 'utf8' }); if (!uri) uri = r.uri; };
   toast('Project inpakken…', 120000);
   try {
     p.verstuurdNaar = new Date().toISOString();
-    const kop = JSON.stringify({ app: 'BuildCalc', soort: 'back-up', versie: 1, gemaakt: new Date().toISOString(), sync: true, projecten: [p], geleerd, topcalcCodes: eigenCodes });
-    const { uri } = await schrijf(kop.slice(0, -1) + ',"fotos":{', true);
-    let n = 0, i = 0;
-    for (const id of ids) {
-      toast(`Project inpakken… foto ${++i} van ${ids.length}`, 120000);
-      let d = await fotoData(id); if (!d) continue;
-      if (d.length > 1.2e6) try { const b = dataUrlNaarBlob(d); if (await isGroteFoto(b)) { const k = await verklein(b, FOTO_MAX); if (k.size < b.size) d = await naarDataUrl(k); } } catch {}
-      await schrijf((n++ ? ',' : '') + JSON.stringify(id) + ':"' + d.slice(d.indexOf(',') + 1) + '"');
-    }
-    // De scherpe kopieën (volle scherpte) apart, zodat je op de laptop scherp kunt inzoomen.
-    await schrijf('},"scherp":{'); n = 0; i = 0;
-    for (const id of ids) {
-      const sd = await scherpData(id); if (!sd) continue;
-      toast(`Project inpakken… scherpe foto ${++i}`, 120000);
-      await schrijf((n++ ? ',' : '') + JSON.stringify(id) + ':"' + sd.slice(sd.indexOf(',') + 1) + '"');
-    }
-    await schrijf('}}');
+    await pakProject(p, schrijf);
     basisZet(p); bewaar();
     toast('Kies Quick Share en dan je laptop.', 6000);
     await plugin('Share').share({ title: naam, files: [uri], dialogTitle: 'Stuur naar laptop: kies Quick Share' })
       .catch(e => { if (!/cancel/i.test(e?.message || '')) throw e; });
   } catch (e) { toast('Inpakken mislukt: ' + e.message); }
+}
+
+// ---------- Postvak in je eigen Supabase: telefoon → laptop zonder Drive ----------
+// De telefoon zet het projectbestand in stukken van ±1 MB in het postvak; de laptop ziet het onder "Van telefoon",
+// haalt de stukken op, opent het zoals "Project importeren" en wist het daarna uit Supabase.
+const PV = { stuk: 1e6, lijst: [], gehaald: 0, laden: false, fout: '' };
+const pvKan = () => { const c = INM.cfg || {}; return c.soort === 'supabase' && /^https:\/\//.test(String(c.url || '').trim()) && !!c.key && !!c.sleutel; };
+async function pvApi(actie, data, pogingen = 1) {
+  for (let i = 0; ; i++) {
+    try { return await inmApi(actie, data); }
+    catch (e) {
+      const m = e?.message || String(e);
+      if (/Could not find the function|vindt de functies niet|inm_pv_/i.test(m)) throw new Error('Het postvak staat nog niet in je Supabase. Tik in Instellingen > Inmeetaanvragen op Kopieer SQL en draai die in Supabase > SQL Editor.');
+      if (i + 1 >= pogingen && e instanceof TypeError) throw new Error('Supabase is niet te bereiken. Controleer je internet en probeer het opnieuw.');
+      if (i + 1 >= pogingen || /Sleutel klopt niet|weigert|Geen internet|postvak|te groot|Niet alles/i.test(m)) throw e;
+      await new Promise(r => setTimeout(r, 1500 * (i + 1)));
+    }
+  }
+}
+async function pvStuur(p) {
+  if (!navigator.onLine) return toast('Geen internet. Probeer het straks opnieuw, of kies Delen.', 5000);
+  const id = 'pv' + nieuwId().replace(/[^\w-]/g, ''), ids = new Set(p.submappen.flatMap(s => s.fotos.map(f => f.id)));
+  let nr = 0, buf = '', gemaakt = false;
+  const stuur = async d => { await pvApi('pvStuk', { id, nr, data: d }, 3); nr++; };
+  toast('Versturen naar je laptop…', 120000);
+  try {
+    await pvApi('pvNieuw', { id, naam: syncNaam(p), adres: p.adres || '', fotos: ids.size }); gemaakt = true;
+    p.verstuurdNaar = new Date().toISOString();
+    await pakProject(p, async t => {
+      buf += t;
+      while (buf.length >= PV.stuk) {
+        let k = PV.stuk; const c = buf.charCodeAt(k - 1); if (c >= 0xD800 && c <= 0xDBFF) k--; // nooit een emoji doormidden
+        const d = buf.slice(0, k); buf = buf.slice(k); await stuur(d);
+      }
+    }, 'Versturen…');
+    if (buf) await stuur(buf);
+    await pvApi('pvKlaar', { id, stukken: nr }, 3);
+    basisZet(p); bewaar();
+    toast(`Verstuurd. Op je laptop staat "${p.adres}" klaar onder Van telefoon.`, 6000);
+  } catch (e) {
+    if (gemaakt) pvApi('pvWis', { id }).catch(() => {});
+    toast('Versturen mislukt: ' + (e.message || e), 7000);
+  }
+}
+// Laptop: kijken wat er klaarstaat (bij openen van de lijst, terug naar het venster, en elke minuut).
+async function pvVerversen(nu) {
+  if (Native || !pvKan() || PV.laden || document.visibilityState === 'hidden') return;
+  if (!nu && Date.now() - PV.gehaald < 30e3) return;
+  PV.laden = true;
+  try { const r = await pvApi('pvLijst'); PV.lijst = r?.items || []; PV.fout = ''; }
+  catch (e) { PV.fout = e.message || String(e); }
+  PV.laden = false; PV.gehaald = Date.now(); pvTekenKaart();
+}
+function pvTekenKaart() {
+  const el = $('#pvKaart'); if (!el) return;
+  const n = PV.lijst.length;
+  el.innerHTML = n ? `<div class="pad" style="padding-bottom:0"><button class="card pcard" id="pvOpenLijst" style="border-color:var(--gold)"><span class="fi" style="color:var(--gold)">${ic('stuur')}</span><span class="txt">
+      <div class="a">Van telefoon (${n})</div><div class="m">${esc(PV.lijst.slice(0, 3).map(x => x.adres || x.naam).join(' • '))}</div><div class="s">Klaar om te openen</div></span>${ic('right')}</button></div>`
+    : /postvak staat nog niet/.test(PV.fout) ? `<div class="pad" style="padding-bottom:0;color:var(--muted);font-size:13px">${esc(PV.fout)}</div>` : '';
+  if ($('#pvOpenLijst', el)) $('#pvOpenLijst', el).onclick = pvScherm;
+}
+function pvScherm() {
+  const tijd = g => { const d = new Date(g); return isNaN(d) ? '' : datumNL(d) + ' ' + d.toTimeString().slice(0, 5); };
+  const s = sheet(`<h2>Van telefoon</h2>
+    <div style="color:var(--muted);font-size:13px;margin-bottom:10px">Na het openen wordt het project uit Supabase gewist; het staat dan hier in de app.</div>
+    ${PV.lijst.map(x => `<div class="card" style="display:block;padding:12px;margin-bottom:8px"><div style="font-weight:600">${esc(x.adres || x.naam)}</div>
+      <div style="color:var(--muted);font-size:13px;margin:2px 0 8px">${fotoTal(x.fotos || 0)} • ${((x.grootte || 0) / 1e6).toFixed(1)} MB • ${esc(tijd(x.gemaakt))}</div>
+      <div style="display:flex;gap:8px"><button class="primary" data-pvopen="${esc(x.id)}" style="flex:1">Openen</button><button class="ghost" data-pvwis="${esc(x.id)}" style="width:auto;color:var(--muted)">${ic('trash')} Verwijderen</button></div></div>`).join('') || '<div>Er staat niets klaar.</div>'}`);
+  s.querySelectorAll('[data-pvopen]').forEach(b => b.onclick = () => pvOpen(PV.lijst.find(x => x.id === b.dataset.pvopen), s));
+  s.querySelectorAll('[data-pvwis]').forEach(b => b.onclick = async () => {
+    if (!await bevestig('Uit Supabase verwijderen?', 'Het project verdwijnt uit het postvak. Op je telefoon blijft het staan.')) return;
+    try { await pvApi('pvWis', { id: b.dataset.pvwis }); } catch (e) { return toast('Verwijderen mislukt: ' + e.message); }
+    PV.lijst = PV.lijst.filter(x => x.id !== b.dataset.pvwis); sluit(s); pvTekenKaart(); if (PV.lijst.length) pvScherm();
+  });
+}
+async function pvOpen(x, s) {
+  if (!x) return;
+  let t = '';
+  try {
+    for (let i = 0; i < x.stukken; i++) {
+      toast(`Ophalen van je telefoon… ${Math.round(i / x.stukken * 100)}%`, 120000);
+      const d = await pvApi('pvHaal', { id: x.id, nr: i }, 3);
+      if (typeof d !== 'string') throw new Error('Een stuk ontbreekt. Stuur het project opnieuw vanaf je telefoon.');
+      t += d;
+    }
+  } catch (e) { return toast('Ophalen mislukt: ' + e.message, 6000); }
+  if (s) sluit(s);
+  toast('Openen…');
+  await importeerBestand({ name: x.naam || 'project.json', text: async () => t }, async () => {
+    try { await pvApi('pvWis', { id: x.id }, 3); } catch {}
+    PV.lijst = PV.lijst.filter(y => y.id !== x.id); pvTekenKaart();
+  });
+}
+if (!Native) {
+  addEventListener('focus', () => pvVerversen());
+  document.addEventListener('visibilitychange', () => pvVerversen());
+  setInterval(() => pvVerversen(), 60e3);
 }
 
 // PDF delen zonder op te slaan. true = gedeeld, false = geannuleerd.
@@ -9314,7 +9428,8 @@ async function inmApi(actie, data = {}) {
   }
   if (c.soort === 'supabase') {
     if (!/^https:\/\//.test(String(c.url || '').trim()) || !c.key) throw new Error('Vul eerst de koppeling in: Project URL en key van Supabase (Instellingen > Inmeetaanvragen).');
-    const fn = { lijst: 'inm_lijst', status: 'inm_status', pak: 'inm_pak', wvbLijst: 'inm_wvb_lijst', wvbToevoegen: 'inm_wvb_toevoegen', wvbVerwijder: 'inm_wvb_verwijder' }[actie];
+    const fn = { lijst: 'inm_lijst', status: 'inm_status', pak: 'inm_pak', wvbLijst: 'inm_wvb_lijst', wvbToevoegen: 'inm_wvb_toevoegen', wvbVerwijder: 'inm_wvb_verwijder',
+      pvNieuw: 'inm_pv_nieuw', pvStuk: 'inm_pv_stuk', pvKlaar: 'inm_pv_klaar', pvLijst: 'inm_pv_lijst', pvHaal: 'inm_pv_haal', pvWis: 'inm_pv_wis' }[actie];
     const args = { p_sleutel: c.sleutel }; for (const [k, v] of Object.entries(data)) args['p_' + k] = v;
     const r = await fetch(String(c.url || '').replace(/\/+$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST',
       headers: { apikey: c.key, ...(/^eyJ/.test(c.key || '') ? { Authorization: 'Bearer ' + c.key } : {}), 'Content-Type': 'application/json' }, body: JSON.stringify(args) });

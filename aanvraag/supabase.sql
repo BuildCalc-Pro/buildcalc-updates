@@ -123,3 +123,78 @@ end $$;
 revoke execute on function inm_ok(text), inm_rol(text), inm_beheer(text) from public, anon, authenticated;
 grant execute on function inm_lijst(text), inm_status(text, bigint, text), inm_pak(text, bigint, text), inm_wvb_lijst(text), inm_wvb_toevoegen(text, text, text),
   inm_mijn(text), inm_indienen(text, text, date, text[]) to anon;
+
+-- Postvak: een project van je telefoon naar je laptop (Stuur naar laptop > Via je Supabase).
+-- Het staat er alleen tot je laptop het opent, en hooguit 14 dagen. Het project gaat in stukken van ongeveer 1 MB.
+-- Jij en je collega's hebben elk een eigen postvak (beheer / collega); een werkvoorbereider kan er niet bij.
+create table if not exists inm_postvak (
+  id text primary key, rol text not null, naam text not null default '', adres text not null default '',
+  fotos int not null default 0, stukken int not null default 0, grootte bigint not null default 0,
+  klaar boolean not null default false, gemaakt timestamptz not null default now());
+create table if not exists inm_postvak_stuk (
+  id text not null references inm_postvak(id) on delete cascade, nr int not null, data text not null, primary key (id, nr));
+alter table inm_postvak enable row level security;
+alter table inm_postvak_stuk enable row level security;
+
+create or replace function inm_pv_nieuw(p_sleutel text, p_id text, p_naam text, p_adres text, p_fotos int) returns json
+language plpgsql security definer set search_path = public as $$
+declare r text := inm_rol(p_sleutel);
+begin
+  delete from inm_postvak where (not klaar and gemaakt < now() - interval '1 day') or gemaakt < now() - interval '14 days';
+  if coalesce(length(p_id), 0) not between 8 and 64 then raise exception 'Ongeldig postvak-id'; end if;
+  if (select count(*) from inm_postvak where rol = r) >= 30 then raise exception 'Er staan al 30 projecten in je postvak. Open of verwijder er eerst een paar op je laptop.'; end if;
+  delete from inm_postvak where id = p_id and rol = r;
+  insert into inm_postvak(id, rol, naam, adres, fotos) values (p_id, r, left(coalesce(p_naam, ''), 200), left(coalesce(p_adres, ''), 300), coalesce(p_fotos, 0));
+  return json_build_object('ok', true);
+end $$;
+
+create or replace function inm_pv_stuk(p_sleutel text, p_id text, p_nr int, p_data text) returns json
+language plpgsql security definer set search_path = public as $$
+declare r text := inm_rol(p_sleutel);
+begin
+  if not exists (select 1 from inm_postvak where id = p_id and rol = r and not klaar) then raise exception 'Dit project staat niet (meer) klaar in je postvak'; end if;
+  if length(p_data) > 3000000 then raise exception 'Stuk te groot'; end if;
+  if (select coalesce(sum(grootte), 0) from inm_postvak) + (select coalesce(sum(length(data)), 0) from inm_postvak_stuk s join inm_postvak v using (id) where not v.klaar) > 300000000 then
+    raise exception 'Je postvak in Supabase is vol (300 MB). Open of verwijder eerst projecten op je laptop.'; end if;
+  insert into inm_postvak_stuk(id, nr, data) values (p_id, p_nr, p_data) on conflict (id, nr) do update set data = excluded.data;
+  return json_build_object('ok', true);
+end $$;
+
+create or replace function inm_pv_klaar(p_sleutel text, p_id text, p_stukken int) returns json
+language plpgsql security definer set search_path = public as $$
+declare r text := inm_rol(p_sleutel); n int; g bigint;
+begin
+  select count(*), coalesce(sum(length(data)), 0) into n, g from inm_postvak_stuk s join inm_postvak v using (id) where s.id = p_id and v.rol = r;
+  if n <> p_stukken then raise exception 'Niet alles is aangekomen (% van %). Probeer het opnieuw.', n, p_stukken; end if;
+  update inm_postvak set klaar = true, stukken = n, grootte = g, gemaakt = now() where id = p_id and rol = r;
+  return json_build_object('ok', true);
+end $$;
+
+drop function if exists inm_pv_lijst(text);
+create or replace function inm_pv_lijst(p_sleutel text)
+returns table(id text, naam text, adres text, fotos int, stukken int, grootte bigint, gemaakt timestamptz)
+language plpgsql security definer set search_path = public as $$
+declare r text := inm_rol(p_sleutel);
+begin
+  return query select v.id, v.naam, v.adres, v.fotos, v.stukken, v.grootte, v.gemaakt from inm_postvak v where v.rol = r and v.klaar order by v.gemaakt desc;
+end $$;
+
+create or replace function inm_pv_haal(p_sleutel text, p_id text, p_nr int) returns text
+language plpgsql security definer set search_path = public as $$
+declare r text := inm_rol(p_sleutel); d text;
+begin
+  select s.data into d from inm_postvak_stuk s join inm_postvak v using (id) where s.id = p_id and s.nr = p_nr and v.rol = r;
+  if d is null then raise exception 'Dit project staat niet (meer) in je postvak'; end if;
+  return d;
+end $$;
+
+create or replace function inm_pv_wis(p_sleutel text, p_id text) returns json
+language plpgsql security definer set search_path = public as $$
+declare r text := inm_rol(p_sleutel);
+begin
+  delete from inm_postvak where id = p_id and rol = r;
+  return json_build_object('ok', true);
+end $$;
+
+grant execute on function inm_pv_nieuw(text, text, text, text, int), inm_pv_stuk(text, text, int, text), inm_pv_klaar(text, text, int),
+  inm_pv_lijst(text), inm_pv_haal(text, text, int), inm_pv_wis(text, text) to anon;
