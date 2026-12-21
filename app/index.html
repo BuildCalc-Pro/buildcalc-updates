@@ -3733,7 +3733,12 @@ async function astraVraag(stap, beeld, status) {
       throw new Error(j.fout || (r.status === 404 ? 'De functie "astra" staat nog niet in Supabase. Zet hem erbij via Instellingen > Astra.' : r.status === 401 ? 'Supabase vraagt een JWT: zet bij de functie "astra" Verify JWT uit.' : `Astra gaf fout ${r.status}.`));
     } catch (e) { clearTimeout(klok);
       if (e.name === 'AbortError') { if (poging === 1) { status?.('Astra duurt lang, nog één keer proberen…'); continue; } throw new Error('Astra reageerde 2 keer niet binnen 3 minuten. Probeer het later opnieuw.'); }
-      if (e instanceof TypeError) throw new Error('Supabase is niet te bereiken. Controleer je internet en de Project URL.');
+      if (e instanceof TypeError) {
+        // De browser ziet bij een ontbrekende functie geen 404 (geen CORS-kop). Komt de rest van Supabase wel binnen, dan ligt het aan de functie.
+        const rest = await inmApi('pvLijst').then(() => true, x => !(x instanceof TypeError) && !/niet te bereiken|Geen internet/.test(x?.message || ''));
+        throw new Error(rest ? 'Supabase is bereikbaar, maar de functie "astra" staat niet in dit Supabase-project (of Verify JWT staat nog aan). Zet hem erbij via Uitleg: Astra in Supabase zetten.'
+          : 'Supabase is niet te bereiken. Controleer je internet en de Project URL.');
+      }
       throw e; }
   }
 }
@@ -6041,7 +6046,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.21-5';
+const APP_VERSIE = '2026.12.21-6';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
