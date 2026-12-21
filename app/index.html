@@ -2181,7 +2181,8 @@ const mpEenWeg = () => typeof V !== 'undefined' && !!V?.p?.simpel && V.s === MP?
 // Op de foto: alleen de naam bij de lijn (A, K1), geen maat. De maten staan al in de lijst en in de balk onder de foto.
 function mpLabel(s, x) {
   if (x.ingebrand && x.cm > 0) return `◉ ${String(x.cm).replace('.', ',')} cm`;
-  if (x.soort === MP_REF || mpLosRef(x)) return '';
+  if (mpLosRef(x)) return `◉ ${String(x.hand).replace('.', ',')} cm${x.p2p ? ' P2P' : ''}`;
+  if (x.soort === MP_REF) return '';
   const l = mpIsLaser(x) ? '◉ ' : '';
   if (mpOndVan(x)) return l + x.ond;
   if (mpEenWeg()) return l.trim();
@@ -3579,11 +3580,13 @@ function mpBalk() {
     $('#mpkoppel', bk).onclick = () => knOverzichten(s, f).length ? knOpen() : mpKoppelStart(); $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
   if (!x) { bk.innerHTML = `<div class="mphint">${mpNaarHtml(f)}${stucTip}${matchMedia('(hover: hover) and (pointer: fine)').matches ? (MP.lijnAan ? 'Trek nu de lijn.' : 'Slepen = foto schuiven. Kozijn: ⬚ 4 hoeken. Zelf een lijn: knop Lijn.') : mpLijnenOp(s, f.id).length ? 'Tik op een lijn, of trek een nieuwe.' : (mpRaster(s, f.id) ? 'Trek een lijn op het kozijn, de deur of het draairaam.' : 'Trek een lijn op het kozijn. ▦ rechtsonder = gevelraster.')}</div>${vierKnop}${idZelfdeKnop(s)}`; $('#mpvierknop', bk).onclick = () => mpVierStart(true); const zk = $('#mpzelfde', bk); if (zk) zk.onclick = idZelfdeKies; return; }
   const een = mpEenWeg(), ond = mpOndVan(x), ref = x.soort === MP_REF, v = mpWaarde(s, x), calc = mpCalc(s, x), hand = !ref && x.hand != null;
+  // Op locatie: alleen lijn + lasermaat. Geen onderdeel kiezen (dat doe je op kantoor); de maat staat meteen bij de lijn.
+  const loc = !ond && !ref && (!opKantoorNu() || (typeof WZ !== 'undefined' && !!WZ));
   const rij = !ref && mpGroep(s, x).map(y => mpTcRij(s, y)).find(Boolean), w = !ref && mpTcWaarden(s, x);
   const zelfde = rij && ['oms', 'b', 'h', 'st', 'n'].every(k => String(rij[k] ?? '') === w[k]);
   bk.innerHTML = `<span class="mprich">${mpRicht(x) === 'h' ? '↔' : '↕'}</span><input id="mpcm" class="${hand ? 'hand' : ''}" inputmode="decimal" autocomplete="off" value="${esc(v ?? '')}" placeholder="${ref ? 'laser' : mpZonderMaat(s)}" title="${hand ? 'Lasermaat: deze lijn is ook referentie' + (calc != null && calc !== x.hand ? ` (lijn zegt ${calc})` : '') : ''}">
-    <select id="mpsoort">${mpOndKeuze(f).length ? `<optgroup label="Onderdelen op deze foto">${mpOndKeuze(f).map(o => `<option value="o:${o.letter}"${x.ond === o.letter && ond ? ' selected' : ''}>${esc(o.letter)} · ${esc(ondKortNaam(o) || 'Onderdeel')}${o.codes?.[0]?.code ? ' (' + esc(o.codes[0].code) + ')' : ''}</option>`).join('')}</optgroup>` : ''}
-      ${een && !ond && !ref ? '<option value="" selected disabled>Bij welk onderdeel?</option>' : ''}<option value="nieuw">＋ Nieuw onderdeel…</option>${een && !ref ? '' : `<optgroup label="Zonder onderdeel">${[MP_REF, ...MP_SOORTEN].map(k => `<option value="${k}"${k === x.soort && !ond ? ' selected' : ''}>${k === MP_REF ? k : `${k} ${k === x.soort ? x.nr || 1 : ''}`.trim()}</option>`).join('')}</optgroup>`}</select>
+    ${loc ? `<div class="mphint" style="flex:1;text-align:left">${hand ? `◉ Lasermaat${x.p2p ? ' (P2P)' : ''}` : 'Druk op de DISTO of typ de maat'}</div>` : `<select id="mpsoort">${mpOndKeuze(f).length ? `<optgroup label="Onderdelen op deze foto">${mpOndKeuze(f).map(o => `<option value="o:${o.letter}"${x.ond === o.letter && ond ? ' selected' : ''}>${esc(o.letter)} · ${esc(ondKortNaam(o) || 'Onderdeel')}${o.codes?.[0]?.code ? ' (' + esc(o.codes[0].code) + ')' : ''}</option>`).join('')}</optgroup>` : ''}
+      ${een && !ond && !ref ? '<option value="" selected disabled>Bij welk onderdeel?</option>' : ''}<option value="nieuw">＋ Nieuw onderdeel…</option>${een && !ref ? '' : `<optgroup label="Zonder onderdeel">${[MP_REF, ...MP_SOORTEN].map(k => `<option value="${k}"${k === x.soort && !ond ? ' selected' : ''}>${k === MP_REF ? k : `${k} ${k === x.soort ? x.nr || 1 : ''}`.trim()}</option>`).join('')}</optgroup>`}</select>`}
     <button class="iconbtn mpweg" id="mpweg" aria-label="Verwijderen" title="Verwijderen">${ic('trash')}</button>
     ${ref || ond || een ? '' : `<input id="mpn" class="mpn" inputmode="numeric" autocomplete="off" value="${esc(mpGroep(s, x).find(y => y.n > 0)?.n || 1)}" title="Aantal" aria-label="Aantal">`}
     ${ref || ond || een ? '' : `<button class="mptc${zelfde ? ' klaar' : ''}" id="mptc">${!rij ? '+ Naar Topcalc' : zelfde ? '✓ Topcalc' : '↻ Topcalc'}</button>`}
@@ -3604,7 +3607,7 @@ function mpBalk() {
     bewaar(); setTimeout(() => MP && mpTeken(), 200); };
   i.onkeydown = e => { if (e.key === 'Enter') i.blur(); };
   const ni = $('#mpn', bk); if (ni) ni.onchange = () => { const n = Math.max(1, Math.min(999, Math.round(+ni.value) || 1)); for (const y of mpGroep(s, x)) y.n = n; bewaar(); setTimeout(() => MP && mpTeken(), 200); };
-  $('#mpsoort', bk).onchange = e => { const w = e.target.value;
+  if ($('#mpsoort', bk)) $('#mpsoort', bk).onchange = e => { const w = e.target.value;
     if (w === 'nieuw') { mpTeken(); return mpNieuwOnd(x); }
     const g = x.vier ? mpVierLijnen(s, { id: x.vier }) : [x];   // 4 hoeken: breedte en hoogte samen
     if (w.startsWith('o:')) { MP.ond = w.slice(2); for (const y of g) { y.ond = MP.ond; delete y.paar; if (y.soort === MP_REF) mpZetSoort(s, y, MP.laatste); delete y.tc; } }
@@ -6032,7 +6035,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.21-1';
+const APP_VERSIE = '2026.12.21-2';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
