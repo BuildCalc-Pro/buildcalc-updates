@@ -20,7 +20,7 @@ nav{display:flex;flex-wrap:wrap;gap:6px 16px}nav a{font-weight:700}
 <body><div class="wrap">
 <h1>Inmeten: zo werkt het</h1>
 <p>Werkvoorbereiders sturen adressen via een eigen link. Jij en je collega zien ze in BuildCalc onder <b>Inmeten</b>, op volgorde. Druk je op <b>In TopCalc</b>, dan krijgt de werkvoorbereider bericht.</p>
-<nav><a href="#supabase">1. Supabase</a><a href="#sheet">of Spreadsheet</a><a href="#collega">2. Pc en collega</a><a href="#wvb">3. Werkvoorbereiders</a><a href="#dagelijks">4. Elke dag</a><a href="#bijwerken">Bijwerken</a></nav>
+<nav><a href="#supabase">1. Supabase</a><a href="#sheet">of Spreadsheet</a><a href="#collega">2. Pc en collega</a><a href="#wvb">3. Werkvoorbereiders</a><a href="#dagelijks">4. Elke dag</a><a href="#astra">Astra</a><a href="#bijwerken">Bijwerken</a></nav>
 
 <h2 id="supabase">1. Supabase koppelen (eenmalig, ongeveer 10 minuten)</h2>
 <div class="kaart"><ol>
@@ -71,6 +71,16 @@ nav{display:flex;flex-wrap:wrap;gap:6px 16px}nav a{font-weight:700}
 <li>Vergist? Onderaan staat <b>in TopCalc gezet</b>, met een knop <b>Terugzetten</b>.</li>
 </ol></div>
 
+<h2 id="astra">Astra: kozijnen laten voorstellen (eenmalig, ongeveer 5 minuten)</h2>
+<div class="kaart"><ol>
+<li>Zorg eerst dat Inmeetaanvragen met <b>Supabase</b> gekoppeld is (stap 1). Astra gebruikt dezelfde koppeling en je eigen sleutel.</li>
+<li>In BuildCalc: tandwiel rechtsboven, bij <b>Astra</b> tik op <b>Kopieer functie</b>.</li>
+<li>In Supabase links: <b>Edge Functions</b>, <b>Deploy a new function</b>, <b>Via Editor</b>. Naam: <b>astra</b>. Haal de voorbeeldcode weg, plak de functie en klik op <b>Deploy function</b>.</li>
+<li>Bij de functie <b>astra</b>: <b>Details</b> (of Settings), zet de JWT-controle (<b>Verify JWT</b>) uit en sla op. De functie controleert zelf je BuildCalc-sleutel.</li>
+<li>Maak op <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a> een sleutel. In Supabase: <b>Edge Functions</b>, <b>Secrets</b>, naam <b>OPENAI_API_KEY</b>, plak de sleutel en klik op <b>Save</b>.</li>
+<li>In BuildCalc: tik op <b>Test Astra</b>. Je ziet <b>Astra staat klaar</b>.</li>
+</ol></div>
+<div class="let">De OpenAI-sleutel staat alleen in Supabase, nooit in de app of op je telefoon. Gebruik in OpenAI een tegoed zonder automatisch bijstorten: is het op, dan zegt de app dat en kost het niets extra. Op kantoor in Maatpijlen gebruik je daarna de knop <b>✦</b>. Een gevel kost ongeveer $0,10.</div>
 <h2 id="bijwerken">Na een nieuwe versie</h2>
 <p>Soms moet de koppeling worden bijgewerkt. BuildCalc meldt dat dan. Zo doe je het:</p>
 <div class="kaart"><ol>
