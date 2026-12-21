@@ -579,7 +579,7 @@ let kznWegMelding = '';
 })();
 // Alle projecten werken simpel: mappen en foto's, zonder stappenplan of Kadaster. Het oude plan blijft in de gegevens bewaard.
 const zetSimpel = p => { if (p.simpel) return; p.simpel = true;
-  if (!p.submappen.length) p.submappen = ['Voorgevel', 'Achtergevel', 'Zijgevel'].map(naam => ({ id: nieuwId(), naam, aangemaakt: new Date().toISOString(), fotos: [], notities: [] })); };
+  if (!p.submappen.length) p.submappen = ['Voorgevel', 'Achtergevel'].map(naam => ({ id: nieuwId(), naam, aangemaakt: new Date().toISOString(), fotos: [], notities: [] })); };
 
 function bewaar() { const pg = stapel[0] && vind(stapel[0]); if (pg) pg.gewijzigd = new Date().toISOString(); try { localStorage.setItem(KEY, JSON.stringify(projecten)); localStorage.setItem('buildcalc.gewijzigdOp', String(Date.now())); } catch (e) { toast('Opslaan mislukt: ' + e.message); } }
 let teller = 0;
@@ -877,11 +877,11 @@ async function toonFotoOpslag(m) {
 }
 
 // Mappen per soort klus; bij een nieuw project vink je aan welke je wilt.
-const MAPPEN_BUITEN = ['Voorgevel', 'Achtergevel', 'Zijgevel', 'Linkergevel', 'Rechtergevel'];
+const MAPPEN_BUITEN = ['Voorgevel', 'Achtergevel', 'Linkergevel', 'Rechtergevel'];
 const MAPPEN_BINNEN = ['Hal en trap', 'Woonkamer', 'Keuken', 'Slaapkamers', 'Badkamer'];
 const mappenVoor = soort => soort === 'buiten' ? MAPPEN_BUITEN : soort === 'binnen' ? MAPPEN_BINNEN : [...MAPPEN_BUITEN, ...MAPPEN_BINNEN];
 function projectForm(p) {
-  let soort = 'buiten', gekozen = new Set(['Voorgevel', 'Achtergevel', 'Zijgevel']);
+  let soort = 'buiten', gekozen = new Set(['Voorgevel', 'Achtergevel']);
   const s = sheet(`<h2>${p ? 'Project wijzigen' : 'Nieuw project'}</h2>
     ${veld('adres', 'Adres', 'Bijv. Dorpsstraat 12, Utrecht', p?.adres)}
     ${veld('werknummer', 'Werknummer', 'Bijv. 2026-014', p?.werknummer)}
@@ -897,7 +897,7 @@ function projectForm(p) {
   if (!p) {
     keuzes();
     $('#soort', s).onclick = e => { const b = e.target.closest('[data-soort]'); if (!b) return; soort = b.dataset.soort;
-      gekozen = new Set(soort === 'binnen' ? ['Hal en trap', 'Woonkamer'] : ['Voorgevel', 'Achtergevel', 'Zijgevel']); keuzes(); };
+      gekozen = new Set(soort === 'binnen' ? ['Hal en trap', 'Woonkamer'] : ['Voorgevel', 'Achtergevel']); keuzes(); };
     $('#mapKeus', s).onclick = e => { const b = e.target.closest('[data-mapnaam]'); if (!b) return; const n = b.dataset.mapnaam;
       gekozen.has(n) ? gekozen.delete(n) : gekozen.add(n); keuzes(); };
   }
@@ -1149,7 +1149,7 @@ function renderSimpelProject(m, p) {
     if (straatBestaat(naam)) return toast(`${naam} bestaat al`);
     const g = { id: nieuwId(), naam }; (p.groepen ||= []).push(g);
     // Zelfde begin als bij een nieuw project; weghalen of bijmaken kan daarna.
-    for (const n of p.soort === 'binnen' ? ['Hal en trap', 'Woonkamer'] : ['Voorgevel', 'Achtergevel', 'Zijgevel']) p.submappen.push(nieuweMap(n, g.id));
+    for (const n of p.soort === 'binnen' ? ['Hal en trap', 'Woonkamer'] : ['Voorgevel', 'Achtergevel']) p.submappen.push(nieuweMap(n, g.id));
     ordenMappen(p); bewaar(); render(); toast(`${naam} gemaakt met ${p.soort === 'binnen' ? 'Hal en trap en Woonkamer' : 'Voorgevel en Achtergevel'}. Meer mappen? Tik op ＋ Map in ${naam}.`, 6000);
   };
   m.querySelectorAll('[data-gopt]').forEach(b => b.onclick = () => { const g = (p.groepen || []).find(x => x.id === b.dataset.gopt); if (!g) return;
@@ -1255,7 +1255,7 @@ function adressenSheet(p, over = []) {
     delete p.adressen; bewaar(); sluit(s); render(); };
   if ($('#adStraten', s)) $('#adStraten', s).onclick = () => {
     for (const naam of nieuweStraten) { const g = { id: nieuwId(), naam }; (p.groepen ||= []).push(g);
-      for (const n of p.soort === 'binnen' ? ['Hal en trap', 'Woonkamer'] : ['Voorgevel', 'Achtergevel', 'Zijgevel']) p.submappen.push({ id: nieuwId(), naam: n, aangemaakt: new Date().toISOString(), fotos: [], notities: [], groep: g.id }); }
+      for (const n of p.soort === 'binnen' ? ['Hal en trap', 'Woonkamer'] : ['Voorgevel', 'Achtergevel']) p.submappen.push({ id: nieuwId(), naam: n, aangemaakt: new Date().toISOString(), fotos: [], notities: [], groep: g.id }); }
     ordenMappen(p); bewaar(); sluit(s); render(); toast(`${nieuweStraten.length === 1 ? '1 straat' : nieuweStraten.length + ' straten'} aangemaakt, elk met ${p.soort === 'binnen' ? 'Hal en trap en Woonkamer' : 'Voorgevel en Achtergevel'}.`, 5000); };
 }
 const adresRijHtml = (p, altijd = false) => !altijd && !(p.adressen || []).length && !(p.groepen || []).length ? '' : `<div class="card" style="margin-top:12px"><button class="srij" id="adOpen"><span class="sico">${ic('huis')}</span><span class="t"><b>Adressen van het complex</b><small>${esc(adresKort(p)) || 'Plak de lijst uit Excel: aantal woningen per type'}</small></span><span class="pijl">▸</span></button></div>`;
@@ -6040,7 +6040,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.21-3';
+const APP_VERSIE = '2026.12.21-4';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
