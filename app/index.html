@@ -975,8 +975,9 @@ async function projectAfronden(p) {
     try { bestanden.push([`${titel} - Topcalc.pdf`, new Uint8Array(await (await maakTopcalcPdf(p)).arrayBuffer())]); } catch (e) { console.warn(e); mis.push('Topcalc-PDF'); }
     toast('Rapport maken…');
     try { bestanden.push([`${titel} - Rapport.pdf`, new Uint8Array(await (await maakRapportPdf(p)).arrayBuffer())]); } catch (e) { console.warn(e); mis.push('rapport'); }
-    const data = await maakBackup([p]); data.sync = true;
-    bestanden.push([`${titel} - BuildCalc-project.json`, new TextEncoder().encode(JSON.stringify(data))]);
+    const { blob: pb, hdMist } = await maakBackup([p], { sync: true });
+    if (hdMist) mis.push(`de HD-versie van ${fotoTal(hdMist)}`);
+    bestanden.push([`${titel} - BuildCalc-project.json`, new Uint8Array(await pb.arrayBuffer())]);
     const naam = `${titel} - Project.zip`, blob = new Blob([maakZip(bestanden)], { type: 'application/zip' });
     if (!await zipNaarDrive(blob, naam, `Project ${p.adres}`)) return;
   } catch (e) { return toast('Afronden mislukt: ' + e.message); }
@@ -6046,7 +6047,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.21-6';
+const APP_VERSIE = '2026.12.22-1';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -7241,22 +7242,47 @@ function formTabelHtml(regels) {
 const fotoTal = n => `${n} ${n === 1 ? 'foto' : "foto's"}`;
 const naarBase64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
 const uitBase64 = b64 => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], { type: 'image/jpeg' }); };
-async function maakBackup(lijst) {
-  const fotos = {};
-  for (const f of lijst.flatMap(p => p.submappen.flatMap(s => s.fotos))) { const b = await fotoLaad(f.id); if (b) fotos[f.id] = await naarBase64(b); }
-  return { app: 'BuildCalc', soort: 'back-up', versie: 1, gemaakt: new Date().toISOString(), projecten: lijst, fotos, geleerd, topcalcCodes: eigenCodes };
+// Ook de scherpe kopieën (HD) gaan mee. Een bestand van meer dan ±500 MB kan de browser niet meer openen: bij HD_MAX stopt het
+// met HD toevoegen en geeft hdMist terug hoeveel er niet in zitten. schrijf() krijgt de tekst in stukjes, per foto.
+const HD_MAX = 350e6;
+async function schrijfBackup(lijst, schrijf, { hd = true, sync = false, hdMax = HD_MAX } = {}) {
+  const ids = [...new Set(lijst.flatMap(p => p.submappen.flatMap(s => s.fotos.map(f => f.id))))];
+  let tot = 0, nf = 0, nh = 0, hdMist = 0; const uit = async t => { tot += t.length; await schrijf(t); };
+  const kaal = d => d.slice(d.indexOf(',') + 1);
+  await uit(JSON.stringify({ app: 'BuildCalc', soort: 'back-up', versie: 1, gemaakt: new Date().toISOString(), ...(sync ? { sync: true } : {}), projecten: lijst, geleerd, topcalcCodes: eigenCodes }).slice(0, -1) + ',"fotos":{');
+  for (const id of ids) { const d = await fotoData(id); if (d) await uit(`${nf++ ? ',' : ''}${JSON.stringify(id)}:"${kaal(d)}"`); }
+  await uit('},"scherp":{');
+  if (hd) for (const id of ids) { const d = await scherpData(id); if (!d) continue;
+    if (tot + d.length > hdMax) { hdMist++; continue; }
+    await uit(`${nh++ ? ',' : ''}${JSON.stringify(id)}:"${kaal(d)}"`); }
+  await uit('}}');
+  return { nf, nh, hdMist };
 }
+async function maakBackup(lijst, opties) {
+  const delen = [], r = await schrijfBackup(lijst, async t => { delen.push(new Blob([t])); }, opties);
+  return { blob: new Blob(delen, { type: 'application/json' }), ...r };
+}
+// In de app: per foto in de cache-map schrijven (niet alles tegelijk in het geheugen) en dan het deelmenu.
+async function deelBackup(lijst, naam) {
+  const fs = plugin('Filesystem'); let uri = null;
+  const r = await schrijfBackup(lijst, async data => { const x = await fs[uri ? 'appendFile' : 'writeFile']({ path: naam, data, directory: 'CACHE', encoding: 'utf8' }); if (!uri) uri = x.uri; });
+  await plugin('Share').share({ title: naam, files: [uri], dialogTitle: 'Waar wil je het opslaan? Kies Drive' }).catch(e => { if (!/cancel/i.test(e?.message || '')) throw e; });
+  return r;
+}
+const hdMistTekst = n => n ? ` Let op: van ${fotoTal(n)} past de HD-versie er niet meer in. Rond grote projecten los af, dan gaat HD wel mee.` : '';
 async function backupMaken(p, auto = false) {
   const lijst = p ? [p] : projecten;
   if (!lijst.length) { if (!auto) toast('Er zijn nog geen projecten om te bewaren.'); return false; }
   if (!auto) toast('Back-up maken…');
   try {
-    const data = await maakBackup(lijst), d = vandaag();
+    const d = vandaag();
     const naam = p ? `BuildCalc_backup_${p.werknummer.replace(/[^\w-]+/g, '_')}_${d}.json` : `BuildCalc_${auto ? 'autobackup' : 'backup'}_${d}.json`;
     // Zelf gekozen back-up: in de app opent het deelmenu (kies Drive), niet stil in de telefoon. Alleen de automatische blijft in de app.
-    await download(new Blob([JSON.stringify(data)], { type: 'application/json' }), naam, { stil: auto });
+    // De automatische blijft op het toestel, waar de HD-foto's al staan: die gaat zonder HD.
+    let r; if (Native && !auto) r = await deelBackup(lijst, naam);
+    else { r = await maakBackup(lijst, { hd: !auto }); await download(r.blob, naam, { stil: auto }); }
     if (!auto && !p) backupBuitenGedaan();
-    toast(Native ? (auto ? 'Back-up staat in het BuildCalc-mapje in de app.' : 'Back-up klaar. Kies je Drive, dan staat hij niet alleen op je telefoon.') : auto ? (p ? 'Back-up van dit project staat in Downloads.' : 'Back-up staat in Downloads.') : `Back-up gemaakt: ${lijst.length} ${lijst.length === 1 ? 'project' : 'projecten'}, ${fotoTal(Object.keys(data.fotos).length)}.`);
+    toast(Native ? (auto ? 'Back-up staat in het BuildCalc-mapje in de app.' : 'Back-up klaar. Kies je Drive, dan staat hij niet alleen op je telefoon.') : auto ? (p ? 'Back-up van dit project staat in Downloads.' : 'Back-up staat in Downloads.') : `Back-up gemaakt: ${lijst.length} ${lijst.length === 1 ? 'project' : 'projecten'}, ${fotoTal(r.nf)}.` + hdMistTekst(r.hdMist), r.hdMist ? 9000 : undefined);
     return true;
   } catch (e) { toast('Back-up maken mislukt: ' + e.message); return false; }
 }
@@ -7268,7 +7294,7 @@ function backupNaarDrive() {
   if (Native) return (async () => {
     if (!projecten.length) return toast('Er zijn nog geen projecten om te bewaren.');
     toast('Back-up maken…');
-    try { await nativeBewaar(new Blob([JSON.stringify(await maakBackup(projecten))], { type: 'application/json' }), `BuildCalc_backup_${vandaag()}.json`); backupBuitenGedaan(); render(); }
+    try { const r = await deelBackup(projecten, `BuildCalc_backup_${vandaag()}.json`); backupBuitenGedaan(); render(); if (r.hdMist) toast('Back-up klaar.' + hdMistTekst(r.hdMist), 9000); }
     catch (e) { toast('Back-up maken mislukt: ' + e.message); }
   })();
   backupMaken().then(ok => { if (!ok) return; backupBuitenGedaan(); render();
@@ -7416,15 +7442,14 @@ async function projectVersturen(p) {
   toast('Bestand maken…');
   try {
     p.verstuurdNaar = new Date().toISOString();
-    const data = await maakBackup([p]); data.sync = true;
+    const { blob, nf } = await maakBackup([p], { sync: true }), naam = syncNaam(p);
     basisZet(p); bewaar();
-    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' }), naam = syncNaam(p);
     // In de app: meteen het deelscherm (WhatsApp, mail…). Lukt dat niet, dan bewaren zoals vroeger.
     if (Native) { try { await deelPdf(blob, naam, `Project ${p.adres}`, `BuildCalc-project ${p.adres}. Open dit bestand in BuildCalc met "Project ontvangen".`); } catch (e) { await nativeBewaar(blob, naam); } }
     else {
       await download(blob, naam);
       const s = sheet(`<h2>Bestand staat klaar</h2>
-        <div style="color:var(--muted);font-size:13px;margin-bottom:12px"><b>${esc(naam)}</b> staat in je map Downloads (${fotoTal(Object.keys(data.fotos).length)}). Zet het op je Google Drive. Op je telefoon open je het in BuildCalc met <b>Project ophalen</b>.</div>
+        <div style="color:var(--muted);font-size:13px;margin-bottom:12px"><b>${esc(naam)}</b> staat in je map Downloads (${fotoTal(nf)}). Zet het op je Google Drive. Op je telefoon open je het in BuildCalc met <b>Project ophalen</b>.</div>
         <a class="primary" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:center;justify-content:center;text-decoration:none">${ic('opslaan')} Google Drive openen</a>
         <button class="ghost" id="svSluit" style="width:100%;margin-top:8px">Sluiten</button>`);
       $('#svSluit', s).onclick = () => sluit(s);
@@ -7453,27 +7478,28 @@ function projectOphalen() {
 const naamSchoon = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
 const zelfdeNaam = (a, b) => naamSchoon(a.adres) === naamSchoon(b.adres) && (!a.werknummer || !b.werknummer || naamSchoon(a.werknummer) === naamSchoon(b.werknummer));
 // Als kopie: nieuw project-id en nieuwe foto-id's (de foto's staan los opgeslagen op id), zodat het origineel er niets van merkt.
-function alsKopie(R, fotos) {
+function alsKopie(R, fotos, scherp) {
   const ids = new Set([R.id, ...R.submappen.flatMap(s => s.fotos.map(f => f.id)), ...Object.keys(fotos || {})]);
-  let t = JSON.stringify(R); const nf = {}, nieuw = {};
+  let t = JSON.stringify(R); const nf = {}, ns = {}, nieuw = {};
   for (const id of ids) { nieuw[id] = nieuwId(); t = t.split(JSON.stringify(id)).join(JSON.stringify(nieuw[id])); }
   for (const [id, b64] of Object.entries(fotos || {})) nf[nieuw[id]] = b64;
+  for (const [id, b64] of Object.entries(scherp || {})) if (nieuw[id]) ns[nieuw[id]] = b64;
   const K = JSON.parse(t), namen = new Set(projecten.map(p => naamSchoon(p.adres)));
   let naam = `${R.adres} (kopie)`, n = 2; while (namen.has(naamSchoon(naam))) naam = `${R.adres} (kopie ${n++})`;
   K.adres = naam; K.gewijzigd = new Date().toISOString(); delete K.verstuurdNaar;
-  return { K, fotos: nf };
+  return { K, fotos: nf, scherp: ns };
 }
 async function importeerBestand(f, klaar) {
   let d; try { d = leesBackup(await f.text()); } catch (e) { return toast(/\.json$/i.test(f.name) ? e.message : 'Dit is geen BuildCalc-projectbestand. Kies het .json-bestand van je telefoon.'); }
   if (d.projecten.length !== 1) return terugzettenVan(d); // een volledige back-up: zoals altijd
   const R = d.projecten[0], L = vind(R.id), N = L ? null : projecten.find(x => zelfdeNaam(x, R)), nf = Object.keys(d.fotos || {}).length;
-  const zetFotos = async fotos => { for (const [id, b64] of Object.entries(fotos || {})) await fotoBewaar(id, uitBase64(b64));
-    if (fotos === d.fotos) for (const [id, b64] of Object.entries(d.scherp || {})) await scherpBewaar(id, 'data:image/jpeg;base64,' + b64); };
-  const nieuwErbij = async (P, fotos, tekst) => {
-    try { await zetFotos(fotos); zetSimpel(P); projecten.unshift(P); basisZet(P); bewaar(); stapel = [P.id]; render(); toast(tekst); klaar?.(); }
+  const zetFotos = async (fotos, scherp = d.scherp) => { for (const [id, b64] of Object.entries(fotos || {})) await fotoBewaar(id, uitBase64(b64));
+    for (const [id, b64] of Object.entries(scherp || {})) await scherpBewaar(id, 'data:image/jpeg;base64,' + b64); };
+  const nieuwErbij = async (P, fotos, tekst, scherp) => {
+    try { await zetFotos(fotos, scherp); zetSimpel(P); projecten.unshift(P); basisZet(P); bewaar(); stapel = [P.id]; render(); toast(tekst); klaar?.(); }
     catch (e) { toast('Importeren mislukt: ' + e.message); }
   };
-  const kopie = () => { const { K, fotos } = alsKopie(R, d.fotos); return nieuwErbij(K, fotos, `Geopend als kopie: ${K.adres} (${fotoTal(nf)})`); };
+  const kopie = () => { const { K, fotos, scherp } = alsKopie(R, d.fotos, d.scherp); return nieuwErbij(K, fotos, `Geopend als kopie: ${K.adres} (${fotoTal(nf)})`, scherp); };
   if (!L && !N) return nieuwErbij(R, d.fotos, `Project geïmporteerd: ${R.adres} (${fotoTal(nf)})`);
   const tijd = d.gemaakt ? new Date(d.gemaakt) : null, wanneer = tijd ? esc(datumNL(tijd)) + ' ' + tijd.toTimeString().slice(0, 5) : 'onbekend';
   // Vervangen door de binnengekomen versie; foto's die daarna nergens meer bij horen gaan weg.
@@ -9126,10 +9152,13 @@ function renderTopcalc(m) {
     b.disabled = false;
   };
   $('#tcCsv', m).onclick = async () => {
-    bewaar(); const { csv, zonder, n, raar } = topcalcCsv(p);
+    bewaar(); const { csv, zonder, n, raar, mist } = topcalcCsv(p);
     if (n && raar.length && !await bevestig(`${raar.length} ${raar.length === 1 ? 'maat klopt' : 'maten kloppen'} waarschijnlijk niet`,
       `${raar.slice(0, 6).join(' · ')}${raar.length > 6 ? ` · en nog ${raar.length - 6}` : ''}. Topcalc wil hele cm (bijv. 120, niet 1,20). Een maat die geen getal is gaat als 0 de CSV in.`,
       { ja: 'Toch CSV maken', nee: 'Eerst verbeteren', klasse: 'primary' })) return;
+    if (n && mist.length && !await bevestig(`${mist.length} ${mist.length === 1 ? 'regel is' : 'regels zijn'} niet compleet`,
+      `${mist.slice(0, 6).join(' · ')}${mist.length > 6 ? ` · en nog ${mist.length - 6}` : ''}. Zo'n regel telt in Topcalc niet goed mee.`,
+      { ja: 'Toch CSV maken', nee: 'Eerst aanvullen', klasse: 'primary' })) return;
     if (!n) return toast(zonder ? `Nog geen regels met een code (${zonder} zonder code).` : 'Er staan nog geen regels in de lijst.');
     if (zonder && !await bevestig(`${zonder} ${zonder === 1 ? 'regel' : 'regels'} zonder code`, 'Regels zonder Topcalc-code kan Topcalc niet inlezen. Die laat de CSV weg. Kies eerst een code, of maak de CSV zonder die regels.',
       { ja: 'CSV zonder die regels', nee: 'Eerst codes kiezen', klasse: 'primary' })) return;
@@ -9203,19 +9232,29 @@ function naarAnsi(t) {
     else { const k = ch.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); uit.push(...[...k].map(x => x.charCodeAt(0) < 0x80 ? x.charCodeAt(0) : 0x3F)); } }
   return new Uint8Array(uit);
 }
+// Een regel die in Topcalc niets oplevert: het type bestaat niet bij die code, of er mist een maat. Leeg = in orde.
+// Voegwerk (RCB) en reiniging (RDO) hebben codes die niet in de lijst staan: die keuren we niet af.
+function csvMist(r, bestek, st) {
+  const code = `${r.code || ''} ${r.type || ''}`.trim(), z = zoekCode(code), m = k => leesCm(r[k], st) > 0;
+  if (!z) return bestek === 'RCB' || bestek === 'RDO' ? '' : `code ${code} bestaat niet`;
+  const e = z[1].eenheid;
+  if (e === 'M2') return m('b') && m('h') ? '' : !m('b') && !m('h') ? 'breedte en hoogte missen' : m('b') ? 'hoogte mist' : 'breedte mist';
+  return e === 'M1' && !m('st') && !m('b') && !m('h') ? 'lengte mist' : '';
+}
 function topcalcCsv(p) {
-  let zonder = 0; const rijen = [], raar = [];
+  let zonder = 0; const rijen = [], raar = [], mist = [];
   for (const g of topcalcMappen(p).groepen) {
     const keer = keerVan(p, g.s), gevel = (kaalMap(g.s.naam) || g.s.naam) + (keer > 1 ? ` (${keer} x)` : '');
     const st = steenVan(g.s);
     for (const x of g.regels) { const r = x.r;
       if (!String(r.code || '').trim()) { zonder++; continue; }
       for (const [k, w] of [['b', 'breedte'], ['h', 'hoogte'], ['st', 'strekkend']]) if (csvMaatRaar(r[k], k, st)) raar.push(`${g.s.naam}, ${r.oms || r.code}: ${w} "${String(r[k]).trim()}"`);
+      const mt = csvMist(r, g.bestek, st); if (mt) mist.push(`${volNaam(p, g.s)}, ${r.oms || r.code}: ${mt}`);
       const n = Math.max(1, Math.round(parseFloat(String(r.n || '1').replace(',', '.')) || 1));
       rijen.push(['0', g.bestek, tcStraat(p, g.s), gevel, csvCode(r.code), csvVak(r.type).toUpperCase(), csvVak(r.oms),
         csvCm(r.b, st), csvCm(r.h, st), csvCm(r.st, st), String(n), csvVak(rijVariant(r))].map(csvVak).join(';')); }
   }
-  return { csv: naarAnsi([TC_CSV_KOP, ...rijen].map(l => l + '\r\n').join('')), zonder, n: rijen.length, raar };
+  return { csv: naarAnsi([TC_CSV_KOP, ...rijen].map(l => l + '\r\n').join('')), zonder, n: rijen.length, raar, mist };
 }
 const BESTEK_KNOPPEN = ['ONB', 'ONI', 'RCB', 'RDO', 'GOB', 'GOI'];
 const oudBestek = v => v === 'reinigen' ? 'RDO' : v === 'hout' ? 'ONB' : BESTEKKEN[v] ? v : null;
