@@ -840,7 +840,7 @@ function renderLijst(m) {
 // Waar een project staat, in de lijst: "Opnemen 3/11", "Kantoor", "Rapport verstuurd ✓".
 function projectStand(p, a) {
   if (p.verstuurd) return `<span style="color:var(--ok)">Rapport verstuurd ✓ ${datumNL(new Date(p.verstuurd))}</span>`;
-  const o = p.submappen.reduce((n, s) => n + s.fotos.filter(fotoOpen).length, 0);
+  const o = p.submappen.reduce((n, s) => n + s.fotos.filter(f => fotoOpen(f, s)).length, 0);
   return `${a} ${a === 1 ? 'map' : 'mappen'}${o ? ` • <span style="color:#C26A12">${o} open</span>` : ''}`;
 }
 // Subtiele statusregel onder de projecten: app-versie/updates en de lasermeter.
@@ -1062,12 +1062,18 @@ async function mapKopieer(p, s) {
 }
 // Op locatie: per map snel foto's maken. Op kantoor: per map zien wat nog uitgewerkt moet worden.
 // Open = nog werk te doen: gemarkeerd voor kantoor, of een lijn zonder maat. Een foto zonder lijnen is gewoon een foto (niet elke foto hoeft gemeten).
-const fotoOpen = f => !!f.kantoor || f.lijnen.some(l => l.maat == null);
-const fotoStatus = f => { const o = f.lijnen.filter(l => l.maat == null).length;
-  return f.kantoor ? (o ? `op kantoor doen • ${o === 1 ? '1 maat' : o + ' maten'} open` : 'op kantoor doen') : !f.lijnen.length ? 'geen lijnen' : o ? (o === 1 ? '1 maat open' : o + ' maten open') : 'alle maten klaar'; };
+// Lijnen uit Maatpijlen die niet bij een onderdeel horen (bijv. losse lasermaten) staan niet in f.lijnen, maar wel op de foto.
+// Die tellen hier mee, anders zegt de lijst "geen lijnen" terwijl er maatpijlen op de foto staan.
+const mapVanFoto = f => { for (const p of projecten) for (const s of p.submappen || []) if ((s.fotos || []).includes(f)) return s; return null; };
+const fotoMpLos = (f, s) => { s ??= mapVanFoto(f); return (s?.mp?.lijn || []).filter(x => x.fotoId === f.id && x.soort !== MP_REF && !(f.lijnen || []).some(l => l.mp === x.id)); };
+const fotoLijnTal = (f, s) => (f.lijnen || []).length + fotoMpLos(f, s).length;
+const fotoOpenTal = (f, s) => { s ??= mapVanFoto(f); return (f.lijnen || []).filter(l => l.maat == null).length + fotoMpLos(f, s).filter(x => mpWaarde(s, x) == null).length; };
+const fotoOpen = (f, s) => !!f.kantoor || fotoOpenTal(f, s) > 0;
+const fotoStatus = (f, s) => { const o = fotoOpenTal(f, s);
+  return f.kantoor ? (o ? `op kantoor doen • ${o === 1 ? '1 maat' : o + ' maten'} open` : 'op kantoor doen') : !fotoLijnTal(f, s) ? 'geen lijnen' : o ? (o === 1 ? '1 maat open' : o + ' maten open') : 'alle maten klaar'; };
 const MAPJE_OPEN = new Set();
 function renderSimpelProject(m, p) {
-  const modus = p.modus || 'locatie', open = p.submappen.reduce((n, s) => n + s.fotos.filter(fotoOpen).length, 0);
+  const modus = p.modus || 'locatie', open = p.submappen.reduce((n, s) => n + s.fotos.filter(f => fotoOpen(f, s)).length, 0);
   const aantal = n => n === 1 ? '1 foto' : n + " foto's";
   ordenMappen(p);
   const groepen = p.groepen || [], los = mappenIn(p, null);
@@ -1075,13 +1081,13 @@ function renderSimpelProject(m, p) {
       <b>${esc(s.naam)}</b><small>${s.fotos.length ? aantal(s.fotos.length) : 'nog geen foto'}${s.inmeet?.klaar ? ' · ✓ stappenplan' : wzMist(s).length ? ' · <span style="color:var(--open)">stenen nog meten</span>' : ''}</small></button>
       <button class="sfoto" data-cam="${s.id}">${ic('camera')} Foto</button><button class="iconbtn" data-mopt="${s.id}" aria-label="Opties">${ic('more')}</button></div>`;
   const nmAlle = modus === 'kantoor' ? nietMee(p) : [], nmVan = s => nmAlle.filter(x => x.s === s).length;
-  const rijKan = s => { const o = s.fotos.filter(fotoOpen).length, dicht = !MAPJE_OPEN.has(s.id), nm = nmVan(s);
+  const rijKan = s => { const o = s.fotos.filter(f => fotoOpen(f, s)).length, dicht = !MAPJE_OPEN.has(s.id), nm = nmVan(s);
       return `<div class="smap"><div style="display:flex;align-items:center"><button class="srij" data-mapje="${s.id}"><span class="sico">${ic('folder')}</span><span class="t"><b>${esc(s.naam)}</b><small>${s.fotos.length ? aantal(s.fotos.length) : 'nog geen foto'}</small></span>
-        ${o ? `<span class="spil open">${o} open</span>` : nm ? '<span class="spil open">⚠ telt niet mee</span>' : s.fotos.some(f => f.lijnen.length) ? '<span class="spil ok">✓ klaar</span>' : ''}<span class="pijl">${dicht ? '▸' : '▾'}</span></button><button class="iconbtn" data-mopt="${s.id}" aria-label="Opties" style="margin-right:6px">${ic('more')}</button></div>
-        ${dicht ? '' : s.fotos.map((f, i) => `<button class="srij in" data-foto-open="${s.id}:${i}"><img class="mini" data-foto="${f.id}" alt=""><span class="t"><b>Foto ${i + 1}</b><small>${fotoStatus(f)}</small></span>
-          ${fotoOpen(f) ? '<span class="spil open">open</span>' : f.lijnen.length ? '<span class="spil ok">✓</span>' : ''}</button>`).join('')}</div>`; };
+        ${o ? `<span class="spil open">${o} open</span>` : nm ? '<span class="spil open">⚠ telt niet mee</span>' : s.fotos.some(f => fotoLijnTal(f, s)) ? '<span class="spil ok">✓ klaar</span>' : ''}<span class="pijl">${dicht ? '▸' : '▾'}</span></button><button class="iconbtn" data-mopt="${s.id}" aria-label="Opties" style="margin-right:6px">${ic('more')}</button></div>
+        ${dicht ? '' : s.fotos.map((f, i) => `<button class="srij in" data-foto-open="${s.id}:${i}"><img class="mini" data-foto="${f.id}" alt=""><span class="t"><b>Foto ${i + 1}</b><small>${fotoStatus(f, s)}</small></span>
+          ${fotoOpen(f, s) ? '<span class="spil open">open</span>' : fotoLijnTal(f, s) ? '<span class="spil ok">✓</span>' : ''}</button>`).join('')}</div>`; };
   // Een straat: eigen kaart met de naam bovenaan, daaronder de mappen van die straat. Tik op de naam = in- of uitklappen.
-  const straatKaart = (g, rij, metNieuw) => { const ms = mappenIn(p, g.id), dicht = !GROEP_OPEN.has(g.id), fo = ms.reduce((n, s) => n + s.fotos.length, 0), o = ms.reduce((n, s) => n + s.fotos.filter(fotoOpen).length, 0);
+  const straatKaart = (g, rij, metNieuw) => { const ms = mappenIn(p, g.id), dicht = !GROEP_OPEN.has(g.id), fo = ms.reduce((n, s) => n + s.fotos.length, 0), o = ms.reduce((n, s) => n + s.fotos.filter(f => fotoOpen(f, s)).length, 0);
     return `<div class="card" style="margin-top:12px"><div style="display:flex;align-items:center;border-bottom:${dicht ? '0' : '1px solid var(--line, rgba(128,128,128,.25))'}"><button class="srij" data-groep="${g.id}" style="flex:1"><span class="sico" style="color:var(--gold)">${ic('huis')}</span><span class="t"><b>${esc(g.naam)}</b><small>${ms.length === 1 ? '1 map' : ms.length + ' mappen'} • ${fo ? aantal(fo) : 'nog geen foto'}</small></span>
       ${modus === 'kantoor' && o ? `<span class="spil open">${o} open</span>` : ''}<span class="pijl">${dicht ? '▸' : '▾'}</span></button><button class="iconbtn" data-gopt="${g.id}" aria-label="Opties straat" style="margin-right:6px">${ic('more')}</button></div>
       ${dicht ? '' : ms.map(rij).join('') + (metNieuw ? `<button class="srij" data-nieuw-in="${g.id}"><span class="t" style="color:var(--a2);font-weight:600">＋ Map in ${esc(g.naam)}</span></button>` : '')}</div>`; };
@@ -4551,7 +4557,7 @@ function tekenUI() {
     if (V.losGezien !== V.i) { V.losGezien = V.i; requestAnimationFrame(() => $('.lgkop.nu', V?.el)?.scrollIntoView({ block: 'start', behavior: 'smooth' })); } }
 }
 function tekenUI2() {
-  const n = V.s.fotos.length, f = foto(), ln = f.lijnen.length;
+  const n = V.s.fotos.length, f = foto(), ln = fotoLijnTal(f, V.s);
   lasermatenNaarRef(f); gmLijnenVullen(f);
   $('#vtitel', V.el).textContent = `${volNaam(V.p, V.s)} • ${V.i + 1} / ${n}`;
   $('#vprev', V.el).hidden = V.i === 0 || V.modus !== 'bekijken';
@@ -6047,7 +6053,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.22-1';
+const APP_VERSIE = '2026.12.24-1';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
