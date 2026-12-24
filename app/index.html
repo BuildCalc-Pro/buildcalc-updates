@@ -3960,33 +3960,49 @@ function astraBalk(bk) {
   $('#astraterug', bk).onclick = () => { MP.astra.i = -1; mpTeken(); };
 }
 // Stap 2 bij een stel: Astra kijkt op een uitsnede naar de stijlen, regels en vakken van dit ene kozijn.
+// Het antwoord per kozijn wordt ook in punten op de foto bewaard (f.astraKoz[L]), los van de uitsnede. Zet stap 2 het kader recht,
+// dan is de uitsnede de volgende keer anders, maar komt het antwoord toch uit het geheugen: alleen als je de hoeken zelf verschuift
+// (of een ander kozijn deze letter krijgt), kijkt Astra opnieuw.
+const astraZelfdeKader = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((p, i) => Math.abs(p[0] - b[i][0]) < .002 && Math.abs(p[1] - b[i][1]) < .002);
+function astraOpFoto(d, uit, R) {
+  const bk = astraBox(d?.buitenkader), pt = (x, y) => astraPunt(uit, x, y, R);
+  return { bk: bk ? astraQuad(uit, bk, R) : null,
+    stijlen: (d?.stijlen || []).map(t => [pt(t.x, t.y1), pt(t.x, t.y2)]), dorpels: (d?.dorpels || []).map(t => [pt(t.x1, t.y), pt(t.x2, t.y)]),
+    vakken: (d?.vakken || []).map(v => ({ type: v.type, b: astraBox(v.box_2d) })).filter(v => v.b).map(v => ({ type: v.type, quad: astraQuad(uit, v.b, R) })) };
+}
 async function astraIndeel(L) {
   const s = MP.s, f = MP.f, st = mpOndOp(f, L), q = st && idStelQ(s, f, L); if (!q || MP.astra?.bezig) return;
-  if (!astraKlaar()) return toast('Astra is nog niet gekoppeld. Ga naar Instellingen > Astra.', 6000);
-  const bb = q.p.map(mpNaarBeeld), xs = bb.map(p => p[0]), ys = bb.map(p => p[1]), mx = (Math.max(...xs) - Math.min(...xs)) * .12, my = (Math.max(...ys) - Math.min(...ys)) * .12;
-  const uit = [Math.max(0, Math.min(...xs) - mx), Math.max(0, Math.min(...ys) - my), Math.min(1, Math.max(...xs) + mx), Math.min(1, Math.max(...ys) + my)];
-  const beeld = await astraBeeld(uit, 1400); if (!beeld) return;
-  const key = (await astraHash(beeld)) + ':' + ASTRA_VERSIE; f.astraStel ??= {};
-  let d = f.astraStel[key];
-  if (!d) {
-    const bezig = MP.astra = { bezig: true, status: `Astra bekijkt de stijlen van ${fotoLetter(L)}…`, i: -1 }; mpTeken();
-    try { d = (await astraVraag('kozijn', beeld, t => { if (MP?.astra === bezig) astraStatus(t); })).data; }
-    catch (e) { if (MP?.astra === bezig) { MP.astra = { fout: e.message || String(e), i: -1 }; mpTeken(); } return; }
-    // Betaald antwoord: altijd bij de foto bewaren, per kozijn (eerdere kozijnen blijven staan; hooguit de laatste 40).
-    f.astraStel[key] = d; const ks = Object.keys(f.astraStel); for (const k of ks.slice(0, Math.max(0, ks.length - 40))) delete f.astraStel[k]; bewaar();
-    if (MP?.f !== f || MP.astra !== bezig || !mpOndOp(f, L)) { if (MP?.astra === bezig) { MP.astra = null; mpTeken(); }
-      return toast(`Astra is klaar met de stijlen van ${fotoLetter(L)}. Tik nog eens ✦ Stijlen bij dat kozijn: ze komen er dan meteen in, zonder nieuwe vraag.`, 6000); }
+  f.astraStel ??= {}; f.astraKoz ??= {};
+  const kz = f.astraKoz[L], voor = q.p.map(p => [...p]);
+  let pf = kz && (astraZelfdeKader(kz.na, q.p) || astraZelfdeKader(kz.voor, q.p)) ? kz.pf : null;
+  if (!pf) {
+    if (!astraKlaar()) return toast('Astra is nog niet gekoppeld. Ga naar Instellingen > Astra.', 6000);
+    const bb = q.p.map(mpNaarBeeld), xs = bb.map(p => p[0]), ys = bb.map(p => p[1]), mx = (Math.max(...xs) - Math.min(...xs)) * .12, my = (Math.max(...ys) - Math.min(...ys)) * .12;
+    const uit = [Math.max(0, Math.min(...xs) - mx), Math.max(0, Math.min(...ys) - my), Math.min(1, Math.max(...xs) + mx), Math.min(1, Math.max(...ys) + my)];
+    const beeld = await astraBeeld(uit, 1400); if (!beeld) return;
+    const key = (await astraHash(beeld)) + ':' + ASTRA_VERSIE, R0 = MP.R;
+    let d = f.astraStel[key];
+    if (!d) {
+      const bezig = MP.astra = { bezig: true, status: `Astra bekijkt de stijlen van ${fotoLetter(L)}…`, i: -1 }; mpTeken();
+      try { d = (await astraVraag('kozijn', beeld, t => { if (MP?.astra === bezig) astraStatus(t); })).data; }
+      catch (e) { if (MP?.astra === bezig) { MP.astra = { fout: e.message || String(e), i: -1 }; mpTeken(); } return; }
+      // Betaald antwoord: altijd bij de foto bewaren, per kozijn (eerdere kozijnen blijven staan; hooguit de laatste 40).
+      f.astraStel[key] = d; const ks = Object.keys(f.astraStel); for (const k of ks.slice(0, Math.max(0, ks.length - 40))) delete f.astraStel[k];
+      pf = astraOpFoto(d, uit, R0); f.astraKoz[L] = { pf, voor }; bewaar();
+      if (MP?.f !== f || MP.astra !== bezig || !mpOndOp(f, L)) { if (MP?.astra === bezig) { MP.astra = null; mpTeken(); }
+        return toast(`Astra is klaar met de stijlen van ${fotoLetter(L)}. Tik nog eens ✦ Stijlen bij dat kozijn: ze komen er dan meteen in, zonder nieuwe vraag.`, 6000); }
+    } else { pf = astraOpFoto(d, uit, R0); f.astraKoz[L] = { pf, voor }; }
   }
   MP.astra = null;
-  const bk = astraBox(d.buitenkader); if (!bk) { mpTeken(); return toast('Astra vond het kader niet op deze uitsnede.'); }
+  if (!pf.bk) { mpTeken(); return toast('Astra vond het kader niet op deze uitsnede.'); }
   const oud = JSON.stringify({ p: q.p, ind: st.indeling, v: ondVan(f).filter(o => o.in === L).map(o => [o.naam, o.codes]) });
-  q.p = astraQuad(uit, bk); mpVierZet(s, q); mpSpiegelAlles(s, f.id); idVolg(s, f.id);
+  q.p = pf.bk.map(p => [...p]); mpVierZet(s, q); mpSpiegelAlles(s, f.id); idVolg(s, f.id);
+  f.astraKoz[L].na = q.p.map(p => [...p]); bewaar();
   const H = idH(q); if (!H) { mpTeken(); return; }
-  const uv = (x, y) => idVanFoto(H, astraPunt(uit, x, y)), d0 = [];
-  for (const t of d.stijlen || []) { const p = uv(t.x, t.y1), r = uv(t.x, t.y2); d0.push({ r: 'v', at: (p[0] + r[0]) / 2, a: Math.max(0, Math.min(p[1], r[1])), b: Math.min(1, Math.max(p[1], r[1])) }); }
-  for (const t of d.dorpels || []) { const p = uv(t.x1, t.y), r = uv(t.x2, t.y); d0.push({ r: 'h', at: (p[1] + r[1]) / 2, a: Math.max(0, Math.min(p[0], r[0])), b: Math.min(1, Math.max(p[0], r[0])) }); }
-  const vakken = (d.vakken || []).map(v => ({ type: v.type, b: astraBox(v.box_2d) })).filter(v => v.b).map(v => ({ type: v.type, quad: astraQuad(uit, v.b) }));
-  st.indeling = { d: astraVoeg(d0) }; idPas(s, f, st); astraVakSoorten(f, st, H, vakken); bewaar(); mpTeken(); if (typeof V !== 'undefined' && V) tekenUI();
+  const uv = p => idVanFoto(H, p), d0 = [];
+  for (const [a, c] of pf.stijlen) { const p = uv(a), r = uv(c); d0.push({ r: 'v', at: (p[0] + r[0]) / 2, a: Math.max(0, Math.min(p[1], r[1])), b: Math.min(1, Math.max(p[1], r[1])) }); }
+  for (const [a, c] of pf.dorpels) { const p = uv(a), r = uv(c); d0.push({ r: 'h', at: (p[1] + r[1]) / 2, a: Math.max(0, Math.min(p[0], r[0])), b: Math.min(1, Math.max(p[0], r[0])) }); }
+  st.indeling = { d: astraVoeg(d0) }; idPas(s, f, st); astraVakSoorten(f, st, H, pf.vakken); bewaar(); mpTeken(); if (typeof V !== 'undefined' && V) tekenUI();
   const nS = st.indeling.d.filter(x => x.r === 'v').length, nR = st.indeling.d.filter(x => x.r === 'h').length;
   ongedaanToast(`${fotoLetter(L)}: ${nS} ${nS === 1 ? 'stijl' : 'stijlen'} en ${nR} ${nR === 1 ? 'regel' : 'regels'} van Astra. Klopt iets niet? ▥ Indelen.`, () => {
     const w = JSON.parse(oud); q.p = w.p; mpVierZet(s, q); st.indeling = w.ind; idPas(s, f, st);
@@ -6081,7 +6097,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.24-3';
+const APP_VERSIE = '2026.12.24-4';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -7931,6 +7947,7 @@ function verwijderOnderdeel(f, L) {
   f.onderdelen = ondVan(f).filter(o => o.letter !== L);
   // Kwam het van Astra: dat voorstel weer open, zodat je het opnieuw kunt overnemen zonder Astra opnieuw te laten rekenen.
   for (const v of f.astra?.voorstel || []) if (v.L === L && v.status === 'over') { v.status = 'open'; delete v.L; }
+  if (f.astraKoz) delete f.astraKoz[L];
   // Ook de maatpijlen (en 4-hoeken-vlakken) van dit onderdeel weg; een lasermaat als referentie blijft staan.
   const ms = (typeof MP !== 'undefined' && MP?.s?.fotos?.includes(f) && MP.s) || (typeof V !== 'undefined' && V?.s?.fotos?.includes(f) && V.s) || null;
   if (ms?.mp?.lijn) { const weg = ms.mp.lijn.filter(x => x.fotoId === f.id && x.ond === L && x.soort !== MP_REF), vq = new Set(weg.map(x => x.vier).filter(Boolean));
