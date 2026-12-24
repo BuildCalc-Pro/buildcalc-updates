@@ -1998,14 +1998,18 @@ function mpRaster(s, fid, diep = 0) {
 }
 function mpRaster0(s, fid, diep = 0) {
   const r = mpRasterRuw(s, fid); if (!r) return null;
-  let B = r.B > 0 ? r.B : null, H = r.H > 0 ? r.H : null; const bron = { B: B ? (r.koppel ? 'koppel' : 'typ') : null, H: H ? (r.koppel ? 'koppel' : 'typ') : null };
-  if (!r.koppel && (!B || !H)) { const gm = mpGevelMaat(s, (s.fotos || []).find(x => x.id === fid), r); if (!B && gm.B) { B = gm.B; bron.B = 'gevel'; } if (!H && gm.H) { H = gm.H; bron.H = 'gevel'; } }
+  // Voorstel van Recht (auto, nog niet bevestigd): de hoeken zijn een rechthoek op de muur, maar niet de echte gevelhoeken.
+  // Dan alleen de schaal uit je lasermaten op deze foto: geen getypte rastermaat, geen gevelmaat uit het stappenplan,
+  // geen deel achter de muur (80%-grens) en niets lenen van of naar een andere foto. Na Klopt of slepen telt alles weer.
+  const auto = !!r.auto;
+  let B = !auto && r.B > 0 ? r.B : null, H = !auto && r.H > 0 ? r.H : null; const bron = { B: B ? (r.koppel ? 'koppel' : 'typ') : null, H: H ? (r.koppel ? 'koppel' : 'typ') : null };
+  if (!auto && !r.koppel && (!B || !H)) { const gm = mpGevelMaat(s, (s.fotos || []).find(x => x.id === fid), r); if (!B && gm.B) { B = gm.B; bron.B = 'gevel'; } if (!H && gm.H) { H = gm.H; bron.H = 'gevel'; } }
   // Bekende maten op het raster (d = deel van de gevelbreedte of -hoogte). Een lasermaat van een kozijn of pui (korter dan
   // 80% van de gevel) meet het hele kozijn, ook wat achter het metselwerk en de waterslag zit. Is er in die richting ook een
   // gevelmaat, dan telt die kozijnmaat niet mee voor de schaal: het verschil is wat er bij elk kozijn verstopt zit.
   const u1 = mpRasterH({ ...r, B: 1, H: 1 }), f = (s.fotos || []).find(x => x.id === fid), bek = [];
   if (u1) for (const k of mpBekend(s, f)) { const p = hPunt(u1.s2d, k.a[0] * r.iw, k.a[1] * r.ih), q = hPunt(u1.s2d, k.b[0] * r.iw, k.b[1] * r.ih);
-    const d = Math.abs(k.r === 'h' ? q[0] - p[0] : q[1] - p[1]); if (d > .01 && isFinite(d)) bek.push({ ...k, d, koz: s.mp?.verstopt !== false && d < MP_KOZ_DEEL }); }
+    const d = Math.abs(k.r === 'h' ? q[0] - p[0] : q[1] - p[1]); if (d > .01 && isFinite(d)) bek.push({ ...k, d, koz: !auto && s.mp?.verstopt !== false && d < MP_KOZ_DEEL }); }
   for (const ri of ['h', 'v']) if (!(ri === 'h' ? B : H) && !bek.some(k => k.r === ri && !k.koz)) for (const k of bek) if (k.r === ri) k.koz = false;
   if (!B || !H) {
     const u = u1;
@@ -2014,7 +2018,7 @@ function mpRaster0(s, fid, diep = 0) {
       if (!B && som.h[1]) { B = som.h[0] / som.h[1]; bron.B = 'ref'; }
       if (!H && som.v[1]) { H = som.v[0] / som.v[1]; bron.H = 'ref'; } }
     // Nog niet compleet: een andere foto van dezelfde gevel met een raster en lasermaten geeft de maten (zelfde 4 gevelhoeken).
-    if ((!B || !H) && !diep && !r.koppel) for (const [gi, g] of (s.fotos || []).entries()) { if (g.id === fid || s.mp.raster?.[g.id]?.koppel) continue;
+    if ((!B || !H) && !diep && !r.koppel && !auto) for (const [gi, g] of (s.fotos || []).entries()) { if (g.id === fid || s.mp.raster?.[g.id]?.koppel || s.mp.raster?.[g.id]?.auto) continue;
       const e = mpRaster(s, g.id, 1); if (!e || e.bron.B === 'vorm' || e.bron.H === 'vorm') continue;
       // Alleen een raster over dezelfde gevel: een detailfoto met het raster op één kozijn heeft een heel andere verhouding.
       const va = mpRasterAsp(r), ea = e.B / e.H; if (!(va > 0 && ea > 0) || Math.max(va / ea, ea / va) > 1.3) continue;
@@ -2028,13 +2032,13 @@ function mpRaster0(s, fid, diep = 0) {
   const vs = { h: [], v: [] };
   for (const k of bek.filter(k => k.koz)) { const nu = k.d * (k.r === 'h' ? B : H), off = k.cm - nu; if (off > -5 && off < 30) vs[k.r].push({ a: k.a, b: k.b, cm: k.cm, nu, off }); }
   const gem = l => l.length ? Math.round(l.reduce((t, x) => t + x.off, 0) / l.length) : 0;
-  const verstopt = vs.h.length || vs.v.length ? { h: gem(vs.h), v: gem(vs.v), refs: [...vs.h, ...vs.v] } : null;
-  return { p: r.p, iw: r.iw, ih: r.ih, B, H, bron, verstopt };
+  const verstopt = !auto && (vs.h.length || vs.v.length) ? { h: gem(vs.h), v: gem(vs.v), refs: [...vs.h, ...vs.v] } : null;
+  return { p: r.p, iw: r.iw, ih: r.ih, B, H, bron, verstopt, ...(auto ? { auto } : {}) };
 }
 const MP_KOZ_DEEL = .8;
 // Verstopt deel van de kozijnen op deze foto (cm), geleerd uit je lasermaten beneden. Geen eigen: een andere foto van dezelfde gevel.
 function mpVerstopt(s, fid) {
-  if (!s || s.mp?.verstopt === false) return null;
+  if (!s || s.mp?.verstopt === false || s.mp?.raster?.[fid]?.auto) return null;
   const eigen = mpRaster(s, fid)?.verstopt; if (eigen) return { ...eigen, foto: null };
   for (const [gi, g] of (s.fotos || []).entries()) { if (g.id === fid) continue; const v = mpRaster(s, g.id)?.verstopt; if (v) return { ...v, foto: gi + 1 }; }
   return null;
@@ -2414,7 +2418,7 @@ async function mpLaad(fi) {
 // Gevel rechttrekken aan/uit. De lijnen blijven dezelfde; alleen de weergave verandert.
 function mpZetRecht(aan, stil) {
   const s = MP.s, f = MP.f, r = mpRasterBeeld(s, f.id), img = $('#mpimg', MP.el);
-  if (aan && (!r || !mpRasterGezet(s, f.id))) return mpVierStart(true, true);
+  if (aan && (!r || !mpRasterGezet(s, f.id))) return mpAutoRecht();
   s.mp.rechtAan = !!aan; bewaar();
   // Aan en uit: altijd de hele foto passend in beeld (niet ingezoomd), zodat er niets van de gevel wegvalt.
   const toon = (R, w, h) => { MP.R = R; MP.iw = w; MP.ih = h; MP.z = { s: 1, tx: 0, ty: 0 }; MP.stH = null; mpSchik(); };
@@ -2424,17 +2428,84 @@ function mpZetRecht(aan, stil) {
   const R = mpRechtBeeld(MP.orig, r); if (!R) return toast('Rechttrekken lukt niet: kijk of de 4 hoeken van het raster goed staan.');
   klaar(R.url, R, R.OW, R.OH); if (!stil) toast(mpRaster(s, f.id) ? 'Gevel rechtgetrokken, schaal staat vast. Trek nu je lijnen.' : 'Gevel rechtgetrokken. Nog geen maat bekend: typ op één lijn je lasermaat, dan rekent de hele gevel.', 5000);
 }
+// ---------- Recht zonder hoeken aantikken: voorstel uit de verdwijnpunten ----------
+// Recht op een foto zonder gevelraster: de app zoekt zelf de staande en liggende lijnen (voegen, kozijnen, goot) en waar ze
+// naartoe lopen (zelfde rekenwerk als de controle na het maken van een foto: muurVlak). Daaruit volgt een rechthoek op de muur,
+// zo groot als binnen de foto past. Alleen die 4 hoeken worden bewaard, in fotopunten (0-1), net als een aangetikt raster:
+// lijnen, lasermaten en Astra-kaders blijven op hun plek. Lukt het niet (te weinig lijnen, erg schuin), dan 4 hoeken aantikken.
+// Het voorstel heeft auto: true en telt dan alleen voor het rechte beeld en de schaal uit je lasermaten (zie mpRaster0).
+// Na Klopt of na een hoek slepen is het een gewoon gevelraster.
+function mpAutoVlak(img, f35) {
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height; if (!iw || !ih) return null;
+  const k = Math.min(1, 1200 / Math.max(iw, ih)), W = Math.round(iw * k), H = Math.round(ih * k);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
+  const px = g.getImageData(0, 0, W, H).data; c.width = c.height = 0;
+  const r = muurVlak(px, W, H, f35);
+  return r.ok && r.staand >= 8 && r.liggend >= 8 && r.kantel < 60 ? r : null;
+}
+// De 4 hoeken (fotopunten, linksboven, rechtsboven, rechtsonder, linksonder) van de grootste rechthoek op de muur binnen de foto.
+function mpAutoHoeken(vl) {
+  const foto = [[0, 0], [1, 0], [1, 1], [0, 1]], m = foto.map(([x, y]) => vl.punt(x, y));
+  if (m.some(q => !q || !isFinite(q[0]) || !isFinite(q[1]))) return null;
+  // Oriëntatie, net als sjPlekker (flipU/flipV): een verdwijnpunt zegt niet welke kant boven is. Loopt de muur andersom dan de
+  // foto (rechts op de foto = links op de muur, of onder = boven), dan die richting omdraaien. Zo komt het beeld nooit
+  // ondersteboven of gespiegeld.
+  const flipU = m[1][0] + m[2][0] < m[0][0] + m[3][0], flipV = m[2][1] + m[3][1] < m[0][1] + m[1][1];
+  const w = m.map(([u, v]) => [flipU ? -u : u, flipV ? -v : v]);
+  if (!(w[1][0] > w[0][0] && w[2][0] > w[3][0] && w[3][1] > w[0][1] && w[2][1] > w[1][1])) return null;
+  // Binnenste rechthoek (de randen van de foto zijn op de muur rechte lijnen), met 3% marge.
+  let u0 = Math.max(w[0][0], w[3][0]), u1 = Math.min(w[1][0], w[2][0]), v0 = Math.max(w[0][1], w[1][1]), v1 = Math.min(w[2][1], w[3][1]);
+  if (!(u1 > u0 && v1 > v0)) return null;
+  const mu = .03 * (u1 - u0), mv = .03 * (v1 - v0); u0 += mu; u1 -= mu; v0 += mv; v1 -= mv;
+  const M = homografie(w, foto); if (!M) return null;
+  const p = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => hPunt(M, u, v));
+  if (p.some(q => !isFinite(q[0]) || !isFinite(q[1]) || q[0] < -.001 || q[0] > 1.001 || q[1] < -.001 || q[1] > 1.001)) return null;
+  // Nog een keer nakijken: linksboven echt links en boven op de foto, enzovoort (anders liever 4 hoeken aantikken).
+  const [tl, tr, br, bl] = p;
+  if (!(tr[0] > tl[0] && br[0] > bl[0] && bl[1] > tl[1] && br[1] > tr[1])) return null;
+  const opp = Math.abs((tr[0] - tl[0]) * (bl[1] - tl[1]) - (tr[1] - tl[1]) * (bl[0] - tl[0])); if (opp < .1) return null;
+  return { p: p.map(([x, y]) => [Math.round(x * 1e5) / 1e5, Math.round(y * 1e5) / 1e5]), asp: (u1 - u0) / (v1 - v0), kantel: vl.kantel };
+}
+async function mpAutoRecht() {
+  if (!MP?.orig) return mpVierStart(true, true);
+  const s = MP.s, f = MP.f;
+  await pauze(20); if (!MP || MP.f !== f) return;
+  let h = null; try { const vl = mpAutoVlak(MP.orig, f.f35); h = vl && mpAutoHoeken(vl); } catch (e) { console.warn(e); }
+  if (!MP || MP.f !== f) return;
+  if (!h) { mpVierStart(true, true); return toast('Te weinig rechte lijnen om zelf recht te trekken. Tik de 4 hoeken van de gevel aan (bij de dakgoot en bij de stoep).', 6000); }
+  s.mp.raster ??= {};
+  s.mp.raster[f.id] = { p: h.p, iw: MP.ow, ih: MP.oh, B: null, H: null, auto: true, asp: h.asp, aspP: JSON.stringify(h.p) };
+  s.mp.rasterZien = true; MP.sel = null; mpRasterVergeet(); mpSpiegelAlles(s, f.id); bewaar();
+  if (typeof V !== 'undefined' && V?.s === s) { gmLijnenVullen(f); tekenUI(); }
+  mpZetRecht(true, true);
+  toast('Automatisch rechtgetrokken. Het raster is een voorstel: tik Klopt als de hoeken op dakgoot en stoep staan, of sleep ze. Tot dan rekent alleen je lasermaat.', 7000);
+}
+// Voorstel bevestigen (Klopt, of een hoek versleept): vanaf nu een gewoon gevelraster.
+function mpAutoVast(r, stil) {
+  if (!r?.auto) return; delete r.auto; mpRasterVergeet();
+  const s = MP?.s, f = MP?.f; if (s && f) { mpSpiegelAlles(s, f.id); if (typeof V !== 'undefined' && V?.s === s) { gmLijnenVullen(f); tekenUI(); } }
+  bewaar(); if (!stil) toast('Raster vastgezet: het telt nu als gevelraster, ook met je gevelmaat.', 4000);
+}
+function mpAutoBalk(bk, extra = '') {
+  const r = MP.s.mp.raster[MP.f.id];
+  bk.innerHTML = `<div class="idwrap"><div class="mphint"><b style="color:var(--gold)">Automatisch rechtgetrokken.</b> Voorstel: telt nog niet als gevelmaat, alleen je lasermaat rekent. Staan de hoeken op dakgoot en stoep?</div><button class="mptc klaar" id="mpautook" title="De 4 hoeken staan op de gevelhoeken: vanaf nu een gewoon gevelraster">✓ Klopt</button><button class="mptc" id="mpautosleep" title="Gewone foto met de 4 hoeken van het raster: sleep ze op dakgoot en stoep">Slepen</button><button class="mptc" id="mpautotik" title="Zelf de 4 hoeken van de gevel aantikken">Hoeken zelf</button>${extra}</div>`;
+  $('#mpautook', bk).onclick = () => { mpAutoVast(r); MP.sel = null; mpTeken(); };
+  $('#mpautosleep', bk).onclick = () => { if (MP.R) mpZetRecht(false, true); MP.s.mp.rasterZien = true; MP.sel = 'raster'; MP.lijnAan = false; mpTeken();
+    toast('Sleep de 4 hoeken van het raster op de dakgoot en de stoep. Daarna telt het als gevelraster.', 6000); };
+  $('#mpautotik', bk).onclick = () => mpVierStart(true, true);
+  const vk = $('#mpvierknop', bk); if (vk) vk.onclick = () => mpVierStart(true);
+}
 // Ronde knopjes rechtsonder: gevelraster (zetten / tonen / verbergen) en rechttrekken.
 function mpKnoppen() {
   const z = $('.gmzoom', MP.el), r = MP.s.mp.raster?.[MP.f.id];
   let k = $('#mpknop', z); if (!k) { k = document.createElement('div'); k.id = 'mpknop'; k.style.cssText = 'display:flex;flex-direction:column;gap:6px'; z.prepend(k); }
-  const html = `<button id="mpalles" title="${MP.alles ? 'Rustig: lasermaten verbergen' : 'Alle lijnen en maten tonen, ook de lasermaten'}" class="${MP.alles ? 'aan' : ''}" style="font-size:11px;font-weight:700">Alle</button><button id="mphd" title="${MP.f.scherp ? 'Scherpe foto staat klaar: dubbeltik op een kozijn' : 'Scherpe foto (origineel) erbij zetten'}" class="${MP.f.scherp ? 'aan' : ''}" style="font-size:12px;font-weight:700">HD</button>${matchMedia('(hover: hover) and (pointer: fine)').matches ? `<button id="mplijn" title="Zelf een lijn trekken. In een kozijn telt hij op bij de maat." class="${MP.lijnAan ? 'aan' : ''}" style="font-size:11px;font-weight:700">Lijn</button>` : ''}${opKantoorNu() ? `<button id="mpastra" title="Astra: kozijnen op deze gevel laten voorstellen" class="${MP.astra ? 'aan' : ''}" style="font-size:15px;font-weight:700">✦</button>` : ''}<button id="mprecht" title="${r ? 'Gevel rechttrekken' : 'Gevel rechttrekken: eerst de 4 hoeken van de gevel zetten'}" class="${MP.R ? 'aan' : ''}" style="font-size:10px;font-weight:700">Recht</button><button id="mpraster" title="${!r ? 'Gevelraster zetten' : !mpRasterZien() ? 'Raster tonen en de maat geven' : MP.sel === 'raster' ? 'Raster verbergen' : 'Raster een maat geven (breedte en/of hoogte in cm)'}" class="${r && mpRasterZien() ? 'aan' : ''}">${!r ? '▦' : mpRasterZien() ? '▦' : '◌'}</button>`;
+  const html = `<button id="mpalles" title="${MP.alles ? 'Rustig: lasermaten verbergen' : 'Alle lijnen en maten tonen, ook de lasermaten'}" class="${MP.alles ? 'aan' : ''}" style="font-size:11px;font-weight:700">Alle</button><button id="mphd" title="${MP.f.scherp ? 'Scherpe foto staat klaar: dubbeltik op een kozijn' : 'Scherpe foto (origineel) erbij zetten'}" class="${MP.f.scherp ? 'aan' : ''}" style="font-size:12px;font-weight:700">HD</button>${matchMedia('(hover: hover) and (pointer: fine)').matches ? `<button id="mplijn" title="Zelf een lijn trekken. In een kozijn telt hij op bij de maat." class="${MP.lijnAan ? 'aan' : ''}" style="font-size:11px;font-weight:700">Lijn</button>` : ''}${opKantoorNu() ? `<button id="mpastra" title="Astra: kozijnen op deze gevel laten voorstellen" class="${MP.astra ? 'aan' : ''}" style="font-size:15px;font-weight:700">✦</button>` : ''}<button id="mprecht" title="${r ? 'Gevel rechttrekken' : 'Gevel rechttrekken: de app zoekt zelf de lijnen van de gevel (lukt dat niet, dan tik je de 4 hoeken)'}" class="${MP.R ? 'aan' : ''}" style="font-size:10px;font-weight:700">Recht</button><button id="mpraster" title="${!r ? 'Gevelraster zetten' : !mpRasterZien() ? 'Raster tonen en de maat geven' : MP.sel === 'raster' ? 'Raster verbergen' : 'Raster een maat geven (breedte en/of hoogte in cm)'}" class="${r && mpRasterZien() ? 'aan' : ''}">${!r ? '▦' : mpRasterZien() ? '▦' : '◌'}</button>`;
   if (k.dataset.h === html) return; k.dataset.h = html; k.innerHTML = html;
   if ($('#mpastra', k)) $('#mpastra', k).onclick = () => MP.astra && !MP.astra.bezig ? astraStop() : astraStart();
   const lk = $('#mplijn', k); if (lk) lk.onclick = () => { MP.lijnAan = !MP.lijnAan; if (MP.lijnAan) { MP.vier = null; MP.indeel = null; } mpTeken();
     if (MP.lijnAan) toast('Trek nu een lijn. In een kozijn telt hij op bij de maat (kort stuk horizontaal of verticaal).', 5000); };
   $('#mprecht', k).onclick = () => { if (MP.R) return mpZetRecht(false); if (mpRasterGezet(MP.s, MP.f.id)) return mpZetRecht(true);
-    mpVierStart(true, true); };
+    mpAutoRecht(); };
   $('#mpalles', k).onclick = () => { MP.alles = !MP.alles; mpTeken(); toast(MP.alles ? 'Alle lijnen en maten, ook je lasermaten.' : 'Rustig: alleen het onderdeel waar je mee bezig bent. Lasermaten en andere onderdelen verborgen; tik een onderdeel in de lijst om het te zien. Alles blijft bewaard.', 4000); };
   $('#mphd', k).onclick = () => MP.f.scherp ? toast('Deze foto heeft een scherpe kopie. Dubbeltik op een kozijn: hij komt groot en scherp in beeld.', 5000) : mpScherpKiezen();
   $('#mpraster', k).onclick = () => {
@@ -2607,10 +2678,10 @@ function mpRasterSvg(W, H, zs) {
     for (let i = 1; i < 10; i++) { const a = P(mpVanGevel(r, [r.B * i / 10, 0])), b = P(mpVanGevel(r, [r.B * i / 10, r.H])), c = P(mpVanGevel(r, [0, r.H * i / 10])), d = P(mpVanGevel(r, [r.B, r.H * i / 10]));
       uit += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${kl}" stroke-width="${.8 / zs}" opacity="${vaag ? .18 : .45}"/><line x1="${c[0]}" y1="${c[1]}" x2="${d[0]}" y2="${d[1]}" stroke="${kl}" stroke-width="${.8 / zs}" opacity="${vaag ? .18 : .45}"/>`; } }
   const hk = hoekVolgorde(r.p, r.iw, r.ih).map(P);
-  uit += `<polygon points="${hk.map(a => a.join(',')).join(' ')}" fill="none" stroke="${kl}" stroke-width="${(vaag ? 1 : 1.8) / zs}" opacity="${vaag ? .5 : 1}"/>`;
+  uit += `<polygon points="${hk.map(a => a.join(',')).join(' ')}" fill="none" stroke="${kl}" stroke-width="${(vaag ? 1 : 1.8) / zs}" opacity="${vaag ? .5 : 1}"${r.auto ? ` stroke-dasharray="${8 / zs} ${5 / zs}"` : ''}/>`;
   // Maat van het raster linksboven in het raster: klik erop om de echte maat te typen.
   if (!MP.R) { const e = mpRaster(MP.s, MP.f.id), fs = 13 / zs, [x0, y0] = hk[0];
-    const t = e ? `▦ ${e.bron.B === 'typ' ? '' : '≈'}${Math.round(e.B)} × ${e.bron.H === 'typ' ? '' : '≈'}${Math.round(e.H)} cm` : '▦ maat?', w = t.length * fs * .6 + 10 / zs;
+    const t = r.auto ? '▦ voorstel' : e ? `▦ ${e.bron.B === 'typ' ? '' : '≈'}${Math.round(e.B)} × ${e.bron.H === 'typ' ? '' : '≈'}${Math.round(e.H)} cm` : '▦ maat?', w = t.length * fs * .6 + 10 / zs;
     uit += `<g data-rmaat="1" style="cursor:pointer"><rect x="${x0 + 4 / zs}" y="${y0 + 4 / zs}" width="${w}" height="${fs + 8 / zs}" rx="${4 / zs}" fill="rgba(0,0,0,.6)" stroke="${kl}" stroke-width="${1 / zs}"/><text x="${x0 + 4 / zs + w / 2}" y="${y0 + 4 / zs + (fs + 8 / zs) / 2}" dy="${fs * .35}" text-anchor="middle" fill="${kl}" font-size="${fs}" font-weight="700">${esc(t)}</text></g>`; }
   if (!MP.R) uit += r.p.map((q, i) => { const [x, y] = P(q); return `<circle cx="${x}" cy="${y}" r="${22 / zs}" fill="rgba(0,0,0,0)" data-rhoek="${i}"/><circle cx="${x}" cy="${y}" r="${8 / zs}" fill="rgba(0,0,0,.3)" stroke="${kl}" stroke-width="${2 / zs}" pointer-events="none"/>`; }).join('');
   return `<g>${uit}</g>`;
@@ -2871,7 +2942,7 @@ function mpGebaren(stage) {
           const t = Date.now(), pt = [e.clientX, e.clientY];
           if (MP.tik && t - MP.tik.t < 380 && Math.hypot(pt[0] - MP.tik.p[0], pt[1] - MP.tik.p[1]) < 40) { MP.tik = null; mpDubbeltik(pt); }
           else { MP.tik = { t, p: pt }; if (MP.sel) { MP.sel = null; mpTeken(); } } } }
-      else if (sleep && sleep.bewogen) { bewaar(); mpTeken(); }
+      else if (sleep && sleep.bewogen) { if (sleep.soort === 'rhoek' && sleep.r?.auto) mpAutoVast(sleep.r); bewaar(); mpTeken(); }
       else if (sleep?.soort === 'rhoek') mpTeken(); }
     if (!vingers.size) sleep = null;
   };
@@ -3570,7 +3641,7 @@ function mpBalk() {
   $('#mptitel', MP.el).textContent = `${s.naam} · foto ${fi + 1}/${s.fotos.length}`;
   $('#mpvorige', MP.el).disabled = fi <= 0; $('#mpvolgende', MP.el).disabled = fi >= s.fotos.length - 1;
   if (MP.astra) return astraBalk(bk);
-  if (MP.sel === 'raster' && s.mp.raster?.[f.id]) return mpRasterBalk(bk);
+  if (MP.sel === 'raster' && s.mp.raster?.[f.id]) return s.mp.raster[f.id].auto ? mpAutoBalk(bk) : mpRasterBalk(bk);
   if (MP.koppelKies && !MP.vier) { bk.innerHTML = `<div class="mphint">Welk kozijn staat ook op deze foto?</div>${MP.koppelKies.map((k, i) => `<button class="mptc" data-kop="${i}">${esc(k.naam)} · foto ${k.gi + 1}</button>`).join('')}<button class="mptc" id="mpkopstop">Stop</button>`;
     bk.querySelectorAll('[data-kop]').forEach(b => b.onclick = () => mpKoppelStart(MP.koppelKies[+b.dataset.kop])); $('#mpkopstop', bk).onclick = () => { MP.koppelKies = null; mpTeken(); }; return; }
   if (MP.vier) { const drie = MP.vier.length === 3;
@@ -3584,6 +3655,7 @@ function mpBalk() {
   const vierKnop = `<button class="mptc" id="mpvierknop" title="Tik de 4 hoeken aan in plaats van 2 lijnen te trekken">⬚ 4 hoeken</button>`;
   if (!x && typeof V !== 'undefined' && V?.s === s && V.telDeel && mpOndOp(f, V.telDeel)) { bk.innerHTML = `<div class="mphint">Delen in ${esc(V.telDeel)}: trek de breedte en de hoogte van het raam.</div>${vierKnop}<button class="mptc" id="mpdeelklaar">Klaar</button>`; $('#mpvierknop', bk).onclick = () => mpVierStart(true);
     $('#mpdeelklaar', bk).onclick = () => { V.telDeel = null; V.telNu = null; V.ond = null; MP.ond = null; MP.ondV = null; MP.sel = null; tekenUI(); mpTeken(); }; return; }
+  if (!x && !MP.vier && !MP.koppelKies && s.mp.raster?.[f.id]?.auto) return mpAutoBalk(bk, vierKnop);
   const p2pG = !!(s.inmeet?.p2pB || s.inmeet?.p2pH || (f.lijnen || []).some(l => l.p2p && l.maat > 0) || mpLijnenOp(s, f.id).some(x => x.p2p && (x.hand || x.cm)));
   const stucTip = !x && (s.inmeet?.soort === 'stuc' || p2pG) && isOverzicht(f) && !mpRasterGezet(s, f.id) && (wzGevel(s).B || wzGevel(s).H) ? `${p2pG ? 'Gemeten met P2P' : 'Stucwerk'}: zet het gevelraster (▦ rechtsonder) op de 4 hoeken van de gevel, stoep en onderkant goot. Je ${p2pG ? 'met het statief gemeten' : 'gelaserde'} gevel${wzGevel(s).B ? `breedte ${Math.round(wzGevel(s).B)}` : ''}${wzGevel(s).B && wzGevel(s).H ? ' en -' : ''}${wzGevel(s).H ? `hoogte ${Math.round(wzGevel(s).H)}` : ''} cm ${wzGevel(s).B && wzGevel(s).H ? 'zijn' : 'is'} dan de maat voor de hele gevel. ` : p2pG && !x && isOverzicht(f) && !mpRasterGezet(s, f.id) ? 'Gemeten met P2P: zet het gevelraster (▦ rechtsonder) op de 4 hoeken van de gevel, stoep en onderkant goot. De P2P-maten op deze foto zijn dan de maat voor de hele gevel, ook boven. ' : '';
   if (!x && mpKoppelNodig(s, f)) { const snel = knOverzichten(s, f).length > 0, oudK = mpKoppelKeuze(s, f).length > 0;
@@ -3704,6 +3776,7 @@ function mpOnzekerKoppel(bk, s, f, x) {
 // Gestucte gevel: de op locatie gelaserde gevelbreedte en -hoogte zijn de maat van het gevelraster, als het raster op de
 // overzichtsfoto over de hele gevel staat (stoep tot onderkant goot). Klopt de vorm niet met die maten, dan niet gebruiken.
 function mpGevelMaat(s, f, r) {
+  if (r?.auto) return {};   // voorstel van Recht, nog niet bevestigd: de hoeken zijn niet de gevelhoeken
   const g = wzGevel(s); if (!g.B && !g.H) return {};
   if (g.B && g.H) { const a = mpRasterAsp(r), b = g.B / g.H; return a > 0 && Math.max(a / b, b / a) <= 1.35 ? g : {}; }
   return f && isOverzicht(f) ? g : {};
@@ -6101,7 +6174,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.24-5';
+const APP_VERSIE = '2026.12.24-6';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
