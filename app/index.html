@@ -3759,8 +3759,10 @@ async function astraBeeld(uit = null, max = 2048) {
   const d = c.toDataURL('image/jpeg', .9); c.width = c.height = 0; return d;
 }
 // 0-1000 in het (uitgesneden) beeld naar een punt op de echte foto.
-const astraPunt = (uit, x, y) => mpVanBeeld([uit[0] + (uit[2] - uit[0]) * x / 1000, uit[1] + (uit[3] - uit[1]) * y / 1000]);
-const astraQuad = (uit, b) => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].map(([x, y]) => astraPunt(uit, x, y));
+// R: de weergave waarin Astra keek (zonder R: de weergave van nu). Zo komt een antwoord goed, ook als Maatpijlen intussen dicht is.
+const astraVanBeeld = (q, R) => R === undefined ? mpVanBeeld(q) : !R ? q : mpVanGevel(R.r, [q[0] * R.OW / R.sc - R.u0, q[1] * R.OH / R.sc - R.v0]) || q;
+const astraPunt = (uit, x, y, R) => astraVanBeeld([uit[0] + (uit[2] - uit[0]) * x / 1000, uit[1] + (uit[3] - uit[1]) * y / 1000], R);
+const astraQuad = (uit, b, R) => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].map(([x, y]) => astraPunt(uit, x, y, R));
 function astraBox(b) {
   if (!Array.isArray(b) || b.length !== 4 || b.some(v => typeof v !== 'number' || !isFinite(v) || v < -20 || v > 1020)) return null;
   let [x1, y1, x2, y2] = b.map(v => Math.max(0, Math.min(1000, Math.round(v)))); if (x1 > x2) [x1, x2] = [x2, x1]; if (y1 > y2) [y1, y2] = [y2, y1];
@@ -3778,21 +3780,43 @@ async function astraStart(opnieuw = false) {
     MP.astra = { i: f.astra.voorstel.findIndex(v => v.status === 'open') }; mpTeken();
     return toast(f.astra.key === key ? 'Voorstel van Astra (bewaard bij deze foto).' : 'Bewaard voorstel van Astra. Andere weergave? Met Opnieuw rekent Astra op wat je nu ziet.', 4000); }
   if (!astraKlaar()) return toast('Astra is nog niet gekoppeld. Ga naar Instellingen > Astra.', 6000);
-  MP.astra = { bezig: true, status: 'Astra bekijkt de gevel…', i: -1 }; mpTeken();
-  const t0 = Date.now(), tik = setInterval(() => astraStatus(`Astra bekijkt de gevel… ${Math.round((Date.now() - t0) / 1000)} s`), 1000);
+  const bezig = MP.astra = { bezig: true, status: 'Astra bekijkt de gevel…', i: -1 }; mpTeken();
+  // De weergave (rechtgetrokken of niet) van het moment van vragen: het antwoord hoort bij dat beeld, ook als je intussen weg bent.
+  const R0 = MP.R, nogHier = () => MP?.f === f && MP.astra === bezig;
+  const t0 = Date.now(), tik = setInterval(() => { if (nogHier()) astraStatus(`Astra bekijkt de gevel… ${Math.round((Date.now() - t0) / 1000)} s`); }, 1000);
   try {
-    const j = await astraVraag('gevel', beeld, astraStatus), d = j.data || {};
-    if (!MP || MP.f !== f) return;
-    const uit = [0, 0, 1, 1], voorstel = [];
+    const j = await astraVraag('gevel', beeld, t => { if (nogHier()) astraStatus(t); }), d = j.data || {};
+    // Het antwoord is betaald: altijd bij deze foto bewaren, ook als Maatpijlen intussen dicht is of op een andere foto staat.
+    const uit = [0, 0, 1, 1], voorstel = [], quad = b => astraQuad(uit, b, R0);
     for (const o of d.onderdelen || []) { const b = astraBox(o.box_2d); if (!b) continue;
-      voorstel.push({ id: nieuwId(), type: o.type, conf: Math.max(0, Math.min(1, +o.confidence || 0)), opm: String(o.opmerking || '').slice(0, 200), quad: astraQuad(uit, b), box: b,
-        vakken: (o.vakken || []).map(v => ({ type: v.type, b: astraBox(v.box_2d) })).filter(v => v.b).map(v => ({ type: v.type, quad: astraQuad(uit, v.b) })), status: 'open' }); }
-    f.astra = { key, versie: j.versie || ASTRA_VERSIE, model: j.model || '', datum: new Date().toISOString(), recht: !!MP.R, opm: String(d.opmerking_gevel || ''), voorstel,
+      voorstel.push({ id: nieuwId(), type: o.type, conf: Math.max(0, Math.min(1, +o.confidence || 0)), opm: String(o.opmerking || '').slice(0, 200), quad: quad(b), box: b,
+        vakken: (o.vakken || []).map(v => ({ type: v.type, b: astraBox(v.box_2d) })).filter(v => v.b).map(v => ({ type: v.type, quad: quad(v.b) })), status: 'open' }); }
+    // Opnieuw rekenen: wat al als onderdeel op de foto staat (meer dan de helft overlap) is al overgenomen, anders komt het dubbel.
+    const al = astraAlOver(s, f, voorstel);
+    f.astra = { key, versie: j.versie || ASTRA_VERSIE, model: j.model || '', datum: new Date().toISOString(), recht: !!R0, opm: String(d.opmerking_gevel || ''), voorstel,
       kosten: Math.round(((j.gebruik?.input_tokens || 0) * 8 + (j.gebruik?.output_tokens || 0) * 40) / 1e4) / 100 };
-    bewaar(); MP.astra = { i: voorstel.findIndex(v => v.status === 'open') }; mpTeken();
-    toast(voorstel.length ? `Astra vond ${voorstel.length} ${voorstel.length === 1 ? 'onderdeel' : 'onderdelen'}. Controleer ze en tik Overnemen.` : 'Astra vond geen kozijnen op deze foto.', 5000);
-  } catch (e) { if (MP) { MP.astra = { fout: e.message || String(e), i: -1 }; mpTeken(); } }
+    bewaar();
+    if (!nogHier()) { if (MP?.astra === bezig) { MP.astra = null; mpTeken(); } return toast(`Astra is klaar: het voorstel staat bij ${s.naam}, foto ${s.fotos.indexOf(f) + 1}.`, 5000); }
+    MP.astra = { i: voorstel.findIndex(v => v.status === 'open') }; mpTeken();
+    const nieuw = voorstel.length - al;
+    toast(!voorstel.length ? 'Astra vond geen kozijnen op deze foto.' : !nieuw ? `Astra vond ${voorstel.length} ${voorstel.length === 1 ? 'onderdeel' : 'onderdelen'}; die staan er al allemaal.`
+      : `Astra vond ${voorstel.length} ${voorstel.length === 1 ? 'onderdeel' : 'onderdelen'}${al ? ` (${al} stond${al === 1 ? '' : 'en'} er al)` : ''}. Controleer ze en tik Overnemen.`, 5000);
+  } catch (e) { if (MP?.astra === bezig) { MP.astra = { fout: e.message || String(e), i: -1 }; mpTeken(); } }
   finally { clearInterval(tik); }
+}
+// Voorstellen die meer dan de helft overlappen met een onderdeel dat al op de foto staat: meteen 'over' (met die letter).
+// Een stel (4 hoeken) vergelijkt met stellen, een latei of waterslag (lijn) met lijnen. Geeft het aantal terug.
+function astraAlOver(s, f, voorstel) {
+  const vak = pts => { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), m = .01; return [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m]; };
+  const opp = r => Math.max(0, r[2] - r[0]) * Math.max(0, r[3] - r[1]), lijnen = (s.mp?.lijn || []).filter(x => x.fotoId === f.id && x.ond);
+  const bestaand = ondVan(f).filter(o => !o.in).map(o => { const q = mpVierOp(s, f.id).find(q => !q.vak && mpVierLijnen(s, q).some(x => x.ond === o.letter));
+    const pts = q ? q.p : lijnen.filter(x => x.ond === o.letter && !x.vier).flatMap(x => [x.a, x.b]); return pts.length ? { L: o.letter, lang: !q, r: vak(pts) } : null; }).filter(Boolean);
+  let n = 0;
+  for (const v of voorstel) { const a = vak(v.quad), lang = !!ASTRA_LANG[v.type];
+    const o = bestaand.find(o => { if (o.lang !== lang) return false; const r = o.r, x = [Math.max(a[0], r[0]), Math.max(a[1], r[1]), Math.min(a[2], r[2]), Math.min(a[3], r[3])];
+      return opp(x) > .5 * Math.min(opp(a), opp(r)); });
+    if (o) { v.status = 'over'; v.L = o.L; n++; } }
+  return n;
 }
 function astraStop() { if (!MP) return; MP.astra = null; mpTeken(); }
 const astraOpen = f => (f.astra?.voorstel || []).filter(v => v.status === 'open');
@@ -3945,9 +3969,13 @@ async function astraIndeel(L) {
   const key = (await astraHash(beeld)) + ':' + ASTRA_VERSIE; f.astraStel ??= {};
   let d = f.astraStel[key];
   if (!d) {
-    MP.astra = { bezig: true, status: `Astra bekijkt de stijlen van ${fotoLetter(L)}…`, i: -1 }; mpTeken();
-    try { d = (await astraVraag('kozijn', beeld, astraStatus)).data; } catch (e) { if (MP) { MP.astra = { fout: e.message || String(e), i: -1 }; mpTeken(); } return; }
-    if (!MP || MP.f !== f) return; f.astraStel = { [key]: d };
+    const bezig = MP.astra = { bezig: true, status: `Astra bekijkt de stijlen van ${fotoLetter(L)}…`, i: -1 }; mpTeken();
+    try { d = (await astraVraag('kozijn', beeld, t => { if (MP?.astra === bezig) astraStatus(t); })).data; }
+    catch (e) { if (MP?.astra === bezig) { MP.astra = { fout: e.message || String(e), i: -1 }; mpTeken(); } return; }
+    // Betaald antwoord: altijd bij de foto bewaren, per kozijn (eerdere kozijnen blijven staan; hooguit de laatste 40).
+    f.astraStel[key] = d; const ks = Object.keys(f.astraStel); for (const k of ks.slice(0, Math.max(0, ks.length - 40))) delete f.astraStel[k]; bewaar();
+    if (MP?.f !== f || MP.astra !== bezig || !mpOndOp(f, L)) { if (MP?.astra === bezig) { MP.astra = null; mpTeken(); }
+      return toast(`Astra is klaar met de stijlen van ${fotoLetter(L)}. Tik nog eens ✦ Stijlen bij dat kozijn: ze komen er dan meteen in, zonder nieuwe vraag.`, 6000); }
   }
   MP.astra = null;
   const bk = astraBox(d.buitenkader); if (!bk) { mpTeken(); return toast('Astra vond het kader niet op deze uitsnede.'); }
@@ -6053,7 +6081,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.24-2';
+const APP_VERSIE = '2026.12.24-3';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -7901,6 +7929,8 @@ function verwijderOnderdeel(f, L) {
   f.lijnen = f.lijnen.filter(l => { if (l.kozijn !== L) return true; if (l.ref || isLasermaat(l)) { delete l.kozijn; delete l.aftrek; l.ref = true; return true; } return false; });
   if (V && !f.lijnen.some(l => l.id === V.sel)) V.sel = null;
   f.onderdelen = ondVan(f).filter(o => o.letter !== L);
+  // Kwam het van Astra: dat voorstel weer open, zodat je het opnieuw kunt overnemen zonder Astra opnieuw te laten rekenen.
+  for (const v of f.astra?.voorstel || []) if (v.L === L && v.status === 'over') { v.status = 'open'; delete v.L; }
   // Ook de maatpijlen (en 4-hoeken-vlakken) van dit onderdeel weg; een lasermaat als referentie blijft staan.
   const ms = (typeof MP !== 'undefined' && MP?.s?.fotos?.includes(f) && MP.s) || (typeof V !== 'undefined' && V?.s?.fotos?.includes(f) && V.s) || null;
   if (ms?.mp?.lijn) { const weg = ms.mp.lijn.filter(x => x.fotoId === f.id && x.ond === L && x.soort !== MP_REF), vq = new Set(weg.map(x => x.vier).filter(Boolean));
