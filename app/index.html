@@ -6053,7 +6053,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.24-1';
+const APP_VERSIE = '2026.12.24-2';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -9449,7 +9449,35 @@ const zetJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 const INM = { cfg: leesJ(INM_KEY, { soort: '' }), lijst: leesJ(INM_LIJST_KEY, []), geo: leesJ(INM_GEO_KEY, {}), proj: leesJ(INM_PROJ_KEY, {}),
   tab: 'week', laden: false, fout: '', gehaald: 0 };
 const inmGekoppeld = () => ['sheet', 'supabase', 'demo'].includes(INM.cfg.soort);
-const inmBewaarCfg = () => zetJ(INM_KEY, INM.cfg);
+// De koppeling (en daarmee Astra) staat op drie plekken: localStorage, IndexedDB en in de app een eigen bestandje.
+// localStorage alleen bleek niet genoeg: Android schrijft het soms pas later naar de schijf, en wordt de app intussen
+// afgesloten, dan was de koppeling weg. Elke keer opslaan krijgt een tijd (t); bij het starten wint de nieuwste plek.
+// Ontkoppelen bewaart { soort: '' } met een tijd, zodat een oude koppeling daarna niet terugkomt.
+const KLUIS_BESTAND = 'instellingen/koppeling.json', KLUIS_IDB = 'inst:' + INM_KEY;
+async function kluisZet(cfg) {
+  const t = JSON.stringify(cfg);
+  try { await idb('readwrite', s => s.put(t, KLUIS_IDB)); } catch {}
+  if (Native) try { await plugin('Filesystem').writeFile({ path: KLUIS_BESTAND, data: t, directory: 'DATA', encoding: 'utf8', recursive: true }); } catch (e) { console.warn('Koppeling naar bestand mislukt', e); }
+}
+async function kluisLees() {
+  const uit = [], neem = v => { try { const c = typeof v === 'string' ? JSON.parse(v) : null; if (c && typeof c === 'object' && 'soort' in c) uit.push(c); } catch {} };
+  try { neem(await idb('readonly', s => s.get(KLUIS_IDB))); } catch {}
+  if (Native) try { const r = await plugin('Filesystem').readFile({ path: KLUIS_BESTAND, directory: 'DATA', encoding: 'utf8' }); neem(typeof r?.data === 'string' ? r.data : await r?.data?.text?.()); } catch {}
+  return uit;
+}
+const inmBewaarCfg = () => { INM.cfg.t = Date.now(); zetJ(INM_KEY, INM.cfg); return kluisZet(INM.cfg); };
+// Bij het starten: staat de koppeling ergens nieuwer dan in localStorage, dan die terugzetten. Staat hij nog alleen in
+// localStorage (eerste start na deze versie), dan gaat hij er nu ook in de andere twee plekken bij.
+const kluisKlaar = (async () => {
+  const hier = INM.cfg, rest = await kluisLees();
+  const beste = rest.filter(c => (+c.t || 0) > (+hier.t || 0) || (!hier.soort && !hier.t && c.soort)).sort((a, b) => (+b.t || 0) - (+a.t || 0))[0];
+  if (!beste) { if (hier.soort || hier.t) await kluisZet(hier); return false; }
+  if (INM.cfg !== hier) return false; // intussen al iets anders ingesteld
+  INM.cfg = beste; zetJ(INM_KEY, beste); if (rest.length < (Native ? 2 : 1)) await kluisZet(beste);
+  INM.lijst = []; INM.gehaald = 0; INM.fout = '';
+  try { renderTabs(); if (tab === 'instellingen' || tab === 'inmeten') render(); if (inmGekoppeld()) inmHaal(true); } catch {}
+  return true;
+})();
 
 // Voorbeeldadressen (alleen in de stand Voorbeeld). Verzonnen huisnummers; niets gaat naar buiten.
 function inmDemoData() {
