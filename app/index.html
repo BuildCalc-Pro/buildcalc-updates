@@ -390,10 +390,21 @@ table.form td[data-ncode] { cursor: pointer; text-decoration: underline dotted v
 .mpbalk .mpl { color: var(--muted); font-size: 15px; }
 @media (max-width: 520px) { .mpbalk .mpwoord { display: none; } }
 .mpbalk .mpijk { flex: none; padding: 7px 6px; border-radius: 8px; border: 1px solid #57E0D2; background: transparent; color: #57E0D2; font: inherit; font-size: 13px; white-space: nowrap; }
-.mped .gmzoom button.aan { border-color: #57E0D2; color: #57E0D2; }
-@media (hover: hover) and (pointer: fine) { .mped .gmzoom [data-z] { display: none; } }
+/*mppil*/.mped .gmzoom > [data-z] { display: none; }
+.mped #mpknop { position: relative; display: flex; flex-direction: column; background: rgba(22,20,16,.9); border: 1px solid var(--gold-dark); border-radius: 21px; }
+.mped #mpknop > button { width: 40px; height: 40px; border: 0; border-radius: 0; background: transparent; color: var(--text); position: relative; }
+.mped #mpknop > button:first-child { border-radius: 20px 20px 0 0; } .mped #mpknop > button:last-child { border-radius: 0 0 20px 20px; }
+.mped #mpknop > button + button { border-top: 1px solid rgba(194,173,110,.28); }
+.mped #mpknop button.aan { color: var(--gold); background: rgba(194,173,110,.14); }
+.mped #mpmeerk.stip::after { content: ''; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 4px; background: var(--gold); }
+.mped #mpmeer { position: absolute; right: calc(100% + 8px); bottom: 0; min-width: 230px; display: flex; flex-direction: column; background: rgba(22,20,16,.96); border: 1px solid var(--gold-dark); border-radius: 12px; overflow: hidden; }
+.mped #mpmeer button { width: auto; height: auto; display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 0; border-radius: 0; background: transparent; color: var(--text); font: inherit; font-size: 15px; text-align: left; }
+.mped #mpmeer button + button { border-top: 1px solid rgba(194,173,110,.2); }
+.mped #mpmeer .mpmi { width: 20px; text-align: center; color: var(--gold); font-weight: 700; font-size: 13px; flex: none; }
+.mped #mpmeer .mpmt { flex: 1; white-space: nowrap; } .mped #mpmeer small { color: var(--muted); font-size: 12px; white-space: nowrap; } .mped #mpmeer button.aan small { color: var(--gold); }
 /* Telefoon liggend (weinig hoogte): de knoppen Alle, HD, Astra, Recht en raster naast elkaar, anders vallen ze bovenaan weg. */
-@media (max-height: 520px) { .mped #mpknop { flex-direction: row !important; justify-content: flex-end; } }
+@media (max-height: 520px) { .mped #mpknop { flex-direction: row; } .mped #mpknop > button + button { border-top: 0; border-left: 1px solid rgba(194,173,110,.28); }
+  .mped #mpknop > button:first-child { border-radius: 20px 0 0 20px; } .mped #mpknop > button:last-child { border-radius: 0 20px 20px 0; } .mped #mpmeer { right: 0; bottom: calc(100% + 8px); } }
 .mped .gmbar .iconbtn:disabled { opacity: .3; }
 .gmloep { width: 170px !important; height: 170px !important; image-rendering: pixelated; }
 .kantoorknop { width: 100%; margin: 0 0 8px; padding: 10px; border-radius: 10px; border: 1px solid var(--gold-dark); background: var(--surface-high); color: var(--a2); font-weight: 600; }
@@ -2495,23 +2506,36 @@ function mpAutoBalk(bk, extra = '') {
   $('#mpautotik', bk).onclick = () => mpVierStart(true, true);
   const vk = $('#mpvierknop', bk); if (vk) vk.onclick = () => mpVierStart(true);
 }
-// Ronde knopjes rechtsonder: gevelraster (zetten / tonen / verbergen) en rechttrekken.
+// Knoppenbalk rechtsonder: één smalle pil met ✦ Astra, Recht, ⤢ (passend) en ⋯. Achter ⋯ een paneel met Alle maten, HD en Gevelraster.
 function mpKnoppen() {
   const z = $('.gmzoom', MP.el), r = MP.s.mp.raster?.[MP.f.id];
-  let k = $('#mpknop', z); if (!k) { k = document.createElement('div'); k.id = 'mpknop'; k.style.cssText = 'display:flex;flex-direction:column;gap:6px'; z.prepend(k); }
-  const html = `<button id="mpalles" title="${MP.alles ? 'Rustig: lasermaten verbergen' : 'Alle lijnen en maten tonen, ook de lasermaten'}" class="${MP.alles ? 'aan' : ''}" style="font-size:11px;font-weight:700">Alle</button><button id="mphd" title="${MP.f.scherp ? 'Scherpe foto staat klaar: dubbeltik op een kozijn' : 'Scherpe foto (origineel) erbij zetten'}" class="${MP.f.scherp ? 'aan' : ''}" style="font-size:12px;font-weight:700">HD</button>${matchMedia('(hover: hover) and (pointer: fine)').matches ? `<button id="mplijn" title="Zelf een lijn trekken. In een kozijn telt hij op bij de maat." class="${MP.lijnAan ? 'aan' : ''}" style="font-size:11px;font-weight:700">Lijn</button>` : ''}${opKantoorNu() ? `<button id="mpastra" title="Astra: kozijnen op deze gevel laten voorstellen" class="${MP.astra ? 'aan' : ''}" style="font-size:15px;font-weight:700">✦</button>` : ''}<button id="mprecht" title="${r ? 'Gevel rechttrekken' : 'Gevel rechttrekken: de app zoekt zelf de lijnen van de gevel (lukt dat niet, dan tik je de 4 hoeken)'}" class="${MP.R ? 'aan' : ''}" style="font-size:10px;font-weight:700">Recht</button><button id="mpraster" title="${!r ? 'Gevelraster zetten' : !mpRasterZien() ? 'Raster tonen en de maat geven' : MP.sel === 'raster' ? 'Raster verbergen' : 'Raster een maat geven (breedte en/of hoogte in cm)'}" class="${r && mpRasterZien() ? 'aan' : ''}">${!r ? '▦' : mpRasterZien() ? '▦' : '◌'}</button>`;
+  let k = $('#mpknop', z); if (!k) { k = document.createElement('div'); k.id = 'mpknop'; z.prepend(k);
+    // Tik buiten de pil of het paneel: paneel dicht.
+    MP.el.addEventListener('pointerdown', e => { if (MP?.meer && !e.target.closest('#mpknop')) { MP.meer = false; mpKnoppen(); } }, true); }
+  const rZien = !!r && mpRasterZien(), stip = MP.alles || rZien;
+  const meer = MP.meer ? `<div id="mpmeer" role="menu">`
+    + `<button id="mpalles" class="${MP.alles ? 'aan' : ''}" title="${MP.alles ? 'Rustig: lasermaten verbergen' : 'Alle lijnen en maten tonen, ook de lasermaten'}"><span class="mpmi">${MP.alles ? '✓' : ''}</span><span class="mpmt">Alle maten tonen</span></button>`
+    + `<button id="mphd" class="${MP.f.scherp ? 'aan' : ''}" title="${MP.f.scherp ? 'Scherpe foto staat klaar: dubbeltik op een kozijn' : 'Scherpe foto (origineel) erbij zetten'}"><span class="mpmi">HD</span><span class="mpmt">Scherpe foto (HD)</span><small>${MP.f.scherp ? 'aanwezig' : 'ontbreekt'}</small></button>`
+    + `<button id="mpraster" class="${rZien ? 'aan' : ''}" title="${!r ? 'Gevelraster zetten' : !mpRasterZien() ? 'Raster tonen en de maat geven' : MP.sel === 'raster' ? 'Raster verbergen' : 'Raster een maat geven (breedte en/of hoogte in cm)'}"><span class="mpmi">${rZien ? '▦' : '◌'}</span><span class="mpmt">Gevelraster</span><small>${!r ? 'zetten' : !mpRasterZien() ? 'verborgen' : MP.sel === 'raster' ? 'verbergen' : 'aan'}</small></button>`
+    + `</div>` : '';
+  const html = meer + `${opKantoorNu() ? `<button id="mpastra" title="Astra: kozijnen op deze gevel laten voorstellen" class="${MP.astra ? 'aan' : ''}" style="font-size:15px;font-weight:700">✦</button>` : ''}<button id="mprecht" title="${r ? 'Gevel rechttrekken' : 'Gevel rechttrekken: de app zoekt zelf de lijnen van de gevel (lukt dat niet, dan tik je de 4 hoeken)'}" class="${MP.R ? 'aan' : ''}" style="font-size:11px;font-weight:700">Recht</button>${matchMedia('(hover: hover) and (pointer: fine)').matches ? `<button id="mplijn" title="Zelf een lijn trekken. In een kozijn telt hij op bij de maat." class="${MP.lijnAan ? 'aan' : ''}" style="font-size:11px;font-weight:700">Lijn</button>` : ''}<button id="mppas" aria-label="Passend" title="Wissel: gevel vullend of hele foto" style="font-size:18px">⤢</button><button id="mpmeerk" aria-label="Meer" aria-expanded="${!!MP.meer}" title="Alle maten, scherpe foto (HD) en gevelraster" class="${MP.meer ? 'aan' : ''}${stip ? ' stip' : ''}" style="font-size:20px;font-weight:700">⋯</button>`;
   if (k.dataset.h === html) return; k.dataset.h = html; k.innerHTML = html;
+  // Een keuze in het paneel sluit het paneel.
+  const kies = f => () => { MP.meer = false; f(); mpKnoppen(); };
+  $('#mpmeerk', k).onclick = () => { MP.meer = !MP.meer; mpKnoppen(); };
+  $('#mppas', k).onclick = () => $('.gmzoom > [data-z="0"]', MP.el).click();
   if ($('#mpastra', k)) $('#mpastra', k).onclick = () => MP.astra && !MP.astra.bezig ? astraStop() : astraStart();
   const lk = $('#mplijn', k); if (lk) lk.onclick = () => { MP.lijnAan = !MP.lijnAan; if (MP.lijnAan) { MP.vier = null; MP.indeel = null; } mpTeken();
     if (MP.lijnAan) toast('Trek nu een lijn. In een kozijn telt hij op bij de maat (kort stuk horizontaal of verticaal).', 5000); };
   $('#mprecht', k).onclick = () => { if (MP.R) return mpZetRecht(false); if (mpRasterGezet(MP.s, MP.f.id)) return mpZetRecht(true);
     mpAutoRecht(); };
-  $('#mpalles', k).onclick = () => { MP.alles = !MP.alles; mpTeken(); toast(MP.alles ? 'Alle lijnen en maten, ook je lasermaten.' : 'Rustig: alleen het onderdeel waar je mee bezig bent. Lasermaten en andere onderdelen verborgen; tik een onderdeel in de lijst om het te zien. Alles blijft bewaard.', 4000); };
-  $('#mphd', k).onclick = () => MP.f.scherp ? toast('Deze foto heeft een scherpe kopie. Dubbeltik op een kozijn: hij komt groot en scherp in beeld.', 5000) : mpScherpKiezen();
-  $('#mpraster', k).onclick = () => {
+  if (!MP.meer) return;
+  $('#mpalles', k).onclick = kies(() => { MP.alles = !MP.alles; mpTeken(); toast(MP.alles ? 'Alle lijnen en maten, ook je lasermaten.' : 'Rustig: alleen het onderdeel waar je mee bezig bent. Lasermaten en andere onderdelen verborgen; tik een onderdeel in de lijst om het te zien. Alles blijft bewaard.', 4000); });
+  $('#mphd', k).onclick = kies(() => MP.f.scherp ? toast('Deze foto heeft een scherpe kopie. Dubbeltik op een kozijn: hij komt groot en scherp in beeld.', 5000) : mpScherpKiezen());
+  $('#mpraster', k).onclick = kies(() => {
     if (!mpRasterGezet(MP.s, MP.f.id)) return mpVierStart(true, true);
     if (mpRasterZien() && MP.sel === 'raster') { MP.s.mp.rasterZien = false; MP.sel = null; bewaar(); mpTeken(); return toast('Raster verborgen. Het rekent gewoon door.'); }
-    mpRasterKies(); };
+    mpRasterKies(); });
 }
 // Raster kiezen: de balk onder de foto toont de vakjes breedte en hoogte (cm); het eerste vakje krijgt de cursor.
 function mpRasterKies() {
@@ -3649,7 +3673,7 @@ function mpBalk() {
     $('#mpvierstop', bk).onclick = () => mpVierStart(false);
     if (drie) $('#mpvier4', bk).onclick = () => { MP.vier.push(mpVierde(MP.vier)); mpVierKlaar(MP.vier);
       toast(mpRaster(MP.s, MP.f.id) ? '4e hoek ingevuld met het gevelraster. Klopt hij niet precies? Sleep hem nog op zijn plek.'
-        : 'Let op: zonder gevelraster is de ingevulde hoek een schatting en kan hij bij een schuine foto ver naast zitten. Zet eerst het raster (▦), of sleep de hoek op zijn plek.', 7000); };
+        : 'Let op: zonder gevelraster is de ingevulde hoek een schatting en kan hij bij een schuine foto ver naast zitten. Zet eerst het gevelraster (⋯ › Gevelraster), of sleep de hoek op zijn plek.', 7000); };
     return; }
   if (MP.indeel) { if (idAan() && !MP.lijnAan) return idBalk(bk); MP.indeel = null; }
   const vierKnop = `<button class="mptc" id="mpvierknop" title="Tik de 4 hoeken aan in plaats van 2 lijnen te trekken">⬚ 4 hoeken</button>`;
@@ -3657,14 +3681,14 @@ function mpBalk() {
     $('#mpdeelklaar', bk).onclick = () => { V.telDeel = null; V.telNu = null; V.ond = null; MP.ond = null; MP.ondV = null; MP.sel = null; tekenUI(); mpTeken(); }; return; }
   if (!x && !MP.vier && !MP.koppelKies && s.mp.raster?.[f.id]?.auto) return mpAutoBalk(bk, vierKnop);
   const p2pG = !!(s.inmeet?.p2pB || s.inmeet?.p2pH || (f.lijnen || []).some(l => l.p2p && l.maat > 0) || mpLijnenOp(s, f.id).some(x => x.p2p && (x.hand || x.cm)));
-  const stucTip = !x && (s.inmeet?.soort === 'stuc' || p2pG) && isOverzicht(f) && !mpRasterGezet(s, f.id) && (wzGevel(s).B || wzGevel(s).H) ? `${p2pG ? 'Gemeten met P2P' : 'Stucwerk'}: zet het gevelraster (▦ rechtsonder) op de 4 hoeken van de gevel, stoep en onderkant goot. Je ${p2pG ? 'met het statief gemeten' : 'gelaserde'} gevel${wzGevel(s).B ? `breedte ${Math.round(wzGevel(s).B)}` : ''}${wzGevel(s).B && wzGevel(s).H ? ' en -' : ''}${wzGevel(s).H ? `hoogte ${Math.round(wzGevel(s).H)}` : ''} cm ${wzGevel(s).B && wzGevel(s).H ? 'zijn' : 'is'} dan de maat voor de hele gevel. ` : p2pG && !x && isOverzicht(f) && !mpRasterGezet(s, f.id) ? 'Gemeten met P2P: zet het gevelraster (▦ rechtsonder) op de 4 hoeken van de gevel, stoep en onderkant goot. De P2P-maten op deze foto zijn dan de maat voor de hele gevel, ook boven. ' : '';
+  const stucTip = !x && (s.inmeet?.soort === 'stuc' || p2pG) && isOverzicht(f) && !mpRasterGezet(s, f.id) && (wzGevel(s).B || wzGevel(s).H) ? `${p2pG ? 'Gemeten met P2P' : 'Stucwerk'}: zet het gevelraster (⋯ rechtsonder › Gevelraster) op de 4 hoeken van de gevel, stoep en onderkant goot. Je ${p2pG ? 'met het statief gemeten' : 'gelaserde'} gevel${wzGevel(s).B ? `breedte ${Math.round(wzGevel(s).B)}` : ''}${wzGevel(s).B && wzGevel(s).H ? ' en -' : ''}${wzGevel(s).H ? `hoogte ${Math.round(wzGevel(s).H)}` : ''} cm ${wzGevel(s).B && wzGevel(s).H ? 'zijn' : 'is'} dan de maat voor de hele gevel. ` : p2pG && !x && isOverzicht(f) && !mpRasterGezet(s, f.id) ? 'Gemeten met P2P: zet het gevelraster (⋯ rechtsonder › Gevelraster) op de 4 hoeken van de gevel, stoep en onderkant goot. De P2P-maten op deze foto zijn dan de maat voor de hele gevel, ook boven. ' : '';
   if (!x && mpKoppelNodig(s, f)) { const snel = knOverzichten(s, f).length > 0, oudK = mpKoppelKeuze(s, f).length > 0;
     bk.innerHTML = `<div class="mphint">${stucTip}${mpStenenLeidend(s) ? MP_TEL_HINT : 'Deze foto heeft nog geen maat. ' + (snel ? 'Koppel: overzichtsfoto en deze foto naast elkaar, klik op beide de 4 hoeken van hetzelfde kozijn.' : 'Koppel hem aan een kozijn van de overzichtsfoto.')}</div><button class="mptc" id="mpkoppel" title="${snel ? 'Overzichtsfoto en detailfoto naast elkaar: klik op beide de 4 hoeken van hetzelfde kozijn' : 'Kies een kozijn van de overzichtsfoto'}">${mpStenenLeidend(s) ? 'Geen stenen? Koppel' : 'Koppel'}</button>${snel && oudK ? '<button class="mptc klaar" id="mpkoppelond" title="Kies een onderdeel dat al maten heeft en tik alleen hier de 4 hoeken">Via onderdeel</button>' : ''}${vierKnop}`;
     $('#mpkoppel', bk).onclick = () => snel ? knOpen() : mpKoppelStart(); const ko = $('#mpkoppelond', bk); if (ko) ko.onclick = () => mpKoppelStart(); $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
   const gk = !x && s.mp.raster?.[f.id]?.koppel;
   if (gk) { bk.innerHTML = `<div class="mphint">Gekoppeld aan foto ${gk.foto}: de maten op deze foto komen uit de overzichtsfoto (≈).</div><button class="mptc klaar" id="mpkoppel" title="Overzichtsfoto en deze foto weer naast elkaar; de hoeken van de vorige keer staan er nog">↻ Koppel</button>${vierKnop}`;
     $('#mpkoppel', bk).onclick = () => knOverzichten(s, f).length ? knOpen() : mpKoppelStart(); $('#mpvierknop', bk).onclick = () => mpVierStart(true); return; }
-  if (!x) { bk.innerHTML = `<div class="mphint">${mpNaarHtml(f)}${stucTip}${matchMedia('(hover: hover) and (pointer: fine)').matches ? (MP.lijnAan ? 'Trek nu de lijn.' : 'Slepen = foto schuiven. Kozijn: ⬚ 4 hoeken. Zelf een lijn: knop Lijn.') : mpLijnenOp(s, f.id).length ? 'Tik op een lijn, of trek een nieuwe.' : (mpRaster(s, f.id) ? 'Trek een lijn op het kozijn, de deur of het draairaam.' : 'Trek een lijn op het kozijn. ▦ rechtsonder = gevelraster.')}</div>${vierKnop}${idZelfdeKnop(s)}`; $('#mpvierknop', bk).onclick = () => mpVierStart(true); const zk = $('#mpzelfde', bk); if (zk) zk.onclick = idZelfdeKies; return; }
+  if (!x) { bk.innerHTML = `<div class="mphint">${mpNaarHtml(f)}${stucTip}${matchMedia('(hover: hover) and (pointer: fine)').matches ? (MP.lijnAan ? 'Trek nu de lijn.' : 'Slepen = foto schuiven. Kozijn: ⬚ 4 hoeken. Zelf een lijn: knop Lijn.') : mpLijnenOp(s, f.id).length ? 'Tik op een lijn, of trek een nieuwe.' : (mpRaster(s, f.id) ? 'Trek een lijn op het kozijn, de deur of het draairaam.' : 'Trek een lijn op het kozijn. Gevelraster: ⋯ rechtsonder.')}</div>${vierKnop}${idZelfdeKnop(s)}`; $('#mpvierknop', bk).onclick = () => mpVierStart(true); const zk = $('#mpzelfde', bk); if (zk) zk.onclick = idZelfdeKies; return; }
   const een = mpEenWeg(), ond = mpOndVan(x), ref = x.soort === MP_REF, v = mpWaarde(s, x), calc = mpCalc(s, x), hand = !ref && x.hand != null;
   // Op locatie: alleen lijn + lasermaat. Geen onderdeel kiezen (dat doe je op kantoor); de maat staat meteen bij de lijn.
   const loc = !ond && !ref && mpOpLocatie();
@@ -6174,7 +6198,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.24-6';
+const APP_VERSIE = '2026.12.24-8';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
