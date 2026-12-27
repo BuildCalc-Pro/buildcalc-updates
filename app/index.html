@@ -3891,7 +3891,7 @@ async function astraStart(opnieuw = false) {
   const beeld = await astraBeeld(); if (!beeld || !MP || MP.f !== f) return toast('De foto is nog niet geladen.');
   const key = (await astraHash(beeld)) + ':' + ASTRA_VERSIE;
   if (f.astra?.voorstel && !opnieuw && (f.astra.key === key || f.astra.voorstel.some(v => v.status !== 'open'))) {
-    MP.astra = { i: f.astra.voorstel.findIndex(v => v.status === 'open') }; mpTeken(); astraZoomRij(f);
+    MP.astra = { i: f.astra.voorstel.findIndex(v => v.status === 'open') }; astraZoomAuto(f); mpTeken();
     return toast(f.astra.key === key ? 'Voorstel van Astra (bewaard bij deze foto).' : 'Bewaard voorstel van Astra. Andere weergave? Met Opnieuw rekent Astra op wat je nu ziet.', 4000); }
   if (!astraKlaar()) return toast('Astra is nog niet gekoppeld. Ga naar Instellingen > Astra.', 6000);
   const bezig = MP.astra = { bezig: true, status: 'Astra bekijkt de gevel…', i: -1 }; mpTeken();
@@ -3906,19 +3906,24 @@ async function astraStart(opnieuw = false) {
       voorstel.push({ id: nieuwId(), type: o.type, conf: Math.max(0, Math.min(1, +o.confidence || 0)), opm: String(o.opmerking || '').slice(0, 200), quad: quad(b), box: b,
         vakken: (o.vakken || []).map(v => ({ type: v.type, b: astraBox(v.box_2d) })).filter(v => v.b).map(v => ({ type: v.type, quad: quad(v.b) })), status: 'open' }); }
     astraOntdubbel(voorstel);
+    // Opnieuw rekenen: een kozijn dat al ingezoomd was (zelfde soort, grotendeels dezelfde plek) houdt die indeling; dat kost niets.
+    for (const v of voorstel) { const o = (f.astra?.voorstel || []).find(o => o.indeel && !o.indeelVan && o.type === v.type && astraOverlap(o.box, v.box) > .8);
+      if (o) { const I = astraKopie(o.indeel, o.quad, v.quad); if (I) v.indeel = I; } }
     // Opnieuw rekenen: wat al als onderdeel op de foto staat (meer dan de helft overlap) is al overgenomen, anders komt het dubbel.
     const al = astraAlOver(s, f, voorstel);
     f.astra = { key, versie: j.versie || ASTRA_VERSIE, model: j.model || '', datum: new Date().toISOString(), recht: !!R0, opm: String(d.opmerking_gevel || ''), voorstel,
-      kosten: Math.round(((j.gebruik?.input_tokens || 0) * 8 + (j.gebruik?.output_tokens || 0) * 40) / 1e4) / 100 };
+      kosten: Math.round(((j.gebruik?.input_tokens || 0) * 8 + (j.gebruik?.output_tokens || 0) * 40) / 1e4) / 100, zoomJa: !!f.astra?.zoomJa };
     bewaar();
     if (!nogHier()) { if (MP?.astra === bezig) { MP.astra = null; mpTeken(); } return toast(`Astra is klaar: het voorstel staat bij ${s.naam}, foto ${s.fotos.indexOf(f) + 1}.`, 5000); }
-    MP.astra = { i: voorstel.findIndex(v => v.status === 'open') }; mpTeken(); astraZoomRij(f);
+    MP.astra = { i: voorstel.findIndex(v => v.status === 'open') }; astraZoomAuto(f); mpTeken();
     const nieuw = voorstel.length - al;
     toast(!voorstel.length ? 'Astra vond geen kozijnen op deze foto.' : !nieuw ? `Astra vond ${voorstel.length} ${voorstel.length === 1 ? 'onderdeel' : 'onderdelen'}; die staan er al allemaal.`
       : `Astra vond ${voorstel.length} ${voorstel.length === 1 ? 'onderdeel' : 'onderdelen'}${al ? ` (${al} stond${al === 1 ? '' : 'en'} er al)` : ''}. Controleer ze en tik Overnemen.`, 5000);
   } catch (e) { if (MP?.astra === bezig) { MP.astra = { fout: e.message || String(e), i: -1 }; mpTeken(); } }
   finally { clearInterval(tik); }
 }
+const astraOverlap = (a, b) => { const opp = r => Math.max(0, r[2] - r[0]) * Math.max(0, r[3] - r[1]), x = [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
+  return opp(x) / Math.max(1, Math.max(opp(a), opp(b))); };
 // Dubbele voorstellen (zelfde soort, grotendeels op dezelfde plek, bijv. bij een schuin dak): alleen de zekerste blijft.
 function astraOntdubbel(voorstel) {
   const opp = b => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]), stel = v => !ASTRA_LANG[v.type];
@@ -3939,37 +3944,84 @@ function astraZoomStand(f) {
 }
 // Een paar tegelijk (sneller op een drukke gevel), het gekozen voorstel eerst. Gaat door zolang deze foto open staat,
 // ook als je het voorstel sluit of al overneemt; bij een volgende ✦ gaat hij verder waar hij was.
-async function astraZoomRij(f, ookFout = false) {
+// Goedkoper: gelijke kozijnen (zelfde soort, maat, verhouding en vakken in dezelfde volgorde) bekijkt Astra maar één keer;
+// de indeling gaat via de 4 hoeken over op de andere. Bij zo'n kozijn staat 'overgenomen' en kan je het apart laten bekijken.
+function astraMaat(v) {
+  const p = v.quad.map(([x, y]) => [x * (MP?.ow || 1000), y * (MP?.oh || 1000)]), d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  return [(d(p[0], p[1]) + d(p[3], p[2])) / 2, (d(p[0], p[3]) + d(p[1], p[2])) / 2];
+}
+const astraVakRij = v => v.vakken.map(k => ({ t: k.type, x: k.quad.reduce((a, p) => a + p[0], 0) })).sort((a, b) => a.x - b.x).map(k => k.t).join('|');
+function astraGelijk(a, b) {
+  if (a === b || a.type !== b.type || a.apart || b.apart || astraVakRij(a) !== astraVakRij(b)) return false;
+  const [wa, ha] = astraMaat(a), [wb, hb] = astraMaat(b); if (!wa || !ha || !wb || !hb) return false;
+  const r = (wa / ha) / (wb / hb), o = (wa * ha) / (wb * hb);
+  return r > .9 && r < 1.11 && o > .6 && o < 1.67;
+}
+// De indeling van kozijn 'van' via de 4 hoeken op kozijn 'naar' leggen.
+function astraKopie(I, van, naar) {
+  const W = MP?.ow || 1000, H = MP?.oh || 1000, px = q => q.map(([x, y]) => [x * W, y * H]), M = homografie(px(van), px(naar)); if (!M) return null;
+  const p = q => { if (!q) return q; const [x, y] = hPunt(M, q[0] * W, q[1] * H); return [x / W, y / H]; };
+  return { bk: I.bk ? I.bk.map(p) : null, stijlen: I.stijlen.map(l => l.map(p)), dorpels: I.dorpels.map(l => l.map(p)), vakken: I.vakken.map(k => ({ type: k.type, quad: k.quad.map(p) })) };
+}
+// Kozijnen zonder indeling die gelijk zijn aan een kozijn dat Astra wel zelf bekeek: indeling overnemen (gratis).
+function astraDeelUit(f) {
+  const a = astraZoomTeDoen(f), eigen = a.filter(v => v.indeel && !v.indeelVan); let n = 0;
+  for (const w of a) { if (w.indeel || ASTRA_ZOOM.bezig.has(w.id)) continue;
+    const v = eigen.find(v => astraGelijk(v, w)); if (!v) continue;
+    const I = astraKopie(v.indeel, v.quad, w.quad); if (I) { w.indeel = I; w.indeelVan = v.id; delete w.zoomFout; n++; } }
+  return n;
+}
+// Hoeveel kozijnen Astra nog zelf moet bekijken (één per groep gelijke kozijnen) en wat dat ongeveer kost.
+function astraZoomSchatting(f) {
+  const rest = astraZoomTeDoen(f).filter(v => !v.indeel), groep = [];
+  for (const v of rest) if (!groep.some(g => astraGelijk(g, v))) groep.push(v);
+  const prijs = +localStorage.getItem('astraZoomPrijs') || .04;
+  return { n: groep.length, kozijnen: rest.length, prijs, totaal: groep.length * prijs };
+}
+const ASTRA_ZOOM_ZELF = .25;   // tot dit bedrag zoomt Astra vanzelf in; daarboven vraagt de balk het eerst (met schatting)
+const astraGeld = x => '$' + x.toFixed(2).replace('.', ',');
+function astraZoomAuto(f) {
+  if (!f.astra) return; astraDeelUit(f);
+  const s = astraZoomSchatting(f); if (!s.n) return;
+  if (f.astra.zoomJa || s.totaal <= ASTRA_ZOOM_ZELF) astraZoomRij(f);
+}
+async function astraZoomRij(f, ookFout = false, alleen = null) {
   if (!astraKlaar() || !f.astra) return;
   if (ookFout) for (const v of f.astra.voorstel) delete v.zoomFout;
+  if (alleen) delete alleen.zoomFout;
   if (ASTRA_ZOOM.loopt) return; ASTRA_ZOOM.loopt = true; ASTRA_ZOOM.f = f; let stop = '';
-  const volgende = () => { const a = astraZoomTeDoen(f).filter(v => !v.indeel && !v.zoomFout && !ASTRA_ZOOM.bezig.has(v.id)), k = MP?.astra && f.astra.voorstel[MP.astra.i];
+  astraDeelUit(f);
+  // Niet twee gelijke kozijnen tegelijk: de tweede krijgt de indeling van de eerste.
+  const volgende = () => { const bezig = astraZoomTeDoen(f).filter(v => ASTRA_ZOOM.bezig.has(v.id));
+    const a = astraZoomTeDoen(f).filter(v => !v.indeel && !v.zoomFout && !ASTRA_ZOOM.bezig.has(v.id) && (!alleen || v === alleen) && !bezig.some(b => astraGelijk(b, v))), k = MP?.astra && f.astra.voorstel[MP.astra.i];
     return a.find(v => v === k) || a[0]; };
   const werker = async () => {
     for (;;) {
       if (stop || !MP || MP.f !== f || !f.astra) return;
       const v = volgende(); if (!v) return;
       ASTRA_ZOOM.bezig.add(v.id); if (MP?.f === f) mpBalk();
-      try { await astraZoomEen(f, v); if (!v.indeel) v.zoomFout = 'Uitsnede lukte niet.'; }
+      try { await astraZoomEen(f, v); if (!v.indeel) v.zoomFout = 'Uitsnede lukte niet.'; else { delete v.indeelVan; astraDeelUit(f); } }
       catch (e) { v.zoomFout = e.message || String(e); if (/sleutel|tegoed|functie|bereik|internet/i.test(v.zoomFout)) stop = v.zoomFout; }
       finally { ASTRA_ZOOM.bezig.delete(v.id); }
-      bewaar(); if (MP?.f === f) mpTeken();
+      bewaar(); if (MP?.f === f) mpTeken(); if (alleen) return;
     }
   };
-  try { await Promise.all(Array.from({ length: ASTRA_ZOOM.tegelijk }, werker)); }
+  try { await Promise.all(Array.from({ length: alleen ? 1 : ASTRA_ZOOM.tegelijk }, werker)); }
   finally { ASTRA_ZOOM.loopt = false; ASTRA_ZOOM.f = null; if (stop) toast('✦ Inzoomen gestopt: ' + stop, 7000); if (MP?.f === f) mpTeken(); }
 }
 async function astraZoomEen(f, v) {
   const bb = v.quad.map(mpNaarBeeld), xs = bb.map(p => p[0]), ys = bb.map(p => p[1]), mx = (Math.max(...xs) - Math.min(...xs)) * .12, my = (Math.max(...ys) - Math.min(...ys)) * .12;
   const uit = [Math.max(0, Math.min(...xs) - mx), Math.max(0, Math.min(...ys) - my), Math.min(1, Math.max(...xs) + mx), Math.min(1, Math.max(...ys) + my)];
-  const R0 = MP.R, beeld = await astraBeeld(uit, 1400); if (!beeld || MP?.f !== f) return;
+  const R0 = MP.R, beeld = await astraBeeld(uit, 1024); if (!beeld || MP?.f !== f) return;
   const key = (await astraHash(beeld)) + ':' + ASTRA_VERSIE; f.astraStel ??= {};
   let d = f.astraStel[key];
   if (!d) { const j = await astraVraag('kozijn', beeld); d = j.data;
     f.astraStel[key] = d; const ks = Object.keys(f.astraStel); for (const k of ks.slice(0, Math.max(0, ks.length - 150))) delete f.astraStel[k];
     // Echte kosten van deze vraag (zelfde rekensom als bij de gevel).
     const c = ((j.gebruik?.input_tokens || 0) * 8 + (j.gebruik?.output_tokens || 0) * 40) / 1e6;
-    f.astra.kosten = Math.round(((f.astra.kosten || 0) + (c || .02)) * 100) / 100; }
+    f.astra.kosten = Math.round(((f.astra.kosten || 0) + (c || .02)) * 100) / 100;
+    // Lopend gemiddelde van wat één keer inzoomen echt kost: voor de schatting vooraf.
+    if (c) { const o = +localStorage.getItem('astraZoomPrijs'); localStorage.setItem('astraZoomPrijs', String(o ? o * .8 + c * .2 : c)); } }
   v.indeel = astraOpFoto(d, uit, R0);
 }
 // De indeling van Astra (stijlen, regels, vakken in punten op de foto) in het stel zetten.
@@ -4144,8 +4196,14 @@ function astraIndeelSvg(v, W, H, zs, nu, kl) {
 }
 function astraZoomTekst(f) {
   const z = astraZoomStand(f); if (!z) return '';
-  const rest = z.totaal - z.klaar - z.fout;
-  return ` · indeling ${z.klaar} van ${z.totaal} kozijnen${z.fout ? `, ${z.fout} mislukt` : ''}${z.loopt && rest ? ` (Astra zoomt in, nog ${rest})` : !z.loopt && rest ? ` (nog ${rest}, tik ✦ om verder te gaan)` : ''}`;
+  const rest = z.totaal - z.klaar - z.fout, kop = (f.astra?.voorstel || []).filter(v => v.indeel && v.indeelVan && v.status === 'open').length;
+  return ` · indeling ${z.klaar} van ${z.totaal} kozijnen${kop ? ` (${kop} overgenomen van gelijke)` : ''}${z.fout ? `, ${z.fout} mislukt` : ''}${z.loopt && rest ? ` (Astra zoomt in, nog ${rest})` : ''}`;
+}
+// Knop om in te zoomen als dat niet vanzelf ging (meer dan ASTRA_ZOOM_ZELF): met het aantal en de geschatte kosten.
+function astraZoomKnop(f) {
+  if (ASTRA_ZOOM.loopt || !astraKlaar()) return '';
+  const s = astraZoomSchatting(f), z = astraZoomStand(f); if (!s.n || (z && s.kozijnen === z.fout)) return '';
+  return `<button class="mptc" id="astrazoomja" title="Astra bekijkt ${s.n} ${s.n === 1 ? 'kozijn' : 'kozijnen'} ingezoomd (gelijke kozijnen één keer) en zet de indeling bij de rest">Indeling ophalen (${s.n}× ± ${astraGeld(s.totaal)})</button>`;
 }
 // De balk onder de foto terwijl het voorstel open staat.
 function astraBalk(bk) {
@@ -4157,19 +4215,25 @@ function astraBalk(bk) {
   if (!v || v.status !== 'open') {
     bk.innerHTML = `<div class="idwrap"><div class="mphint">✦ Astra: ${esc(kop)}.${open.length ? ' Tik een gestippeld kader.' : ' Aanpassen kan zoals altijd (hoeken slepen, ▥ Indelen).'}</div>
       ${open.some(x => !astraTwijfel(s, f, x).length) ? '<button class="mptc klaar" id="astraalles">Zekere overnemen</button>' : ''}${open.length ? '<button class="mptc" id="astravolg">Volgende</button>' : ''}
-      ${astraZoomStand(f)?.fout && !ASTRA_ZOOM.loopt ? '<button class="mptc" id="astrazoomfout" title="De kozijnen waar inzoomen mislukte nog eens proberen">Mislukte opnieuw</button>' : ''}<button class="mptc" id="astraopnieuw" title="Astra opnieuw laten kijken naar wat je nu ziet (kost weer een vraag)">↻</button><button class="mptc" id="astradicht">Klaar</button></div>`;
+      ${astraZoomKnop(f)}${astraZoomStand(f)?.fout && !ASTRA_ZOOM.loopt ? '<button class="mptc" id="astrazoomfout" title="De kozijnen waar inzoomen mislukte nog eens proberen">Mislukte opnieuw</button>' : ''}<button class="mptc" id="astraopnieuw" title="Astra opnieuw laten kijken naar wat je nu ziet (kost weer een vraag)">↻</button><button class="mptc" id="astradicht">Klaar</button></div>`;
     if ($('#astraalles', bk)) $('#astraalles', bk).onclick = astraAlles;
     if ($('#astrazoomfout', bk)) $('#astrazoomfout', bk).onclick = () => astraZoomRij(f, true);
+    if ($('#astrazoomja', bk)) $('#astrazoomja', bk).onclick = () => { f.astra.zoomJa = true; bewaar(); astraZoomRij(f); };
     if ($('#astravolg', bk)) $('#astravolg', bk).onclick = () => { MP.astra.i = a.indexOf(open[0]); mpTeken(); };
     $('#astraopnieuw', bk).onclick = async () => { if (await bevestig('Astra opnieuw laten rekenen?', 'Overgenomen onderdelen blijven staan. Het nieuwe voorstel kost weer een vraag (± $0,10).')) astraStart(true); };
     $('#astradicht', bk).onclick = astraStop; return; }
   const tw = astraTwijfel(s, f, v), magNeem = !tw.length || A.ok;
   const I = v.indeel, nv = I ? I.vakken.length : v.vakken.length;
   const vk = (nv ? ` · ${nv} ${nv === 1 ? 'vak' : 'vakken'}` : '') + (I ? ` · ${I.stijlen.length} ${I.stijlen.length === 1 ? 'stijl' : 'stijlen'}, ${I.dorpels.length} ${I.dorpels.length === 1 ? 'regel' : 'regels'}`
-    : ASTRA_LANG[v.type] ? '' : ASTRA_ZOOM.bezig.has(v.id) ? ' · Astra zoomt in…' : v.zoomFout ? ` · inzoomen mislukt: ${v.zoomFout}` : ASTRA_ZOOM.loopt ? ' · indeling volgt' : ' · nog niet ingezoomd');
+    : ASTRA_LANG[v.type] ? '' : ASTRA_ZOOM.bezig.has(v.id) ? ' · Astra zoomt in…' : v.zoomFout ? ` · inzoomen mislukt: ${v.zoomFout}` : ASTRA_ZOOM.loopt ? ' · indeling volgt' : ' · nog niet ingezoomd')
+    + (I && v.indeelVan ? ' · overgenomen van een gelijk kozijn' : '');
+  const zk = ASTRA_LANG[v.type] || ASTRA_ZOOM.loopt || !astraKlaar() ? '' : I && v.indeelVan ? `<button class="mptc" id="astraapart" title="Klopt de overgenomen indeling niet? Astra bekijkt dit kozijn apart">Apart bekijken (± ${astraGeld(astraZoomSchatting(f).prijs)})</button>`
+    : !I && !v.zoomFout && astraZoomKnop(f) ? astraZoomKnop(f) : !I ? `<button class="mptc" id="astraapart">${v.zoomFout ? 'Opnieuw inzoomen' : 'Inzoomen'} (± ${astraGeld(astraZoomSchatting(f).prijs)})</button>` : '';
   bk.innerHTML = `<div class="idwrap"><div class="mphint">${astraZoomTekst(f) ? `<span style="color:var(--muted)">✦ ${esc(astraZoomTekst(f).slice(3))}</span><br>` : ''}<b>✦ ${esc(astraNaam(v))}</b> <span style="color:var(--muted)">${Math.round(v.conf * 100)}%${vk}</span>${v.opm ? ` · ${esc(v.opm)}` : ''}
       ${tw.length ? `<br><span style="color:#FF8A50">Twijfel: ${esc(tw.join(', '))}.</span> <label style="white-space:nowrap"><input type="checkbox" id="astraok" ${A.ok ? 'checked' : ''} style="width:auto;margin:0 4px 0 0;vertical-align:middle"> Gecontroleerd</label>` : ''}</div>
-    <button class="mptc klaar" id="astraneem" ${magNeem ? '' : 'disabled'}>Overnemen</button><button class="mptc" id="astraweg">Geen onderdeel</button><button class="mptc" id="astraterug">Lijst</button></div>`;
+    <button class="mptc klaar" id="astraneem" ${magNeem ? '' : 'disabled'}>Overnemen</button>${zk}<button class="mptc" id="astraweg">Geen onderdeel</button><button class="mptc" id="astraterug">Lijst</button></div>`;
+  if ($('#astrazoomja', bk)) $('#astrazoomja', bk).onclick = () => { f.astra.zoomJa = true; bewaar(); astraZoomRij(f); };
+  if ($('#astraapart', bk)) $('#astraapart', bk).onclick = () => { if (v.indeelVan) { v.apart = true; delete v.indeel; delete v.indeelVan; } astraZoomRij(f, false, v); };
   if ($('#astraok', bk)) $('#astraok', bk).onchange = e => { MP.astra.ok = e.target.checked; mpBalk(); };
   $('#astraneem', bk).onclick = () => { MP.astra.ok = false; astraNeem(v); };
   $('#astraweg', bk).onclick = () => { MP.astra.ok = false; astraWeg(v); };
@@ -6316,7 +6380,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.27-3';
+const APP_VERSIE = '2026.12.27-4';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
