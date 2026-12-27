@@ -3894,7 +3894,7 @@ async function astraStart(opnieuw = false) {
   const beeld = await astraBeeld(); if (!beeld || !MP || MP.f !== f) return toast('De foto is nog niet geladen.');
   const key = (await astraHash(beeld)) + ':' + ASTRA_VERSIE;
   if (f.astra?.voorstel && !opnieuw && (f.astra.key === key || f.astra.voorstel.some(v => v.status !== 'open'))) {
-    MP.astra = { i: f.astra.voorstel.findIndex(v => v.status === 'open') }; astraZoomAuto(f); mpTeken();
+    astraBuiten(s, f); MP.astra = { i: f.astra.voorstel.findIndex(v => v.status === 'open') }; astraZoomAuto(f); mpTeken();
     return toast(f.astra.key === key ? 'Voorstel van Astra (bewaard bij deze foto).' : 'Bewaard voorstel van Astra. Andere weergave? Met Opnieuw rekent Astra op wat je nu ziet.', 4000); }
   if (!astraKlaar()) return toast('Astra is nog niet gekoppeld. Ga naar Instellingen > Astra.', 6000);
   const bezig = MP.astra = { bezig: true, status: 'Astra bekijkt de gevel…', i: -1 }; mpTeken();
@@ -3914,14 +3914,15 @@ async function astraStart(opnieuw = false) {
       if (o) { const I = astraKopie(o.indeel, o.quad, v.quad); if (I) v.indeel = I; } }
     // Opnieuw rekenen: wat al als onderdeel op de foto staat (meer dan de helft overlap) is al overgenomen, anders komt het dubbel.
     const al = astraAlOver(s, f, voorstel);
+    const zoomJa = !!f.astra?.zoomJa; f.astra = { voorstel }; const buiten = astraBuiten(s, f);
     f.astra = { key, versie: j.versie || ASTRA_VERSIE, model: j.model || '', datum: new Date().toISOString(), recht: !!R0, opm: String(d.opmerking_gevel || ''), voorstel,
-      kosten: Math.round(((j.gebruik?.input_tokens || 0) * 8 + (j.gebruik?.output_tokens || 0) * 40) / 1e4) / 100, zoomJa: !!f.astra?.zoomJa };
+      kosten: Math.round(((j.gebruik?.input_tokens || 0) * 8 + (j.gebruik?.output_tokens || 0) * 40) / 1e4) / 100, zoomJa };
     bewaar();
     if (!nogHier()) { if (MP?.astra === bezig) { MP.astra = null; mpTeken(); } return toast(`Astra is klaar: het voorstel staat bij ${s.naam}, foto ${s.fotos.indexOf(f) + 1}.`, 5000); }
     MP.astra = { i: voorstel.findIndex(v => v.status === 'open') }; astraZoomAuto(f); mpTeken();
-    const nieuw = voorstel.length - al;
+    const nieuw = voorstel.length - al - buiten;
     toast(!voorstel.length ? 'Astra vond geen kozijnen op deze foto.' : !nieuw ? `Astra vond ${voorstel.length} ${voorstel.length === 1 ? 'onderdeel' : 'onderdelen'}; die staan er al allemaal.`
-      : `Astra vond ${voorstel.length} ${voorstel.length === 1 ? 'onderdeel' : 'onderdelen'}${al ? ` (${al} stond${al === 1 ? '' : 'en'} er al)` : ''}. Controleer ze en tik Overnemen.`, 5000);
+      : `Astra vond ${voorstel.length} ${voorstel.length === 1 ? 'onderdeel' : 'onderdelen'}${al ? ` (${al} stond${al === 1 ? '' : 'en'} er al)` : ''}${buiten ? `; ${buiten} naast het raster (buurpand) laat ik weg` : ''}. Controleer ze en tik Overnemen.`, 6000);
   } catch (e) { if (MP?.astra === bezig) { MP.astra = { fout: e.message || String(e), i: -1 }; mpTeken(); } }
   finally { clearInterval(tik); }
 }
@@ -3953,9 +3954,29 @@ function astraMaat(v) {
   const p = v.quad.map(([x, y]) => [x * (MP?.ow || 1000), y * (MP?.oh || 1000)]), d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   return [(d(p[0], p[1]) + d(p[3], p[2])) / 2, (d(p[0], p[3]) + d(p[1], p[2])) / 2];
 }
-const astraVakRij = v => v.vakken.map(k => ({ t: k.type, x: k.quad.reduce((a, p) => a + p[0], 0) })).sort((a, b) => a.x - b.x).map(k => k.t).join('|');
+// Staat er een gevelraster op de foto, dan horen kozijnen links of rechts naast het raster (buurpanden) niet bij het voorstel:
+// niet in de telling, niet inzoomen, niet in de prijs. Boven het raster (dakkapellen, topgevel) doet wel mee.
+// Schuif je het raster, dan komen ze bij de volgende ✦ vanzelf terug.
+function astraBuiten(s, f) {
+  const r = mpRasterBeeld(s, f.id); let n = 0;
+  for (const v of f.astra?.voorstel || []) {
+    const c = [v.quad.reduce((a, p) => a + p[0], 0) / 4, v.quad.reduce((a, p) => a + p[1], 0) / 4], u = r && mpOpGevel(r, c);
+    const buiten = !!u && r.B > 0 && (u[0] < -.03 * r.B || u[0] > 1.03 * r.B);
+    if (buiten && v.status === 'open') { v.status = 'weg'; v.buiten = true; }
+    else if (!buiten && v.buiten) { v.status = 'open'; delete v.buiten; }
+    if (v.buiten) n++; }
+  return n;
+}
+// Waar de draaiende delen zitten (L, M, R in het kozijn), uit de eerste blik. Leeg als Astra er geen zag.
+function astraDraaiKant(v) {
+  const xs = v.quad.map(p => p[0]), x0 = Math.min(...xs), w = Math.max(...xs) - x0; if (!(w > 0)) return '';
+  return [...new Set(v.vakken.filter(k => /draai|klep|val|deur|schuif/.test(k.type)).map(k => { const c = (k.quad.reduce((a, p) => a + p[0], 0) / 4 - x0) / w; return c < .4 ? 'L' : c > .6 ? 'R' : 'M'; }))].sort().join('');
+}
 function astraGelijk(a, b) {
-  if (a === b || a.type !== b.type || a.apart || b.apart || astraVakRij(a) !== astraVakRij(b)) return false;
+  // De vakken uit de eerste (grove) blik verschillen vaak tussen gelijke ramen. Alleen een duidelijk verschil telt:
+  // een draairaam of deur aan de andere kant (gespiegeld), of 2 vakken of meer verschil.
+  const ka = astraDraaiKant(a), kb = astraDraaiKant(b);
+  if (a === b || a.type !== b.type || a.apart || b.apart || (ka && kb && ka !== kb) || (a.vakken.length && b.vakken.length && Math.abs(a.vakken.length - b.vakken.length) > 1)) return false;
   const [wa, ha] = astraMaat(a), [wb, hb] = astraMaat(b); if (!wa || !ha || !wb || !hb) return false;
   const r = (wa / ha) / (wb / hb), o = (wa * ha) / (wb * hb);
   return r > .9 && r < 1.11 && o > .6 && o < 1.67;
@@ -6383,7 +6404,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.27-5';
+const APP_VERSIE = '2026.12.27-6';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
