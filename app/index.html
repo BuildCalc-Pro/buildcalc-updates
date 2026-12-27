@@ -2854,6 +2854,7 @@ function beeldVerschil(a, b) {
   return som / (N * N * 3);
 }
 function zelfdeBeeld(a, b) { return !a || !b || beeldVerschil(a, b) < ZELFDE_MAX; }
+const MP_LIJN_MIN = 36;
 function mpGebaren(stage) {
   const vingers = new Map(); let sleep = null, knijp = null;
   stage.addEventListener('wheel', e => { if (!MP) return; e.preventDefault(); const st = stage.getBoundingClientRect(); mpZoom(MP.z.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2), [e.clientX - st.left, e.clientY - st.top]); }, { passive: false });
@@ -2868,8 +2869,8 @@ function mpGebaren(stage) {
       if (sleep?.soort === 'indeel') { MP.idVeeg = null; if (sleep.div && sleep.bewogen) { sleep.div.at = sleep.at0; idNetjes(sleep.st.indeling.d); idPas(MP.s, MP.f, sleep.st); } }
       const [a, b] = [...vingers.values()]; knijp = { d: Math.hypot(b[0] - a[0], b[1] - a[1]), s: MP.z.s, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], tx: MP.z.tx, ty: MP.z.ty };
       sleep = null; $('#mploep', MP.el).hidden = true; mpTeken(); return; }
-    // Astra-voorstel open: tik op een gestippeld kader kiest dat voorstel.
-    if (MP.astra && !MP.astra.bezig && astraTik(mpNorm(e.clientX, e.clientY))) { sleep = { soort: 'tik' }; e.preventDefault(); return; }
+    // Astra-voorstel open: tik op een gestippeld kader kiest dat voorstel. Een tik op een lijn kiest de lijn (om te verwijderen).
+    if (MP.astra && !MP.astra.bezig && !e.target.closest('[data-romp],[data-punt]') && astraTik(mpNorm(e.clientX, e.clientY))) { sleep = { soort: 'tik' }; e.preventDefault(); return; }
     // Knop Lijn aan: altijd een nieuwe lijn, ook als je op een andere lijn begint.
     const vrij = !MP.lijnAan, punt = vrij && e.target.closest('[data-punt]'), romp = vrij && e.target.closest('[data-romp]'), rh = vrij && e.target.closest('[data-rhoek]'), rm = vrij && !MP.vier && e.target.closest('[data-rmaat]'), vh = vrij && !MP.vier && e.target.closest('[data-vhoek]');
     const lijn = id => mpLijnenOp(MP.s, MP.f.id).find(y => y.id === id);
@@ -2906,7 +2907,8 @@ function mpGebaren(stage) {
       // Slepen schuift dan de foto.
       // Laptop (muis): slepen schuift altijd de foto, een lijn trekken alleen met Shift ingedrukt (4 hoeken tikken gaat beter).
       const muis = e.pointerType === 'mouse' && matchMedia('(hover: hover) and (pointer: fine)').matches;
-      const geenLijn = MP.sel === 'raster' || (muis && !e.shiftKey && !MP.lijnAan) || st[0] < 0 || st[0] > 1 || st[1] < 0 || st[1] > 1;
+      // Astra-voorstel open: tikken kiest een kader, slepen schuift de foto. Nooit vanzelf een nieuwe lijn (zie tests/lijn-tik.mjs).
+      const geenLijn = MP.sel === 'raster' || (MP.astra && !MP.lijnAan) || (muis && !e.shiftKey && !MP.lijnAan) || st[0] < 0 || st[0] > 1 || st[1] < 0 || st[1] > 1;
       sleep = { soort: 'nieuw', start: st, cx: e.clientX, cy: e.clientY, oudSel: MP.sel, ...(geenLijn ? { schuif: [MP.z.tx, MP.z.ty] } : {}) }; }
     e.preventDefault();
   });
@@ -2960,7 +2962,10 @@ function mpGebaren(stage) {
       if (sleep?.soort === 'indeel') { if (MP.indeel) idLos(sleep); }
       else if (sleep?.soort === 'vtik') { if (MP.vier && MP.vierNu) { MP.vier.push(MP.vierNu); MP.vierNu = null; if (MP.vier.length === 4) mpVierKlaar(MP.vier); else mpTeken(); } }
       else if (sleep?.soort === 'nieuw') {
-        if (sleep.x) mpNieuweLijnKlaar(sleep.x);
+        // Vinger: een lijn korter dan MP_LIJN_MIN beeldpunten op het scherm was een tik die iets uitschoot, geen lijn.
+        if (sleep.x && e.pointerType !== 'mouse' && Math.hypot(e.clientX - sleep.cx, e.clientY - sleep.cy) < MP_LIJN_MIN) {
+          MP.s.mp.lijn = MP.s.mp.lijn.filter(y => y !== sleep.x); MP.sel = sleep.oudSel; mpTeken(); }
+        else if (sleep.x) mpNieuweLijnKlaar(sleep.x);
         else if (sleep.schuif && sleep.bewogen) mpTeken();
         else if (!vingers.size) {   // tik op een lege plek: niets meer gekozen; twee keer snel tikken = inzoomen (of weer uit)
           const t = Date.now(), pt = [e.clientX, e.clientY];
@@ -3664,7 +3669,8 @@ function mpBalk() {
   const actief = document.activeElement?.id === 'mpcm' && bk.contains(document.activeElement) ? document.activeElement.value : null;
   $('#mptitel', MP.el).textContent = `${s.naam} · foto ${fi + 1}/${s.fotos.length}`;
   $('#mpvorige', MP.el).disabled = fi <= 0; $('#mpvolgende', MP.el).disabled = fi >= s.fotos.length - 1;
-  if (MP.astra) return astraBalk(bk);
+  // Lijn gekozen terwijl het Astra-voorstel open staat: eerst de balk van de lijn (met verwijderen). Tik ernaast: Astra komt terug.
+  if (MP.astra && (!x || MP.astra.bezig)) return astraBalk(bk);
   if (MP.sel === 'raster' && s.mp.raster?.[f.id]) return s.mp.raster[f.id].auto ? mpAutoBalk(bk) : mpRasterBalk(bk);
   if (MP.koppelKies && !MP.vier) { bk.innerHTML = `<div class="mphint">Welk kozijn staat ook op deze foto?</div>${MP.koppelKies.map((k, i) => `<button class="mptc" data-kop="${i}">${esc(k.naam)} · foto ${k.gi + 1}</button>`).join('')}<button class="mptc" id="mpkopstop">Stop</button>`;
     bk.querySelectorAll('[data-kop]').forEach(b => b.onclick = () => mpKoppelStart(MP.koppelKies[+b.dataset.kop])); $('#mpkopstop', bk).onclick = () => { MP.koppelKies = null; mpTeken(); }; return; }
@@ -4087,7 +4093,7 @@ function astraTik(st) {
   const binnen = (p, q) => { let in_ = false; for (let i = 0, j = 3; i < 4; j = i++) { const a = q[i], b = q[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) in_ = !in_; } return in_; };
   const k = f.astra.voorstel.map((v, i) => ({ v, i })).filter(({ v }) => v.status === 'open' && binnen(st, v.quad.map(mpNaarBeeld)))
     .sort((a, b) => { const o = q => { const p = q.map(mpNaarBeeld); return Math.abs((p[2][0] - p[0][0]) * (p[2][1] - p[0][1])); }; return o(a.v.quad) - o(b.v.quad); })[0];
-  if (!k) return false; MP.astra.i = k.i; MP.astra.ok = false; mpTeken(); return true;
+  if (!k) return false; MP.astra.i = k.i; MP.astra.ok = false; if (mpNu()) MP.sel = null; mpTeken(); return true;
 }
 function astraSvg(W, H, zs) {
   const f = MP.f; if (!MP.astra || !f.astra) return '';
@@ -6277,7 +6283,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.27-1';
+const APP_VERSIE = '2026.12.27-2';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
