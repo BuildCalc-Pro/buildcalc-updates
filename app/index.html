@@ -213,6 +213,16 @@ svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-widt
   .fsk { min-height: 68px; font-size: 17px; }
   .fsk.goud { grid-column: auto; justify-content: flex-start; }
 }
+/* Op kantoor: duimnagel bij een map, Klaar voor als tegels. */
+.srij .sduim { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; flex: none; background: var(--surface-high); }
+.fklaar .klein .flab { left: 12px; right: 10px; bottom: 10px; }
+.fklaar .klein .flab b { font-size: 17px; }
+.fklaar .klein .flab small, .fklaar .klein .tpijl { display: none; }
+@media (min-width: 720px) {
+  .fklaar .klein .flab { left: 24px; right: 20px; bottom: 18px; }
+  .fklaar .klein .flab b { font-size: 26px; } .fklaar .groot .flab b { font-size: 34px; }
+  .fklaar .klein .flab small { display: block; font-size: 14px; } .fklaar .klein .tpijl { display: block; }
+}
 .empty { text-align: center; padding: 64px 32px; color: var(--muted); }
 .empty .big { color: var(--gold-dark); margin-bottom: 12px; }
 .empty .big svg { width: 72px; height: 72px; stroke-width: 1.5; }
@@ -921,6 +931,15 @@ const FT_BEELD = {
     <g fill="#f1ede2"><rect x="60" y="80" width="130" height="120"/><rect x="240" y="80" width="130" height="120"/><rect x="420" y="80" width="130" height="120"/><rect x="60" y="250" width="130" height="150"/><rect x="240" y="250" width="130" height="120"/></g>
     <g fill="#263340"><rect x="70" y="90" width="110" height="100"/><rect x="250" y="90" width="110" height="100"/><rect x="430" y="90" width="110" height="100"/><rect x="250" y="260" width="110" height="100"/></g>
     <rect x="70" y="260" width="110" height="140" fill="#2f4a3c"/><path d="M240 225H370" stroke="#ff3b30" stroke-width="3"/><circle cx="370" cy="225" r="6" fill="#ff3b30"/><rect x="226" y="211" width="12" height="28" rx="2" fill="#C2AD6E"/></svg>`,
+  rapport: `<svg class="fbg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="ftw2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b4a2e"/><stop offset="1" stop-color="#3a2819"/></linearGradient></defs>
+    <rect width="600" height="400" fill="url(#ftw2)"/><g transform="rotate(-6 300 200)"><rect x="150" y="30" width="230" height="310" fill="#e9e4d6"/><rect x="170" y="52" width="190" height="110" fill="#9a5636"/><g fill="#f1ede2"><rect x="182" y="70" width="40" height="34"/><rect x="245" y="70" width="40" height="34"/><rect x="308" y="70" width="40" height="34"/></g><g fill="#a49a82"><rect x="170" y="180" width="190" height="10"/><rect x="170" y="202" width="150" height="10"/><rect x="170" y="224" width="170" height="10"/><rect x="170" y="246" width="120" height="10"/></g></g>
+    <g transform="rotate(5 420 220)"><rect x="320" y="70" width="230" height="310" fill="#f4f0e6"/><rect x="340" y="92" width="190" height="110" fill="#b7b1a4"/><g fill="#3a4550"><rect x="352" y="108" width="36" height="26"/><rect x="400" y="108" width="36" height="26"/><rect x="448" y="108" width="36" height="26"/><rect x="352" y="150" width="36" height="26"/><rect x="400" y="150" width="36" height="26"/><rect x="448" y="150" width="36" height="26"/></g><g fill="#a49a82"><rect x="340" y="220" width="190" height="10"/><rect x="340" y="242" width="140" height="10"/><rect x="340" y="264" width="170" height="10"/></g></g></svg>`,
+  topcalc: `<svg class="fbg" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="600" height="300" fill="#2a2620"/><rect x="90" y="30" width="420" height="250" fill="#eee9dc"/><rect x="90" y="30" width="420" height="34" fill="#C2AD6E"/>
+    <g stroke="#b8ae96" stroke-width="2"><path d="M90 98H510M90 132H510M90 166H510M90 200H510M90 234H510M200 30V280M300 30V280M400 30V280"/></g><g fill="#6d6452"><rect x="105" y="76" width="70" height="10"/><rect x="105" y="110" width="60" height="10"/><rect x="105" y="144" width="80" height="10"/><rect x="215" y="76" width="50" height="10"/><rect x="315" y="110" width="60" height="10"/><rect x="415" y="144" width="70" height="10"/></g></svg>`,
+  delen: `<svg class="fbg" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="600" height="300" fill="#33403f"/>
+    <rect x="150" y="40" width="110" height="200" rx="14" fill="#151517" transform="rotate(-10 205 140)"/><rect x="160" y="52" width="90" height="176" rx="6" fill="#e9e2cf" transform="rotate(-10 205 140)"/>
+    <rect x="350" y="50" width="110" height="200" rx="14" fill="#151517" transform="rotate(8 405 150)"/><rect x="360" y="62" width="90" height="176" rx="6" fill="#e9e2cf" transform="rotate(8 405 150)"/>
+    <path d="M270 120q40-30 80 0M350 170q-40 30-80 0" fill="none" stroke="#C2AD6E" stroke-width="6" stroke-linecap="round"/></svg>`,
   ontvangen: `<svg class="fbg" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="ftw1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b4a2e"/><stop offset="1" stop-color="#3d2a1b"/></linearGradient></defs>
     <rect width="600" height="300" fill="#2a2620"/><rect y="150" width="600" height="150" fill="url(#ftw1)"/><path d="M190 40h240v150H190z" fill="#1a1a1c"/><path d="M200 50h220v130H200z" fill="#e9e2cf"/>
     <g fill="#b9ab86"><rect x="215" y="65" width="80" height="55"/><rect x="305" y="65" width="100" height="8"/><rect x="305" y="82" width="80" height="8"/><rect x="305" y="99" width="90" height="8"/></g>
@@ -1202,7 +1221,7 @@ function renderSimpelProject(m, p) {
       <button class="sfoto" data-cam="${s.id}">${ic('camera')} Foto</button><button class="iconbtn" data-mopt="${s.id}" aria-label="Opties">${ic('more')}</button></div>`;
   const nmAlle = modus === 'kantoor' ? nietMee(p) : [], nmVan = s => nmAlle.filter(x => x.s === s).length;
   const rijKan = s => { const o = s.fotos.filter(f => fotoOpen(f, s)).length, dicht = !MAPJE_OPEN.has(s.id), nm = nmVan(s);
-      return `<div class="smap"><div style="display:flex;align-items:center"><button class="srij" data-mapje="${s.id}"><span class="sico">${ic('folder')}</span><span class="t"><b>${esc(s.naam)}</b><small>${s.fotos.length ? aantal(s.fotos.length) : 'nog geen foto'}</small></span>
+      return `<div class="smap"><div style="display:flex;align-items:center"><button class="srij" data-mapje="${s.id}">${omslagVan(s) ? `<img class="sduim" data-omslag="${omslagVan(s)}" alt="">` : `<span class="sico">${ic('folder')}</span>`}<span class="t"><b>${esc(s.naam)}</b><small>${s.fotos.length ? aantal(s.fotos.length) : 'nog geen foto'}</small></span>
         ${o ? `<span class="spil open">${o} open</span>` : nm ? '<span class="spil open">⚠ telt niet mee</span>' : s.fotos.some(f => fotoLijnTal(f, s)) ? '<span class="spil ok">✓ klaar</span>' : ''}<span class="pijl">${dicht ? '▸' : '▾'}</span></button><button class="iconbtn" data-mopt="${s.id}" aria-label="Opties" style="margin-right:6px">${ic('more')}</button></div>
         ${dicht ? '' : s.fotos.map((f, i) => `<button class="srij in" data-foto-open="${s.id}:${i}"><img class="mini" data-foto="${f.id}" alt=""><span class="t"><b>Foto ${i + 1}</b><small>${fotoStatus(f, s)}</small></span>
           ${fotoOpen(f, s) ? '<span class="spil open">open</span>' : fotoLijnTal(f, s) ? '<span class="spil ok">✓</span>' : ''}</button>`).join('')}</div>`; };
@@ -1228,14 +1247,15 @@ function renderSimpelProject(m, p) {
     <div class="fsnel">${snel('id="nieuwS"', 'plus', groepen.length && !los.length ? 'Losse map' : 'Map toevoegen')}${snel('id="nieuwG"', 'huis', 'Straat toevoegen')}
       ${Native ? snel('data-laptop', 'stuur', 'Stuur naar laptop') : ''}${snel('id="klaarLoc"', 'check', 'Klaar op locatie', ' goud')}</div>
     ${gmSteenProjectHtml(p)}${adresRijHtml(p, true)}`;
+  // Op kantoor in fototegels (28-12-2026): mappen met hun eigen foto als duimnagel, Klaar voor als grote tegels.
+  const tegelK = (attr, beeld, titel, sub) => `<button class="ftegel klein" ${attr}>${beeld}<span class="fsh"></span><span class="flab"><span><b>${titel}</b><small>${sub}</small></span>${FT_PIJL}</span></button>`;
   const kantoor = `<div class="label">MAPPEN${open ? ` · NOG ${open} UITWERKEN` : ' · ALLES UITGEWERKT ✓'}</div>${los.length || !groepen.length ? `<div class="card">${los.map(rijKan).join('')}</div>` : ''}
     ${groepen.map(g => straatKaart(g, rijKan, false)).join('')}${gmSteenProjectHtml(p)}${adresRijHtml(p)}
     ${nmAlle.length ? `<div class="label">CONTROLE</div>${nietMeeHtml(nmAlle, x => `data-foto-open="${x.s.id}:${x.fi}"`)}` : ''}
-    <div class="label">KLAAR VOOR</div><div class="card">
-      <button class="srij" id="sRapport"><span class="sico">${ic('pdf')}</span><span class="t"><b>Rapport</b><small>Met foto's en maten per map</small></span></button>
-      ${Native ? '' : `<button class="srij" id="sTopcalc"><span class="sico">${ic('table')}</span><span class="t"><b>Topcalc-lijst</b><small>Alle berekeningen, klaar om in te voeren</small></span></button>`}
-      ${Native ? `<button class="srij" data-laptop><span class="sico" style="color:var(--gold)">${ic('stuur')}</span><span class="t"><b>Stuur naar laptop</b><small>Met Quick Share naar je laptop, alles erin</small></span></button>` : ''}
-      <button class="srij" id="sDelen"><span class="sico">${ic('terugzet')}</span><span class="t"><b>Delen met collega</b><small>Hij kan verder werken en het terugsturen</small></span></button></div>`;
+    <div class="label">KLAAR VOOR</div><div class="floc twee fklaar">
+      <button class="ftegel groot" id="sRapport">${FT_BEELD.rapport}<span class="fsh"></span><span class="flab"><span><b>Rapport</b><small>Met foto's en maten per map</small></span>${FT_PIJL}</span></button>
+      ${Native ? tegelK('data-laptop', FT_BEELD.ontvangen, 'Stuur naar laptop', 'Met Quick Share naar je laptop, alles erin') : tegelK('id="sTopcalc"', FT_BEELD.topcalc, 'Topcalc-lijst', 'Alle berekeningen, klaar om in te voeren')}
+      ${tegelK('id="sDelen"', FT_BEELD.delen, 'Delen met collega', 'Hij kan verder werken en het terugsturen')}</div>`;
   m.innerHTML = `<div class="sub"><button class="iconbtn" id="terug" aria-label="Terug">${ic('back')}</button>
       <div class="t"><b>${esc(p.adres)}</b>${p.werknummer || p.klant ? `<small>${esc([p.werknummer, p.klant].filter(Boolean).join(' · '))}</small>` : ''}</div><button class="iconbtn" id="pmenu" aria-label="Menu">${ic('more')}</button></div>
     <div class="pad" style="padding-bottom:40px">
@@ -6573,7 +6593,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.28-4';
+const APP_VERSIE = '2026.12.28-5';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
