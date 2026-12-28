@@ -141,6 +141,52 @@ svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-widt
 .pcard .a { font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pcard .m { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pcard .s { color: var(--a2-dark); font-size: 12px; }
+/* Beginscherm in fototegels: plaatje, donker verloop, witte titel en een pijltje. */
+.fkop { display: flex; align-items: baseline; justify-content: space-between; padding: 18px 16px 0; }
+.fkop h1 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -.5px; }
+.fvast { display: grid; gap: 12px; padding: 14px 16px 0; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 160px 100px; }
+.fvast .groot { grid-column: span 2; }
+.ftegel { position: relative; display: block; overflow: hidden; width: 100%; height: 100%; padding: 0; text-align: left; border-radius: 16px; border: 1px solid rgba(194,173,110,.5); background: #29261D; color: #fff; }
+.ftegel:active { border-color: #C2AD6E; }
+.ftegel .fbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ftegel .fsh { position: absolute; inset: 0; background: linear-gradient(to top, rgba(12,11,8,.95) 0%, rgba(12,11,8,.6) 45%, rgba(12,11,8,.1) 100%); }
+.ftegel .flab { position: absolute; left: 16px; right: 12px; bottom: 12px; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.ftegel .flab > span { min-width: 0; }
+.ftegel .flab b { display: block; font-size: 24px; font-weight: 800; line-height: 1.15; letter-spacing: -.3px; color: #fff; }
+.ftegel .flab small { display: block; font-size: 13px; font-weight: 500; line-height: 1.35; margin-top: 4px; color: #E6DEC6; }
+.ftegel .flab small.s span { color: #F5A35C !important; }
+.ftegel .flab small.s span[style*="--ok"] { color: #8FD19E !important; }
+.tpijl { width: 26px; height: 26px; flex: none; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.fvast .klein .flab { left: 12px; right: 10px; bottom: 10px; }
+.fvast .klein .flab b { font-size: 15px; }
+.fvast .klein .flab small, .fvast .klein .tpijl { display: none; }
+.fh2 { margin: 22px 16px 10px; font-size: 19px; font-weight: 700; }
+.fpv { margin-top: 12px; }
+.fproj-l { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.ftegel.fproj { height: 130px; }
+.fproj .flab b { font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fproj .flab small + small { margin-top: 2px; }
+.fproj .flab small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fproj.leeg { border-style: dashed; }
+.fleeg { position: absolute; top: 14px; left: 16px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(194,173,110,.5); display: grid; place-items: center; color: #C2AD6E; }
+@media (min-width: 720px) {
+  .fkop { padding: 22px 24px 0; } .fkop h1 { font-size: 36px; }
+  .fvast { gap: 18px; padding: 18px 24px 0; grid-template-columns: 1.25fr 1fr; grid-template-rows: repeat(2, 150px); }
+  .fvast .groot { grid-column: auto; grid-row: span 2; }
+  .ftegel .flab { left: 24px; right: 20px; bottom: 18px; }
+  .ftegel .flab b, .fvast .klein .flab b { font-size: 28px; }
+  .fvast .groot .flab b { font-size: 34px; }
+  .ftegel .flab small, .fvast .klein .flab small { display: block; font-size: 14px; }
+  .fvast .klein .tpijl { display: block; }
+  .fvast .klein .flab { left: 24px; right: 20px; bottom: 18px; }
+  .fh2 { margin: 26px 24px 12px; font-size: 22px; }
+  #bkHerinner { margin-left: 24px !important; margin-right: 24px !important; }
+  .flijst { padding-left: 24px; padding-right: 24px; }
+  .fproj-l { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .ftegel.fproj { height: 160px; }
+  .fproj .flab b { font-size: 23px; }
+}
+@media (min-width: 1100px) { .fproj-l { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .empty { text-align: center; padding: 64px 32px; color: var(--muted); }
 .empty .big { color: var(--gold-dark); margin-bottom: 12px; }
 .empty .big svg { width: 72px; height: 72px; stroke-width: 1.5; }
@@ -830,19 +876,49 @@ function koppelHerinnering(m) {
   if ($('#bkLater', m)) $('#bkLater', m).onclick = () => { try { localStorage.setItem(SLUIMER_KEY, String(Date.now())); } catch {} $('#bkHerinner', m)?.remove(); };
 }
 // ---------- projectenlijst ----------
+// Beginscherm in fototegels (28-12-2026): grote tegels met een plaatje, een donker verloop en een witte titel.
+// Een project toont zijn eigen overzichtsfoto (de eerste in de mappen); de vaste tegels een getekend plaatje.
+const FT_PIJL = '<svg class="tpijl" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+const FT_BEELD = {
+  nieuw: `<svg class="fbg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="ftb1" width="36" height="18" patternUnits="userSpaceOnUse"><rect width="36" height="18" fill="#8d4b31"/><path d="M0 .75H36M0 9.75H36M18 0V9M0 9V18M36 9V18" stroke="#5e2f1f" stroke-width="1.5"/></pattern><linearGradient id="ftl1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fa9bd"/><stop offset="1" stop-color="#e1cfa6"/></linearGradient></defs>
+    <rect width="600" height="400" fill="url(#ftl1)"/><path d="M70 400V140L300 30L530 140V400Z" fill="url(#ftb1)"/><path d="M55 146L300 22L545 146" fill="none" stroke="#3b2a20" stroke-width="12"/>
+    <g fill="#f3efe4"><rect x="120" y="180" width="120" height="120"/><rect x="360" y="180" width="120" height="120"/><rect x="255" y="90" width="90" height="70"/><rect x="255" y="250" width="90" height="150"/></g>
+    <g fill="#2a3540"><rect x="130" y="190" width="45" height="100"/><rect x="185" y="190" width="45" height="100"/><rect x="370" y="190" width="45" height="100"/><rect x="425" y="190" width="45" height="100"/><rect x="265" y="100" width="70" height="50"/></g>
+    <rect x="265" y="260" width="70" height="140" fill="#2f4a3c"/><g stroke="#cfc6b0" stroke-width="7"><path d="M470 400L520 110M530 400L580 110"/><path d="M478 352h56M486 304h56M494 256h56M502 208h56M510 160h56" stroke-width="5"/></g></svg>`,
+  inmeten: `<svg class="fbg" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="600" height="300" fill="#3e4a3a"/>
+    <g fill="#55654f"><rect x="20" y="20" width="160" height="110"/><rect x="220" y="20" width="180" height="110"/><rect x="440" y="20" width="150" height="110"/><rect x="20" y="170" width="160" height="120"/><rect x="220" y="170" width="180" height="120"/><rect x="440" y="170" width="150" height="120"/></g>
+    <path d="M0 150H600M200 0V300M420 0V300" stroke="#d8cfb8" stroke-width="14"/>
+    <g fill="#C2AD6E"><path d="M300 60a26 26 0 0 1 26 26c0 20-26 46-26 46s-26-26-26-46a26 26 0 0 1 26-26z"/><path d="M500 180a20 20 0 0 1 20 20c0 15-20 36-20 36s-20-21-20-36a20 20 0 0 1 20-20z"/><path d="M110 190a20 20 0 0 1 20 20c0 15-20 36-20 36s-20-21-20-36a20 20 0 0 1 20-20z"/></g>
+    <g fill="#3e4a3a"><circle cx="300" cy="86" r="9"/><circle cx="500" cy="200" r="7"/><circle cx="110" cy="210" r="7"/></g></svg>`,
+  ontvangen: `<svg class="fbg" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="ftw1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b4a2e"/><stop offset="1" stop-color="#3d2a1b"/></linearGradient></defs>
+    <rect width="600" height="300" fill="#2a2620"/><rect y="150" width="600" height="150" fill="url(#ftw1)"/><path d="M190 40h240v150H190z" fill="#1a1a1c"/><path d="M200 50h220v130H200z" fill="#e9e2cf"/>
+    <g fill="#b9ab86"><rect x="215" y="65" width="80" height="55"/><rect x="305" y="65" width="100" height="8"/><rect x="305" y="82" width="80" height="8"/><rect x="305" y="99" width="90" height="8"/></g>
+    <path d="M160 190h300l20 24H140z" fill="#2c2c30"/><rect x="480" y="150" width="56" height="100" rx="8" fill="#151517" transform="rotate(12 508 200)"/><rect x="486" y="158" width="44" height="82" rx="4" fill="#C2AD6E" transform="rotate(12 508 200)"/></svg>`,
+};
+// De foto op de tegel van een project: de eerste overzichtsfoto in de mappen, anders de eerste foto die er is.
+function projectOmslag(p) {
+  for (const s of p.submappen) { const f = s.fotos.find(f => f.overzicht || f.scherp); if (f) return f.id; }
+  for (const s of p.submappen) if (s.fotos.length) return s.fotos[0].id;
+  return null;
+}
 function renderLijst(m) {
-  const n = projecten.length;
-  m.innerHTML = `<div class="lijstkop"><div class="count">${n} ${n === 1 ? 'project' : 'projecten'}</div>
-    <span style="display:flex;gap:6px"><button class="ghost" id="haalP" style="color:var(--gold)" aria-label="${Native ? 'Project ontvangen uit bestand' : 'Project importeren uit bestand'}">${ic('terugzet')} ${Native ? 'Project ontvangen' : 'Project importeren'}</button><button class="nieuwknop" id="nieuwP">${ic('plus')} Nieuw project</button></span></div>` + (!Native && pvKan() ? '<div id="pvKaart"></div>' : '') + (n === 0
-    ? `<div class="empty"><div class="big">${ic('folderPlus')}</div><h3>Nog geen projecten</h3>Tik op "Nieuw project" en vul adres, werknummer en klant in.</div><div class="pad"></div>`
-    : backupHerinnering() + `<div class="pad" style="padding-top:4px">` + projecten.map(p => {
-        const a = p.submappen.length;
-        return `<button class="card pcard" data-open="${p.id}"><span class="fi">${ic('folder')}</span><span class="txt">
-          <div class="a">${esc(p.adres)}</div><div class="m">${esc([p.werknummer && 'Werknr. ' + p.werknummer, p.klant].filter(Boolean).join(' • '))}</div>
-          <div class="s">${projectStand(p, a)}</div></span>${ic('right')}</button>`;
-      }).join('') + '</div>');
+  const n = projecten.length, week = inmWeekAantal();
+  const tegel = (attr, cls, beeld, titel, sub) => `<button class="ftegel ${cls}" ${attr}>${beeld}<span class="fsh"></span><span class="flab"><span><b>${titel}</b><small>${sub}</small></span>${FT_PIJL}</span></button>`;
+  m.innerHTML = `<div class="fkop"><h1>Projecten</h1><span class="count">${n} ${n === 1 ? 'project' : 'projecten'}</span></div>
+    <div class="fvast">${tegel('id="nieuwP"', 'groot', FT_BEELD.nieuw, 'Nieuw project', 'Adres, werknummer en klant, dan de mappen aanvinken')}
+      ${tegel('id="naarInm"', 'klein', FT_BEELD.inmeten, 'Inmeetaanvragen', week ? `${week} deze week` : 'Adressen van de werkvoorbereiders')}
+      ${tegel(`id="haalP" aria-label="${Native ? 'Project ontvangen uit bestand' : 'Project importeren uit bestand'}"`, 'klein', FT_BEELD.ontvangen, Native ? 'Project ontvangen' : 'Project importeren', 'Van je telefoon of een collega')}</div>`
+    + (!Native && pvKan() ? '<div id="pvKaart" class="fpv"></div>' : '') + (n === 0
+    ? `<div class="empty" style="padding:40px 32px"><div class="big">${ic('folderPlus')}</div><h3>Nog geen projecten</h3>Tik op "Nieuw project" en vul adres, werknummer en klant in.</div><div class="pad"></div>`
+    : `<h2 class="fh2">Lopende projecten</h2>` + backupHerinnering() + `<div class="pad flijst" style="padding-top:0"><div class="fproj-l">` + projecten.map(p => {
+        const a = p.submappen.length, fid = projectOmslag(p), m2 = [p.werknummer && 'Werknr. ' + p.werknummer, p.klant].filter(Boolean).join(' · ');
+        return `<button class="ftegel fproj${fid ? '' : ' leeg'}" data-open="${p.id}">${fid ? `<img class="fbg" data-omslag="${fid}" alt="">` : `<span class="fleeg">${ic('folder')}</span>`}<span class="fsh"></span>
+          <span class="flab"><span><b>${esc(p.adres)}</b>${m2 ? `<small>${esc(m2)}</small>` : ''}<small class="s">${projectStand(p, a)}</small></span>${FT_PIJL}</span></button>`;
+      }).join('') + '</div></div>');
+  m.querySelectorAll('img[data-omslag]').forEach(async img => { const u = await fotoMini(img.dataset.omslag).catch(() => null); if (u) img.src = u; else img.remove(); });
   m.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { stapel = [b.dataset.open]; render(); });
   $('#nieuwP').onclick = () => projectForm();
+  $('#naarInm').onclick = () => { tab = 'inmeten'; render(); };
   koppelHerinnering(m);
   $('#haalP').onclick = () => Native ? projectOphalen() : ophalenPc();
   pvTekenKaart(); pvVerversen();
@@ -6457,7 +6533,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.28-2';
+const APP_VERSIE = '2026.12.28-3';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
