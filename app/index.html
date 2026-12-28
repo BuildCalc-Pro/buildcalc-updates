@@ -187,6 +187,32 @@ svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-widt
   .fproj .flab b { font-size: 23px; }
 }
 @media (min-width: 1100px) { .fproj-l { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Op locatie in fototegels. */
+.floc { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 140px; grid-auto-flow: dense; }
+.floc .groot { grid-column: span 2; }
+.ftegel.fmap .fklik { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; text-align: left; color: #fff; }
+.ftegel.fmap .flab b { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ftegel.fmap .flab small { font-size: 12px; }
+.ftegel.fmap.leeg { border-style: dashed; background: var(--surface); }
+.ftegel.fmap.leeg .flab b { color: var(--text); } .ftegel.fmap.leeg .flab small { color: var(--muted); }
+.ftegel .fop { color: #F5A35C; }
+.fknop { position: absolute; top: 8px; width: 44px; height: 44px; border-radius: 22px; background: rgba(12,11,8,.55); color: #fff; display: grid; place-items: center; }
+.ftegel.fmap.leeg .fknop { background: none; color: var(--muted); }
+.fknop .i { width: 20px; height: 20px; }
+.fsnel { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
+.fsk { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--surface-high); background: var(--surface); font-weight: 700; font-size: 15px; text-align: left; }
+.fsk .fic { flex: none; width: 40px; height: 40px; border-radius: 20px; border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent); display: grid; place-items: center; color: var(--a2); }
+.fsk .fic .i { width: 20px; height: 20px; }
+.fsk.goud { grid-column: 1 / -1; justify-content: center; background: var(--gold); border-color: var(--gold); color: #12110D; }
+.fsk.goud .fic { color: #12110D; border-color: rgba(18,17,13,.4); }
+@media (min-width: 720px) {
+  .floc { gap: 18px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 170px; }
+  .floc.twee .groot { grid-row: span 2; }
+  .ftegel.fmap .flab b { font-size: 26px; } .ftegel.fmap .flab small { font-size: 14px; }
+  .fsnel { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 22px; }
+  .fsk { min-height: 68px; font-size: 17px; }
+  .fsk.goud { grid-column: auto; justify-content: flex-start; }
+}
 .empty { text-align: center; padding: 64px 32px; color: var(--muted); }
 .empty .big { color: var(--gold-dark); margin-bottom: 12px; }
 .empty .big svg { width: 72px; height: 72px; stroke-width: 1.5; }
@@ -890,6 +916,11 @@ const FT_BEELD = {
     <path d="M0 150H600M200 0V300M420 0V300" stroke="#d8cfb8" stroke-width="14"/>
     <g fill="#C2AD6E"><path d="M300 60a26 26 0 0 1 26 26c0 20-26 46-26 46s-26-26-26-46a26 26 0 0 1 26-26z"/><path d="M500 180a20 20 0 0 1 20 20c0 15-20 36-20 36s-20-21-20-36a20 20 0 0 1 20-20z"/><path d="M110 190a20 20 0 0 1 20 20c0 15-20 36-20 36s-20-21-20-36a20 20 0 0 1 20-20z"/></g>
     <g fill="#3e4a3a"><circle cx="300" cy="86" r="9"/><circle cx="500" cy="200" r="7"/><circle cx="110" cy="210" r="7"/></g></svg>`,
+  stap: `<svg class="fbg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="ftb2" width="36" height="18" patternUnits="userSpaceOnUse"><rect width="36" height="18" fill="#9a5636"/><path d="M0 .75H36M0 9.75H36M18 0V9M0 9V18M36 9V18" stroke="#643521" stroke-width="1.5"/></pattern></defs>
+    <rect width="600" height="400" fill="#a9bccb"/><rect y="30" width="600" height="370" fill="url(#ftb2)"/>
+    <g fill="#f1ede2"><rect x="60" y="80" width="130" height="120"/><rect x="240" y="80" width="130" height="120"/><rect x="420" y="80" width="130" height="120"/><rect x="60" y="250" width="130" height="150"/><rect x="240" y="250" width="130" height="120"/></g>
+    <g fill="#263340"><rect x="70" y="90" width="110" height="100"/><rect x="250" y="90" width="110" height="100"/><rect x="430" y="90" width="110" height="100"/><rect x="250" y="260" width="110" height="100"/></g>
+    <rect x="70" y="260" width="110" height="140" fill="#2f4a3c"/><path d="M240 225H370" stroke="#ff3b30" stroke-width="3"/><circle cx="370" cy="225" r="6" fill="#ff3b30"/><rect x="226" y="211" width="12" height="28" rx="2" fill="#C2AD6E"/></svg>`,
   ontvangen: `<svg class="fbg" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="ftw1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b4a2e"/><stop offset="1" stop-color="#3d2a1b"/></linearGradient></defs>
     <rect width="600" height="300" fill="#2a2620"/><rect y="150" width="600" height="150" fill="url(#ftw1)"/><path d="M190 40h240v150H190z" fill="#1a1a1c"/><path d="M200 50h220v130H200z" fill="#e9e2cf"/>
     <g fill="#b9ab86"><rect x="215" y="65" width="80" height="55"/><rect x="305" y="65" width="100" height="8"/><rect x="305" y="82" width="80" height="8"/><rect x="305" y="99" width="90" height="8"/></g>
@@ -1180,15 +1211,23 @@ function renderSimpelProject(m, p) {
     return `<div class="card" style="margin-top:12px"><div style="display:flex;align-items:center;border-bottom:${dicht ? '0' : '1px solid var(--line, rgba(128,128,128,.25))'}"><button class="srij" data-groep="${g.id}" style="flex:1"><span class="sico" style="color:var(--gold)">${ic('huis')}</span><span class="t"><b>${esc(g.naam)}</b><small>${ms.length === 1 ? '1 map' : ms.length + ' mappen'} • ${fo ? aantal(fo) : 'nog geen foto'}</small></span>
       ${modus === 'kantoor' && o ? `<span class="spil open">${o} open</span>` : ''}<span class="pijl">${dicht ? '▸' : '▾'}</span></button><button class="iconbtn" data-gopt="${g.id}" aria-label="Opties straat" style="margin-right:6px">${ic('more')}</button></div>
       ${dicht ? '' : ms.map(rij).join('') + (metNieuw ? `<button class="srij" data-nieuw-in="${g.id}"><span class="t" style="color:var(--a2);font-weight:600">＋ Map in ${esc(g.naam)}</span></button>` : '')}</div>`; };
-  const nieuweStraat = `<button class="outline" id="nieuwG" style="margin-top:12px">${ic('huis')} Straat toevoegen</button>
-    ${groepen.length ? '' : '<div style="color:var(--muted);font-size:13px;margin:6px 2px 0">Voor een complex met meerdere straten: elke straat krijgt zijn eigen mappen.</div>'}`;
-  // Met straten en zonder losse mappen: geen leeg blok bovenaan, alleen een kleine knop onderaan.
-  const losBlok = groepen.length && !los.length ? '' : `<div class="label">${groepen.length ? 'LOSSE MAPPEN' : 'MAPPEN'}</div><div class="card">${los.map(rijLoc).join('')}
-      <button class="srij" id="nieuwS"><span class="t" style="color:var(--a2);font-weight:600">＋ Map toevoegen</span></button></div>`;
-  const losKnop = groepen.length && !los.length ? `<button class="ghost" id="nieuwS" style="width:100%;margin-top:8px;color:var(--a2)">＋ Losse map (niet bij een straat)</button>` : '';
-  const locatie = `<button class="primary wzstart" id="wzStart">▶ Stap voor stap inmeten</button><div style="color:var(--muted);font-size:13px;margin:6px 2px 4px;text-align:center">Per gevel: soort gevel, foto's en laseren, één ding per scherm.</div>${inmMapKeuzeHtml(p)}${losBlok}
-    ${groepen.length ? `<div class="label" style="margin-top:${losBlok ? 16 : 0}px">STRATEN</div>` : ''}${groepen.map(g => straatKaart(g, rijLoc, true)).join('')}${nieuweStraat}${losKnop}${gmSteenProjectHtml(p)}${adresRijHtml(p, true)}
-    <button class="primary" id="klaarLoc" style="margin-top:16px">✓ Klaar op locatie</button>${Native ? `<button class="outline" data-laptop style="margin-top:10px;color:var(--gold)">${ic('stuur')} Stuur naar laptop</button>` : ''}`;
+  // Op locatie in fototegels (28-12-2026): grote tegel Stap voor stap inmeten, een fototegel per map met de eigen overzichtsfoto,
+  // een lege tegel voor een map zonder foto (tik = overzichtsfoto maken) en snelknoppen onderaan.
+  const omslagVan = s => (s.fotos.find(f => f.overzicht || f.scherp) || s.fotos[0])?.id;
+  const knopjes = s => `${s.fotos.length ? `<button class="fknop" data-cam="${s.id}" aria-label="Foto in ${esc(s.naam)}" style="right:58px">${ic('camera')}</button>` : ''}<button class="fknop" data-mopt="${s.id}" aria-label="Opties ${esc(s.naam)}" style="right:8px">${ic('more')}</button>`;
+  const tegelLoc = s => { const fid = omslagVan(s);
+    if (!fid) return `<div class="ftegel fmap leeg"><button class="fklik" data-cam="${s.id}"><span class="fleeg">${ic('camera')}</span>
+      <span class="flab"><span><b>${esc(s.naam)}</b><small>Nog geen foto. Tik om de overzichtsfoto te maken</small></span></span></button>${knopjes(s)}</div>`;
+    const sub = aantal(s.fotos.length) + (s.inmeet?.klaar ? ' · ✓ stappenplan' : wzMist(s).length ? ' · <span class="fop">stenen nog meten</span>' : '');
+    return `<div class="ftegel fmap"><button class="fklik" data-sub="${s.id}"><img class="fbg" data-omslag="${fid}" alt=""><span class="fsh"></span>
+      <span class="flab"><span><b>${esc(s.naam)}</b><small>${sub}</small></span></span></button>${knopjes(s)}</div>`; };
+  const snel = (attr, icoon, tekst, extra = '') => `<button class="fsk${extra}" ${attr}><span class="fic">${ic(icoon)}</span><span>${tekst}</span></button>`;
+  const locatie = `<div class="floc${los.length >= 2 ? ' twee' : ''}"><button class="ftegel groot" id="wzStart">${FT_BEELD.stap}<span class="fsh"></span>
+      <span class="flab"><span><b>Stap voor stap inmeten</b><small>Per gevel: foto's en laseren, één ding per scherm</small></span>${FT_PIJL}</span></button>${los.map(tegelLoc).join('')}</div>
+    ${inmMapKeuzeHtml(p)}${groepen.length ? `<div class="label" style="margin-top:16px">STRATEN</div>` : ''}${groepen.map(g => straatKaart(g, rijLoc, true)).join('')}
+    <div class="fsnel">${snel('id="nieuwS"', 'plus', groepen.length && !los.length ? 'Losse map' : 'Map toevoegen')}${snel('id="nieuwG"', 'huis', 'Straat toevoegen')}
+      ${Native ? snel('data-laptop', 'stuur', 'Stuur naar laptop') : ''}${snel('id="klaarLoc"', 'check', 'Klaar op locatie', ' goud')}</div>
+    ${gmSteenProjectHtml(p)}${adresRijHtml(p, true)}`;
   const kantoor = `<div class="label">MAPPEN${open ? ` · NOG ${open} UITWERKEN` : ' · ALLES UITGEWERKT ✓'}</div>${los.length || !groepen.length ? `<div class="card">${los.map(rijKan).join('')}</div>` : ''}
     ${groepen.map(g => straatKaart(g, rijKan, false)).join('')}${gmSteenProjectHtml(p)}${adresRijHtml(p)}
     ${nmAlle.length ? `<div class="label">CONTROLE</div>${nietMeeHtml(nmAlle, x => `data-foto-open="${x.s.id}:${x.fi}"`)}` : ''}
@@ -1203,6 +1242,7 @@ function renderSimpelProject(m, p) {
       <div class="seg groot"><button data-modus="locatie" class="${modus === 'locatie' ? 'on' : ''}">Op locatie</button><button data-modus="kantoor" class="${modus === 'kantoor' ? 'on' : ''}">Op kantoor${open ? ` (${open})` : ''}</button></div>
       ${modus === 'locatie' ? locatie : kantoor}</div>`;
   m.querySelectorAll('img[data-foto]').forEach(async img => { const u = await fotoMini(img.dataset.foto); if (u) img.src = u; });
+  m.querySelectorAll('img[data-omslag]').forEach(async img => { const u = await fotoMini(img.dataset.omslag).catch(() => null); if (u) img.src = u; else img.remove(); });
   $('#terug').onclick = () => { stapel = []; render(); };
   $('#pmenu').onclick = () => projectMenu(p);
   gmSteenProjectKoppel(m, p);
@@ -6533,7 +6573,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.28-3';
+const APP_VERSIE = '2026.12.28-4';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
