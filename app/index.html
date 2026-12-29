@@ -3956,6 +3956,7 @@ const ASTRA_EXTRA = {
   gevel: `Balcony brackets or consoles, balcony slabs or floors, balcony railings and balustrades are NOT frames and NOT boeideel: leave them out. A boeideel is only the fascia board along a roof edge or dormer.
 For a sloped gable edge, only give a daklijst if there is a painted board along it, with the box tight around that board, not around the sky or the roof.
 French balconies (a small railing in front of a door or window) do not change the frame: give the frame behind it as one raamstel or deurstel.
+A boeideel, daklijst, latei or waterslag that runs on is ONE part, also where it has a joint: give it as one box over its full length.
 Give every separate painted panel (paneel) as its own box. A band of panels above or between windows is often split by joints or by a panel that runs on upwards: give each piece separately, not one box over the whole width, and give a tall panel its full height.
 Check the whole photo, also near the left and right edges and low down behind bikes, bins or cars: every window and door frame counts, also small ones.`,
   kozijn: `Ignore railings, balcony brackets and curtains in front of the frame. Count stijlen and dorpels of the frame itself.`,
@@ -4035,7 +4036,7 @@ async function astraStart(opnieuw = false) {
     for (const o of d.onderdelen || []) { const b = astraBox(o.box_2d); if (!b) continue;
       voorstel.push({ id: nieuwId(), type: o.type, conf: Math.max(0, Math.min(1, +o.confidence || 0)), opm: String(o.opmerking || '').slice(0, 200), quad: quad(b), box: b,
         vakken: (o.vakken || []).map(v => ({ type: v.type, b: astraBox(v.box_2d) })).filter(v => v.b).map(v => ({ type: v.type, quad: quad(v.b) })), status: 'open' }); }
-    astraOntdubbel(voorstel);
+    astraOntdubbel(voorstel); astraVoegLang(voorstel, quad);
     // Opnieuw rekenen: een kozijn dat al ingezoomd was (zelfde soort, grotendeels dezelfde plek) houdt die indeling; dat kost niets.
     for (const v of voorstel) { const o = (f.astra?.voorstel || []).find(o => o.indeel && o.type === v.type && astraOverlap(o.box, v.box) > .8);
       if (o) { const I = astraKopie(o.indeel, o.quad, v.quad); if (I) { v.indeel = I; if (o.indeelVan) { v.indeelVan = o.indeelVan; if (o.gespiegeld) v.gespiegeld = true; } } } }
@@ -4057,6 +4058,17 @@ async function astraStart(opnieuw = false) {
 }
 const astraOverlap = (a, b) => { const opp = r => Math.max(0, r[2] - r[0]) * Math.max(0, r[3] - r[1]), x = [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
   return opp(x) / Math.max(1, Math.max(opp(a), opp(b))); };
+// Een boeideel, daklijst, latei of waterslag die doorloopt maar door een naad in stukken kwam: weer één voorstel.
+// Zelfde soort, op dezelfde hoogte (de helft of meer overlap) en hooguit een smalle kier ertussen (ook een kopse kant aan het eind).
+function astraVoegLang(voorstel, quad) {
+  const paar = () => { for (const a of voorstel) for (const b of voorstel) {
+    if (a === b || !ASTRA_LANG[a.type] || a.type !== b.type) continue;
+    const A = a.box, B = b.box, hoog = Math.min(A[3], B[3]) - Math.max(A[1], B[1]), kier = Math.max(A[0], B[0]) - Math.min(A[2], B[2]);
+    if (hoog >= .5 * Math.min(A[3] - A[1], B[3] - B[1]) && kier <= 15) return [a, b]; } return null; };
+  for (let p = paar(); p; p = paar()) { const [a, b] = p, A = a.box, B = b.box;
+    a.box = [Math.min(A[0], B[0]), Math.min(A[1], B[1]), Math.max(A[2], B[2]), Math.max(A[3], B[3])]; a.quad = quad(a.box);
+    a.conf = Math.max(a.conf, b.conf); a.vakken = []; voorstel.splice(voorstel.indexOf(b), 1); }
+}
 // Dubbele voorstellen (zelfde soort, grotendeels op dezelfde plek, bijv. bij een schuin dak): alleen de zekerste blijft.
 function astraOntdubbel(voorstel) {
   const opp = b => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]), stel = v => !ASTRA_LANG[v.type];
@@ -6585,7 +6597,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.29-2';
+const APP_VERSIE = '2026.12.29-3';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
