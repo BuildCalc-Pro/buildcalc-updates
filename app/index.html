@@ -4299,7 +4299,9 @@ function astraNeem(v, stil = false) {
   const naam = astraNaam(v), lang = !!ASTRA_LANG[v.type], L = volgendeLetter(f);
   nieuwOnderdeel(f, L, `${naam} ${volgNr(f, naam)}`); const o = mpOndOp(f, L);
   o.bestek = BINNEN.test(String(s.naam || '').toLowerCase()) ? 'ONI' : 'ONB'; o.astra = true;
-  const c = astraCode(s, naam, o.bestek); if (c) o.codes = [{ code: c, bestek: o.bestek }]; else delete o.codes;
+  // Daklijst en boeideel: de code volgt de gemeten hoogte van de voorkant (tot 30 cm per m1, daarboven per m²), zie tcKantCode.
+  if (TC_KANT[naam]) { o.kantKlasse = true; delete o.codes; }
+  else { const c = astraCode(s, naam, o.bestek); if (c) o.codes = [{ code: c, bestek: o.bestek }]; else delete o.codes; }
   const mk = extra => ({ id: nieuwId(), fotoId: f.id, iw: MP.ow, ih: MP.oh, a: [0, 0], b: [0, 0], soort: 'Kozijn', ...extra });
   if (lang) {
     const [tl, tr, br, bl] = v.quad, m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], bb = v.quad.map(mpNaarBeeld), staand = Math.abs(bb[3][1] - bb[0][1]) > Math.abs(bb[1][0] - bb[0][0]);
@@ -6608,7 +6610,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.29-4';
+const APP_VERSIE = '2026.12.29-5';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -9343,7 +9345,24 @@ const nietMeeHtml = (lijst, attr) => !lijst.length ? '' : `<div class="card" sty
   <div style="font-weight:700;margin-bottom:4px;color:#FFA726">⚠ Dit telt nog niet mee (${lijst.length})</div>
   <div style="color:var(--muted);font-size:13px;margin-bottom:4px">Tik op een regel om de foto te openen.</div>
   ${lijst.map(x => `<button class="ghost" ${attr(x)} style="display:block;width:100%;text-align:left;padding:4px 2px;font-size:13px;color:var(--text)"><b>${esc(x.waar)}</b>: ${esc(x.tekst)}</button>`).join('')}</div>`;
+// Daklijst en boeideel per kant: tot 30 cm hoog per m1 naar maat (025 A1 < 10, A2 10-20, A3 20-30 cm), vanaf 30 cm per m²
+// (daklijst 025 DL, boeideel 025 A). De hoogte is de staande lasermaat op het onderdeel. Zonder die maat geen code (niet gokken).
+const TC_KANT = { Daklijst: '025 DL', Boeideel: '025 A' };
+function tcKantCode(f, o) {
+  const k = kozijnMaten(f, o.letter), H = k?.H > 0 ? k.H : null, m2 = TC_KANT[soortDeel(o).replace(/\s+\d+$/, '')] || '025 A';
+  if (H == null) return { code: '', noot: 'meet de hoogte van de voorkant' };
+  return { code: H < .10 ? '025 A1' : H < .20 ? '025 A2' : H < .30 ? '025 A3' : m2, m2: H >= .30, H, B: k.B };
+}
 function tcVanOnderdeel(f, o, c) {
+  // Daklijst/boeideel zonder zelf gekozen code: de code volgt de hoogte van de voorkant.
+  const kant = o.kantKlasse && !c.code ? tcKantCode(f, o) : null; if (kant) c = { ...c, code: kant.code };
+  const r = tcVanOnderdeel0(f, o, c);
+  // Lengte = de liggende maat. Per m1: strekkend = die lengte. Per m²: lengte × hoogte van de voorkant.
+  if (kant?.code) Object.assign(r, kant.m2 ? { b: String(cmOp(kant.B)), h: String(cmOp(kant.H)), st: '' } : { b: String(cmOp(kant.B)), h: '', st: String(cmOp(kant.B)) });
+  if (kant?.noot) r.oms = `${r.oms} (${kant.noot})`;
+  return r;
+}
+function tcVanOnderdeel0(f, o, c) {
   const [code = '', type = ''] = String(c.code || '').trim().toUpperCase().split(/\s+/);
   const eigen = f.lijnen.filter(l => !l.ref && !l.zelfde && (l.kozijn || null) === o.letter);
   const hor = eigen.find(l => l.richting === 'horizontaal' && l.maat != null), ver = eigen.find(l => l.richting === 'verticaal' && l.maat != null);
