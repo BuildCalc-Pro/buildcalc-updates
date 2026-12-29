@@ -3956,6 +3956,7 @@ const ASTRA_EXTRA = {
   gevel: `Balcony brackets or consoles, balcony slabs or floors, balcony railings and balustrades are NOT frames and NOT boeideel: leave them out. A boeideel is only the fascia board along a roof edge or dormer.
 For a sloped gable edge, only give a daklijst if there is a painted board along it, with the box tight around that board, not around the sky or the roof.
 French balconies (a small railing in front of a door or window) do not change the frame: give the frame behind it as one raamstel or deurstel.
+Give every separate painted panel (paneel) as its own box. A band of panels above or between windows is often split by joints or by a panel that runs on upwards: give each piece separately, not one box over the whole width, and give a tall panel its full height.
 Check the whole photo, also near the left and right edges and low down behind bikes, bins or cars: every window and door frame counts, also small ones.`,
   kozijn: `Ignore railings, balcony brackets and curtains in front of the frame. Count stijlen and dorpels of the frame itself.`,
 };
@@ -4036,8 +4037,8 @@ async function astraStart(opnieuw = false) {
         vakken: (o.vakken || []).map(v => ({ type: v.type, b: astraBox(v.box_2d) })).filter(v => v.b).map(v => ({ type: v.type, quad: quad(v.b) })), status: 'open' }); }
     astraOntdubbel(voorstel);
     // Opnieuw rekenen: een kozijn dat al ingezoomd was (zelfde soort, grotendeels dezelfde plek) houdt die indeling; dat kost niets.
-    for (const v of voorstel) { const o = (f.astra?.voorstel || []).find(o => o.indeel && !o.indeelVan && o.type === v.type && astraOverlap(o.box, v.box) > .8);
-      if (o) { const I = astraKopie(o.indeel, o.quad, v.quad); if (I) v.indeel = I; } }
+    for (const v of voorstel) { const o = (f.astra?.voorstel || []).find(o => o.indeel && o.type === v.type && astraOverlap(o.box, v.box) > .8);
+      if (o) { const I = astraKopie(o.indeel, o.quad, v.quad); if (I) { v.indeel = I; if (o.indeelVan) { v.indeelVan = o.indeelVan; if (o.gespiegeld) v.gespiegeld = true; } } } }
     // Opnieuw rekenen: wat al als onderdeel op de foto staat (meer dan de helft overlap) is al overgenomen, anders komt het dubbel.
     // Kozijnen die je zelf aanwees (+ Gemist kozijn) en nog niet overnam: blijven, tenzij Astra ze nu zelf vond.
     for (const o of f.astra?.voorstel || []) if (o.gewezen && o.status === 'open' && !voorstel.some(v => !ASTRA_LANG[v.type] && astraOverlap(o.box, v.box) > .5)) voorstel.push(o);
@@ -4068,7 +4069,7 @@ function astraOntdubbel(voorstel) {
 // Meteen na het voorstel kijkt Astra ingezoomd naar elk kozijn (stijlen, regels, draairamen, deuren), één voor één.
 // Zo zie je de indeling al bij het voorstel, vóór Overnemen. Het antwoord staat bij het voorstel (v.indeel, in punten op de foto).
 const ASTRA_ZOOM = { f: null, loopt: false, bezig: new Set(), tegelijk: 4 };
-const astraZoomTeDoen = f => (f.astra?.voorstel || []).filter(v => v.status === 'open' && !ASTRA_LANG[v.type]);
+const astraZoomTeDoen = f => (f.astra?.voorstel || []).filter(v => v.status === 'open' && ASTRA_ZOOMSOORT[v.type]);
 // Voortgang voor de balk: hoeveel kozijn-voorstellen zijn al ingezoomd, hoeveel lopen, hoeveel mislukten.
 function astraZoomStand(f) {
   const a = astraZoomTeDoen(f); if (!a.length) return null;
@@ -4095,22 +4096,29 @@ function astraBuiten(s, f) {
     if (v.buiten) n++; }
   return n;
 }
-// Waar de draaiende delen zitten (L, M, R in het kozijn), uit de eerste blik. Leeg als Astra er geen zag.
+// Waar de draaiende delen zitten (0 = links, 1 = rechts in het kozijn), gemiddeld, uit de eerste blik. null als Astra er geen zag.
 function astraDraaiKant(v) {
-  const xs = v.quad.map(p => p[0]), x0 = Math.min(...xs), w = Math.max(...xs) - x0; if (!(w > 0)) return '';
-  return [...new Set(v.vakken.filter(k => /draai|klep|val|deur|schuif/.test(k.type)).map(k => { const c = (k.quad.reduce((a, p) => a + p[0], 0) / 4 - x0) / w; return c < .4 ? 'L' : c > .6 ? 'R' : 'M'; }))].sort().join('');
+  const xs = v.quad.map(p => p[0]), x0 = Math.min(...xs), w = Math.max(...xs) - x0; if (!(w > 0)) return null;
+  const c = v.vakken.filter(k => /draai|klep|val|deur|schuif/.test(k.type)).map(k => (k.quad.reduce((a, p) => a + p[0], 0) / 4 - x0) / w);
+  return c.length ? c.reduce((a, t) => a + t, 0) / c.length : null;
 }
+// Alleen kozijnen met glas en deuren krijgen een indeling; een dicht paneel of 'overig' (bijv. een kast of cassette) niet.
+const ASTRA_ZOOMSOORT = { raamstel: 1, deurstel: 1, pui: 1, dakkapel: 1 };
+// Gelijk ('zelfde'), elkaars spiegelbeeld ('spiegel': draairaam links bij het ene, rechts bij het andere) of niet (false).
+// De vakken uit de eerste (grove) blik verschillen vaak tussen gelijke ramen; alleen een duidelijk verschil telt.
 function astraGelijk(a, b) {
-  // De vakken uit de eerste (grove) blik verschillen vaak tussen gelijke ramen. Alleen een duidelijk verschil telt:
-  // een draairaam of deur aan de andere kant (gespiegeld), of 2 vakken of meer verschil.
-  const ka = astraDraaiKant(a), kb = astraDraaiKant(b);
-  if (a === b || a.type !== b.type || a.apart || b.apart || (ka && kb && ka !== kb) || (a.vakken.length && b.vakken.length && Math.abs(a.vakken.length - b.vakken.length) > 1)) return false;
+  if (a === b || a.type !== b.type || a.apart || b.apart || (a.vakken.length && b.vakken.length && Math.abs(a.vakken.length - b.vakken.length) > 2)) return false;
   const [wa, ha] = astraMaat(a), [wb, hb] = astraMaat(b); if (!wa || !ha || !wb || !hb) return false;
   const r = (wa / ha) / (wb / hb), o = (wa * ha) / (wb * hb);
-  return r > .9 && r < 1.11 && o > .6 && o < 1.67;
+  if (!(r > .9 && r < 1.11 && o > .6 && o < 1.67)) return false;
+  const ka = astraDraaiKant(a), kb = astraDraaiKant(b);
+  if (ka === null || kb === null || Math.abs(ka - kb) < .2) return 'zelfde';
+  if (Math.abs(ka - (1 - kb)) < .15 && (ka - .5) * (kb - .5) < 0) return 'spiegel';
+  return false;
 }
-// De indeling van kozijn 'van' via de 4 hoeken op kozijn 'naar' leggen.
-function astraKopie(I, van, naar) {
+// De indeling van kozijn 'van' via de 4 hoeken op kozijn 'naar' leggen (gespiegeld: links en rechts omgewisseld).
+function astraKopie(I, van, naar, spiegel = false) {
+  if (spiegel) van = [van[1], van[0], van[3], van[2]];
   const W = MP?.ow || 1000, H = MP?.oh || 1000, px = q => q.map(([x, y]) => [x * W, y * H]), M = homografie(px(van), px(naar)); if (!M) return null;
   const p = q => { if (!q) return q; const [x, y] = hPunt(M, q[0] * W, q[1] * H); return [x / W, y / H]; };
   return { bk: I.bk ? I.bk.map(p) : null, stijlen: I.stijlen.map(l => l.map(p)), dorpels: I.dorpels.map(l => l.map(p)), vakken: I.vakken.map(k => ({ type: k.type, quad: k.quad.map(p) })) };
@@ -4120,7 +4128,8 @@ function astraDeelUit(f) {
   const a = astraZoomTeDoen(f), eigen = a.filter(v => v.indeel && !v.indeelVan); let n = 0;
   for (const w of a) { if (w.indeel || ASTRA_ZOOM.bezig.has(w.id)) continue;
     const v = eigen.find(v => astraGelijk(v, w)); if (!v) continue;
-    const I = astraKopie(v.indeel, v.quad, w.quad); if (I) { w.indeel = I; w.indeelVan = v.id; delete w.zoomFout; n++; } }
+    const sp = astraGelijk(v, w) === 'spiegel', I = astraKopie(v.indeel, v.quad, w.quad, sp);
+    if (I) { w.indeel = I; w.indeelVan = v.id; if (sp) w.gespiegeld = true; else delete w.gespiegeld; delete w.zoomFout; n++; } }
   return n;
 }
 // Hoeveel kozijnen Astra nog zelf moet bekijken (één per groep gelijke kozijnen) en wat dat ongeveer kost.
@@ -4421,9 +4430,9 @@ function astraBalk(bk) {
   const tw = astraTwijfel(s, f, v), magNeem = !tw.length || A.ok;
   const I = v.indeel, nv = I ? I.vakken.length : v.vakken.length;
   const vk = (nv ? ` · ${nv} ${nv === 1 ? 'vak' : 'vakken'}` : '') + (I ? ` · ${I.stijlen.length} ${I.stijlen.length === 1 ? 'stijl' : 'stijlen'}, ${I.dorpels.length} ${I.dorpels.length === 1 ? 'regel' : 'regels'}`
-    : ASTRA_LANG[v.type] ? '' : ASTRA_ZOOM.bezig.has(v.id) ? ' · Astra zoomt in…' : v.zoomFout ? ` · inzoomen mislukt: ${v.zoomFout}` : ASTRA_ZOOM.loopt ? ' · indeling volgt' : ' · nog niet ingezoomd')
-    + (I && v.indeelVan ? ' · overgenomen van een gelijk kozijn' : '');
-  const zk = ASTRA_LANG[v.type] || ASTRA_ZOOM.loopt || !astraKlaar() ? '' : I && v.indeelVan ? `<button class="mptc" id="astraapart" title="Klopt de overgenomen indeling niet? Astra bekijkt dit kozijn apart">Apart bekijken (± ${astraGeld(astraZoomSchatting(f).prijs)})</button>`
+    : !ASTRA_ZOOMSOORT[v.type] ? '' : ASTRA_ZOOM.bezig.has(v.id) ? ' · Astra zoomt in…' : v.zoomFout ? ` · inzoomen mislukt: ${v.zoomFout}` : ASTRA_ZOOM.loopt ? ' · indeling volgt' : ' · nog niet ingezoomd')
+    + (I && v.indeelVan ? ` · overgenomen van een ${v.gespiegeld ? 'gespiegeld' : 'gelijk'} kozijn` : '');
+  const zk = !ASTRA_ZOOMSOORT[v.type] || ASTRA_ZOOM.loopt || !astraKlaar() ? '' : I && v.indeelVan ? `<button class="mptc" id="astraapart" title="Klopt de overgenomen indeling niet? Astra bekijkt dit kozijn apart">Apart bekijken (± ${astraGeld(astraZoomSchatting(f).prijs)})</button>`
     : !I && !v.zoomFout && astraZoomKnop(f) ? astraZoomKnop(f) : !I ? `<button class="mptc" id="astraapart">${v.zoomFout ? 'Opnieuw inzoomen' : 'Inzoomen'} (± ${astraGeld(astraZoomSchatting(f).prijs)})</button>` : '';
   bk.innerHTML = `<div class="idwrap"><div class="mphint">${astraZoomTekst(f) ? `<span style="color:var(--muted)">✦ ${esc(astraZoomTekst(f).slice(3))}</span><br>` : ''}<b>✦ ${esc(astraNaam(v))}</b> <span style="color:var(--muted)">${Math.round(v.conf * 100)}%${vk}</span>${v.opm ? ` · ${esc(v.opm)}` : ''}
       ${tw.length ? `<br><span style="color:#FF8A50">Twijfel: ${esc(tw.join(', '))}.</span> <label style="white-space:nowrap"><input type="checkbox" id="astraok" ${A.ok ? 'checked' : ''} style="width:auto;margin:0 4px 0 0;vertical-align:middle"> Gecontroleerd</label>` : ''}</div>
@@ -6576,7 +6585,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.29-1';
+const APP_VERSIE = '2026.12.29-2';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
