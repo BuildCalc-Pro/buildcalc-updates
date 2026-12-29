@@ -3483,7 +3483,7 @@ function mpVierKlaar(pts) {
 // Na de 4 hoeken van het stel tik je één keer op elke stijl (staand) en regel (liggend). De vakken ontstaan vanzelf als
 // delen (A1, A2…). Daarna kies je een soort (Draairaam, Deur…) en tik je de vakken die zo zijn, net als met een kwast.
 // De lijnen staan in de maat van het stel (0..1, perspectief via de 4 hoeken): st.indeling.d = [{ r: 'v'|'h', at, a, b }].
-const ID_SOORTEN = ['Vast raam', 'Draairaam', 'Paneel', 'Deur'];
+const ID_SOORTEN = ['Vast raam', 'Draairaam', 'Dichte klep', 'Paneel', 'Deur'];
 const idAan = () => !!(MP?.indeel && MP.indeel.fid === MP.f?.id && mpOndOp(MP.f, MP.indeel.L));
 const idIsStel = o => !!o && !o.in && !isWand(o) && /^(Deurstel|Raamstel|Kozijn)\b/.test(o.naam || '');
 const idStandaard = st => /^Deurstel\b/.test(st.naam || '') ? 'Deur' : 'Vast raam';
@@ -3660,7 +3660,7 @@ function idSvg(W, H0, zs) {
     const hk = [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], m = P((u0 + u1) / 2, (v0 + v1) / 2);
     const kl = sd === 'Deur' ? 'rgba(160,100,60,.45)' : sd === 'Paneel' ? 'rgba(200,200,200,.4)' : sd === 'Vast raam' ? 'rgba(120,180,230,.18)' : 'rgba(255,213,79,.28)';
     uit += `<polygon points="${pts(hk)}" fill="${kl}" stroke="rgba(255,255,255,.6)" stroke-width="${1 / zs}" pointer-events="none"/>`;
-    if (/raam/i.test(sd) && sd !== 'Vast raam') { const tip = sd === 'Klepraam' ? [hk[0], P((u0 + u1) / 2, v1), hk[1]] : sd === 'Valraam' ? [hk[3], P((u0 + u1) / 2, v0), hk[2]] : [hk[0], P(u1, (v0 + v1) / 2), hk[3]];
+    if ((/raam/i.test(sd) && sd !== 'Vast raam') || sd === 'Dichte klep') { const tip = sd === 'Klepraam' || sd === 'Dichte klep' ? [hk[0], P((u0 + u1) / 2, v1), hk[1]] : sd === 'Valraam' ? [hk[3], P((u0 + u1) / 2, v0), hk[2]] : [hk[0], P(u1, (v0 + v1) / 2), hk[3]];
       uit += `<polyline points="${pts(tip)}" fill="none" stroke="#fff" stroke-width="${1.6 / zs}" stroke-dasharray="${6 / zs} ${4 / zs}" pointer-events="none"/>`; }
     const t = `${fotoLetter(o.letter)} ${sd}`, fs = 13 / zs;
     uit += `<text x="${m[0]}" y="${m[1]}" dy="${fs * .35}" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="${3 / zs}" paint-order="stroke" font-size="${fs}" font-weight="700" pointer-events="none">${esc(t)}</text>`; }
@@ -3941,10 +3941,12 @@ function mpGevelMaat(s, f, r) {
 // Het voorstel wordt bij de foto bewaard (f.astra): nog eens openen of herberekenen kost geen nieuwe vraag.
 // Per voorstel: Overnemen (wordt een gewoon onderdeel met 4 hoeken, stijlen, regels en vakken) of Geen onderdeel.
 const ASTRA_VERSIE = 'astra-2';
+// Kenmerk van de aanwijzingen (ASTRA_EXTRA): verandert een aanwijzing, dan gebruikt de app geen oude (bewaarde) antwoorden meer.
+const astraAanw = () => { const t = JSON.stringify(ASTRA_EXTRA); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) >>> 0; return h.toString(36); };
 const ASTRA_TWIJFEL = .6;
 const ASTRA_STEL = { raamstel: 'Raamstel', deurstel: 'Deurstel', pui: 'Kozijn', dakkapel: 'Dakkapel', paneel: 'Paneel', overig: 'Kozijn' };
 const ASTRA_LANG = { latei: 'Latei', waterslag: 'Waterslag', boeideel: 'Boeideel', daklijst: 'Daklijst' };
-const ASTRA_VAK = { 'vast glas': 'Vast raam', bovenlicht: 'Vast raam', schuifraam: 'Vast raam', draairaam: 'Draairaam', klepraam: 'Klepraam', valraam: 'Valraam',
+const ASTRA_VAK = { 'vast glas': 'Vast raam', bovenlicht: 'Vast raam', schuifraam: 'Vast raam', draairaam: 'Draairaam', klepraam: 'Klepraam', valraam: 'Valraam', 'dichte klep': 'Dichte klep',
   deur: 'Deur', paneel: 'Paneel', borstwering: 'Paneel', ventilatierooster: 'Paneel' };
 // Code als er op deze gevel nog geen gelijk onderdeel met een code is (zelfde als het prototype).
 const ASTRA_CODE = { Raamstel: '001 N', Deurstel: '001 N', Kozijn: '001 N', Dakkapel: '001 N', Paneel: '012 A', Latei: '240 A2', Waterslag: '246 W3', Boeideel: '025 A2', Daklijst: '025 A2' };
@@ -3953,13 +3955,15 @@ const astraKlaar = () => INM.cfg.soort === 'supabase' && /^https:\/\//.test(Stri
 
 // Extra aanwijzingen die de app meestuurt (de functie astra-2 plakt ze achter zijn eigen opdracht; astra-1 negeert ze).
 const ASTRA_EXTRA = {
-  gevel: `Balcony brackets or consoles, balcony slabs or floors, balcony railings and balustrades are NOT frames and NOT boeideel: leave them out. A boeideel is only the fascia board along a roof edge or dormer.
-For a sloped gable edge, only give a daklijst if there is a painted board along it, with the box tight around that board, not around the sky or the roof.
+  gevel: `Balcony brackets or consoles, balcony slabs or floors, balcony railings and balustrades are NOT frames and NOT boeideel: leave them out.
+Roof edge boards: the painted board or trim along a flat roof (the horizontal top edge of the facade) is a daklijst. Along a sloped roof edge or around a dormer it is a boeideel. Only give one if there is a painted board, with the box tight around that board, not around the sky or the roof.
 French balconies (a small railing in front of a door or window) do not change the frame: give the frame behind it as one raamstel or deurstel.
 A boeideel, daklijst, latei or waterslag that runs on is ONE part, also where it has a joint: give it as one box over its full length.
-Give every separate painted panel (paneel) as its own box. A band of panels above or between windows is often split by joints or by a panel that runs on upwards: give each piece separately, not one box over the whole width, and give a tall panel its full height.
+Give every separate painted panel (paneel) as its own box. A paneel ends where its board or frame really ends, not at a joint in the middle of one board. When a panel between two windows runs on upwards to the daklijst, it is one tall panel over its full height, and the panels left and right of it (for example above the windows) are separate panels that end against that tall panel.
 Check the whole photo, also near the left and right edges and low down behind bikes, bins or cars: every window and door frame counts, also small ones.`,
-  kozijn: `Ignore railings, balcony brackets and curtains in front of the frame. Count stijlen and dorpels of the frame itself.`,
+  kozijn: `Ignore railings, balcony brackets and curtains in front of the frame. Count stijlen and dorpels of the frame itself.
+A closed hatch or shutter without glass (luik) that can open, with its own sash frame and hinges or a handle, is an opening part: give it as klepraam (tilts) or draairaam (turns), never as paneel or vast glas. Only a fixed closed infill without hinges stays paneel.
+For every such closed klepraam or draairaam WITHOUT glass, start the opmerking with DICHT: and the numbers of those vakken in your vakken list, counting from 1, for example "DICHT: 2, 5." Leave DICHT out when every opening part has glass.`,
 };
 async function astraVraag(stap, beeld, status, extra = '') {
   if (!astraKlaar()) throw new Error('Astra werkt via je Supabase-koppeling. Zet eerst bij Instellingen > Inmeetaanvragen de koppeling op Supabase, en zet daar de Astra-functie bij.');
@@ -4014,7 +4018,7 @@ async function astraStart(opnieuw = false) {
   const s = MP.s, f = MP.f; if (MP.astra?.bezig) return;
   MP.vier = null; MP.indeel = null; MP.lijnAan = false; MP.sel = null;
   const beeld = await astraBeeld(); if (!beeld || !MP || MP.f !== f) return toast('De foto is nog niet geladen.');
-  const key = (await astraHash(beeld)) + ':' + ASTRA_VERSIE;
+  const key = (await astraHash(beeld)) + ':' + ASTRA_VERSIE + ':' + astraAanw();
   // Er is al een voorstel bij deze foto: vragen of je dat wilt zien of Astra opnieuw laat rekenen (vroeger koos de app stil het bewaarde,
   // en ↻ stond alleen in de lijst, dus een nieuwe berekening was moeilijk te vinden).
   if (f.astra?.voorstel && !opnieuw && (f.astra.key === key || f.astra.voorstel.some(v => v.status !== 'open'))) {
@@ -4038,8 +4042,9 @@ async function astraStart(opnieuw = false) {
         vakken: (o.vakken || []).map(v => ({ type: v.type, b: astraBox(v.box_2d) })).filter(v => v.b).map(v => ({ type: v.type, quad: quad(v.b) })), status: 'open' }); }
     astraOntdubbel(voorstel); astraVoegLang(voorstel, quad);
     // Opnieuw rekenen: een kozijn dat al ingezoomd was (zelfde soort, grotendeels dezelfde plek) houdt die indeling; dat kost niets.
-    for (const v of voorstel) { const o = (f.astra?.voorstel || []).find(o => o.indeel && o.type === v.type && astraOverlap(o.box, v.box) > .8);
-      if (o) { const I = astraKopie(o.indeel, o.quad, v.quad); if (I) { v.indeel = I; if (o.indeelVan) { v.indeelVan = o.indeelVan; if (o.gespiegeld) v.gespiegeld = true; } } } }
+    // Alleen als de aanwijzingen sindsdien niet veranderd zijn: anders zoomt Astra opnieuw in met de nieuwe aanwijzingen.
+    for (const v of voorstel) { const o = (f.astra?.voorstel || []).find(o => o.indeel && o.aanw === astraAanw() && o.type === v.type && astraOverlap(o.box, v.box) > .8);
+      if (o) { const I = astraKopie(o.indeel, o.quad, v.quad); if (I) { v.indeel = I; v.aanw = o.aanw; if (o.indeelVan) { v.indeelVan = o.indeelVan; if (o.gespiegeld) v.gespiegeld = true; } } } }
     // Opnieuw rekenen: wat al als onderdeel op de foto staat (meer dan de helft overlap) is al overgenomen, anders komt het dubbel.
     // Kozijnen die je zelf aanwees (+ Gemist kozijn) en nog niet overnam: blijven, tenzij Astra ze nu zelf vond.
     for (const o of f.astra?.voorstel || []) if (o.gewezen && o.status === 'open' && !voorstel.some(v => !ASTRA_LANG[v.type] && astraOverlap(o.box, v.box) > .5)) voorstel.push(o);
@@ -4141,7 +4146,7 @@ function astraDeelUit(f) {
   for (const w of a) { if (w.indeel || ASTRA_ZOOM.bezig.has(w.id)) continue;
     const v = eigen.find(v => astraGelijk(v, w)); if (!v) continue;
     const sp = astraGelijk(v, w) === 'spiegel', I = astraKopie(v.indeel, v.quad, w.quad, sp);
-    if (I) { w.indeel = I; w.indeelVan = v.id; if (sp) w.gespiegeld = true; else delete w.gespiegeld; delete w.zoomFout; n++; } }
+    if (I) { w.indeel = I; w.indeelVan = v.id; w.aanw = v.aanw; if (sp) w.gespiegeld = true; else delete w.gespiegeld; delete w.zoomFout; n++; } }
   return n;
 }
 // Hoeveel kozijnen Astra nog zelf moet bekijken (één per groep gelijke kozijnen) en wat dat ongeveer kost.
@@ -4186,7 +4191,7 @@ async function astraZoomEen(f, v) {
   const bb = v.quad.map(mpNaarBeeld), xs = bb.map(p => p[0]), ys = bb.map(p => p[1]), mx = (Math.max(...xs) - Math.min(...xs)) * .12, my = (Math.max(...ys) - Math.min(...ys)) * .12;
   const uit = [Math.max(0, Math.min(...xs) - mx), Math.max(0, Math.min(...ys) - my), Math.min(1, Math.max(...xs) + mx), Math.min(1, Math.max(...ys) + my)];
   const R0 = MP.R, beeld = await astraBeeld(uit, 1024); if (!beeld || MP?.f !== f) return;
-  const key = (await astraHash(beeld)) + ':' + ASTRA_VERSIE; f.astraStel ??= {};
+  const key = (await astraHash(beeld)) + ':' + ASTRA_VERSIE + ':' + astraAanw(); f.astraStel ??= {};
   let d = f.astraStel[key];
   if (!d) { const j = await astraVraag('kozijn', beeld); d = j.data;
     f.astraStel[key] = d; const ks = Object.keys(f.astraStel); for (const k of ks.slice(0, Math.max(0, ks.length - 150))) delete f.astraStel[k];
@@ -4195,7 +4200,7 @@ async function astraZoomEen(f, v) {
     f.astra.kosten = Math.round(((f.astra.kosten || 0) + (c || .02)) * 100) / 100;
     // Lopend gemiddelde van wat één keer inzoomen echt kost: voor de schatting vooraf.
     if (c) { const o = +localStorage.getItem('astraZoomPrijs'); localStorage.setItem('astraZoomPrijs', String(o ? o * .8 + c * .2 : c)); } }
-  v.indeel = astraOpFoto(d, uit, R0);
+  v.indeel = astraOpFoto(d, uit, R0); v.aanw = astraAanw();
 }
 // De indeling van Astra (stijlen, regels, vakken in punten op de foto) in het stel zetten.
 function astraZetIndeel(s, f, st, q, pf) {
@@ -4359,7 +4364,7 @@ async function astraWijs(st) {
       const indeel = astraOpFoto(d, uit, R0), deur = indeel.vakken.some(v => v.type === 'deur');
       const bb = indeel.bk.map(mpNaarBeeld), xs = bb.map(p => p[0]), ys = bb.map(p => p[1]);
       const v = { id: nieuwId(), type: deur ? 'deurstel' : 'raamstel', conf: Math.max(0, Math.min(1, +d.confidence || 0)), opm: String(d.opmerking || '').slice(0, 200), quad: indeel.bk,
-        box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(t => Math.round(t * 1000)), vakken: [], indeel, status: 'open', gewezen: true };
+        box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(t => Math.round(t * 1000)), vakken: [], indeel, aanw: astraAanw(), status: 'open', gewezen: true };
       astraAlOver(s, f, [v]);
       if (v.status === 'over') { toast(`Dat kozijn staat er al (${v.L}).`, 4000); return; }
       f.astra.voorstel.push(v); bewaar(); bezig.i = f.astra.voorstel.length - 1; toast('Astra zag het kozijn. Controleer het en tik Overnemen.', 3500); return;
@@ -4397,7 +4402,7 @@ function astraSvg(W, H, zs) {
         : `<text x="${b0[0] * W + 4 / zs}" y="${b0[1] * H - 5 / zs}" fill="${kl}" stroke="#000" stroke-width="${3 / zs}" paint-order="stroke" font-size="${13 / zs}" font-weight="700" pointer-events="none">${tw ? '? ' : '✦ '}${esc(astraNaam(v))}</text>`}${astraIndeelSvg(v, W, H, zs, nu, kl)}`; }).join('');
 }
 // De ingezoomde indeling bij een voorstel: stijlen en regels als lijn, bij het gekozen voorstel ook de soort per vak.
-const ASTRA_VAKKORT = { draairaam: 'draai', klepraam: 'klep', valraam: 'val', schuifraam: 'schuif', deur: 'deur', paneel: 'paneel', ventilatierooster: 'rooster', borstwering: 'borst' };
+const ASTRA_VAKKORT = { draairaam: 'draai', klepraam: 'klep', 'dichte klep': 'klep dicht', valraam: 'val', schuifraam: 'schuif', deur: 'deur', paneel: 'paneel', ventilatierooster: 'rooster', borstwering: 'borst' };
 function astraIndeelSvg(v, W, H, zs, nu, kl) {
   const d = v.indeel; if (!d) return '';
   const xy = p => { const b = mpNaarBeeld(p); return [b[0] * W, b[1] * H]; };
@@ -4461,11 +4466,17 @@ function astraBalk(bk) {
 // dan is de uitsnede de volgende keer anders, maar komt het antwoord toch uit het geheugen: alleen als je de hoeken zelf verschuift
 // (of een ander kozijn deze letter krijgt), kijkt Astra opnieuw.
 const astraZelfdeKader = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((p, i) => Math.abs(p[0] - b[i][0]) < .002 && Math.abs(p[1] - b[i][1]) < .002);
+// Dichte kleppen (luiken zonder glas): Astra noemt hun nummers in de opmerking ("DICHT: 2, 5"), want het antwoordschema
+// van de Supabase-functie kent geen eigen soort. Die vakken worden 'dichte klep' (per m², 005 M); met glas blijft het klepraam.
+function astraDicht(d) {
+  const m = String(d?.opmerking || '').match(/DICHT\s*:\s*([\d,\s]+)/i); if (!m) return new Set();
+  return new Set(m[1].split(/[,\s]+/).map(Number).filter(n => n > 0).map(n => n - 1));
+}
 function astraOpFoto(d, uit, R) {
-  const bk = astraBox(d?.buitenkader), pt = (x, y) => astraPunt(uit, x, y, R);
+  const bk = astraBox(d?.buitenkader), pt = (x, y) => astraPunt(uit, x, y, R), dicht = astraDicht(d);
   return { bk: bk ? astraQuad(uit, bk, R) : null,
     stijlen: (d?.stijlen || []).map(t => [pt(t.x, t.y1), pt(t.x, t.y2)]), dorpels: (d?.dorpels || []).map(t => [pt(t.x1, t.y), pt(t.x2, t.y)]),
-    vakken: (d?.vakken || []).map(v => ({ type: v.type, b: astraBox(v.box_2d) })).filter(v => v.b).map(v => ({ type: v.type, quad: astraQuad(uit, v.b, R) })) };
+    vakken: (d?.vakken || []).map((v, i) => ({ type: dicht.has(i) && /klepraam|draairaam|valraam/.test(v.type) ? 'dichte klep' : v.type, b: astraBox(v.box_2d) })).filter(v => v.b).map(v => ({ type: v.type, quad: astraQuad(uit, v.b, R) })) };
 }
 async function astraIndeel(L, achter = false) {
   const s = MP.s, f = MP.f, st = mpOndOp(f, L), q = st && idStelQ(s, f, L); if (!q || (!achter && MP.astra?.bezig)) return;
@@ -4477,7 +4488,7 @@ async function astraIndeel(L, achter = false) {
     const bb = q.p.map(mpNaarBeeld), xs = bb.map(p => p[0]), ys = bb.map(p => p[1]), mx = (Math.max(...xs) - Math.min(...xs)) * .12, my = (Math.max(...ys) - Math.min(...ys)) * .12;
     const uit = [Math.max(0, Math.min(...xs) - mx), Math.max(0, Math.min(...ys) - my), Math.min(1, Math.max(...xs) + mx), Math.min(1, Math.max(...ys) + my)];
     const beeld = await astraBeeld(uit, 1400); if (!beeld) return;
-    const key = (await astraHash(beeld)) + ':' + ASTRA_VERSIE, R0 = MP.R;
+    const key = (await astraHash(beeld)) + ':' + ASTRA_VERSIE + ':' + astraAanw(), R0 = MP.R;
     let d = f.astraStel[key];
     if (!d) {
       // Achter de schermen (na Overnemen): het voorstel van de gevel blijft open, alleen een melding.
@@ -4881,7 +4892,7 @@ function ondInTopcalc(s, f, o) { return (s.tc || []).some(r => r.ond?.startsWith
 // Voorstel in de codekiezer voor een deel in een kozijn: de meest logische code bij de soort (vast raam, draairaam…)
 // en het materiaal van het kozijn eromheen (hout 0xx, metaal 1xx, aluminium 103/106). Alleen voorgesteld, niet gekozen.
 const DEEL_CODES = {
-  hout: { 'Vast raam': '005 A', Draairaam: '005 D', Klepraam: '005 E', Valraam: '005 E', Paneel: '012 A', Deur: '007 N' },
+  hout: { 'Vast raam': '005 A', Draairaam: '005 D', Klepraam: '005 E', Valraam: '005 E', 'Dichte klep': '005 M', Paneel: '012 A', Deur: '007 N' },
   metaal: { 'Vast raam': '105 A', Draairaam: '105 C', Klepraam: '105 E', Valraam: '105 E', Paneel: '112 A', Deur: '107 N' },
   alu: { 'Vast raam': '106 A', Draairaam: '106 C', Paneel: '112 A', Deur: '107 N' } };
 function deelStandaardCode(soort, b, zelf) {
@@ -6597,7 +6608,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.29-3';
+const APP_VERSIE = '2026.12.29-4';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -8839,7 +8850,7 @@ function telLagen(P, t) {
 // Tik binnen een kozijn twee hoeken van een raam aan: dat wordt een deel van het kozijn ("Draairaam in A").
 // De maat komt uit de maat van het kozijn: zoveel keer zo breed en hoog als het stuk op de foto. Met + en − per cm bij te stellen.
 const f0deel = () => { const l = V && foto()?.lijnen.find(x => x.id === V.sel); return l?.bron === 'deel'; };
-const DEEL_SOORTEN = ['Vast raam', 'Draairaam', 'Klepraam', 'Valraam', 'Paneel', 'Deur'];
+const DEEL_SOORTEN = ['Vast raam', 'Draairaam', 'Klepraam', 'Valraam', 'Dichte klep', 'Paneel', 'Deur'];
 // Rechthoek van een onderdeel op de foto (0..1): het aangetikte kader, anders de breedte- en hoogtelijn.
 function ondBox(f, o) {
   if (o.kader) { const xs = o.kader.map(p => p[0]), ys = o.kader.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
