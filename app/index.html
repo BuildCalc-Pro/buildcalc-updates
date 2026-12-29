@@ -180,7 +180,6 @@ svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-widt
   .fvast .klein .tpijl { display: block; }
   .fvast .klein .flab { left: 24px; right: 20px; bottom: 18px; }
   .fh2 { margin: 26px 24px 12px; font-size: 22px; }
-  #bkHerinner { margin-left: 24px !important; margin-right: 24px !important; }
   .flijst { padding-left: 24px; padding-right: 24px; }
   .fproj-l { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
   .ftegel.fproj { height: 160px; }
@@ -895,22 +894,7 @@ function sluitPagina(opnieuw = true) {
 const WIJZIG_KEY = 'buildcalc.gewijzigdOp', BUITEN_KEY = 'buildcalc.backupBuiten', SLUIMER_KEY = 'buildcalc.backupLater', BACKUP_DAGEN = 3;
 const leesGetal = k => { try { return +localStorage.getItem(k) || 0; } catch { return 0; } };
 const backupBuitenGedaan = () => { try { localStorage.setItem(BUITEN_KEY, String(Date.now())); } catch {} };
-function backupHerinnering() {
-  if (!projecten.length) return '';
-  const buiten = leesGetal(BUITEN_KEY), wijzig = leesGetal(WIJZIG_KEY), dag = 864e5;
-  if (wijzig && wijzig <= buiten) return '';
-  if (buiten && Date.now() - buiten < BACKUP_DAGEN * dag) return '';
-  if (Date.now() - leesGetal(SLUIMER_KEY) < dag / 2) return '';
-  const dagen = buiten ? Math.floor((Date.now() - buiten) / dag) : null;
-  // Klein balkje van één regel: tik op Back-up, of × om het een halve dag weg te zetten.
-  return `<div class="card" id="bkHerinner" style="margin:4px 16px 8px;padding:6px 6px 6px 12px;border:1px solid var(--gold);display:flex;align-items:center;gap:8px;font-size:13px">
-    <span style="flex:1;min-width:0">${ic('opslaan')} ${dagen == null ? 'Nog geen back-up' : `Back-up ${dagen === 1 ? '1 dag' : dagen + ' dagen'} oud`}</span>
-    <button class="primary" id="bkNu" style="flex:none;width:auto;padding:6px 12px;min-height:0;font-size:13px">Back-up</button><button class="ghost" id="bkLater" aria-label="Later" style="flex:none;width:auto;padding:4px 8px;min-height:0">×</button></div>`;
-}
-function koppelHerinnering(m) {
-  if ($('#bkNu', m)) $('#bkNu', m).onclick = () => backupNaarDrive();
-  if ($('#bkLater', m)) $('#bkLater', m).onclick = () => { try { localStorage.setItem(SLUIMER_KEY, String(Date.now())); } catch {} $('#bkHerinner', m)?.remove(); };
-}
+// De back-up staat in Instellingen (tandwiel); op Projecten geen herinneringsbalk meer (29-12-2026).
 // ---------- projectenlijst ----------
 // Beginscherm in fototegels (28-12-2026): grote tegels met een plaatje, een donker verloop en een witte titel.
 // Een project toont zijn eigen overzichtsfoto (de eerste in de mappen); de vaste tegels een getekend plaatje.
@@ -960,7 +944,7 @@ function renderLijst(m) {
       ${tegel(`id="haalP" aria-label="${Native ? 'Project ontvangen uit bestand' : 'Project importeren uit bestand'}"`, 'klein', FT_BEELD.ontvangen, Native ? 'Project ontvangen' : 'Project importeren', 'Van je telefoon of een collega')}</div>`
     + (!Native && pvKan() ? '<div id="pvKaart" class="fpv"></div>' : '') + (n === 0
     ? `<div class="empty" style="padding:40px 32px"><div class="big">${ic('folderPlus')}</div><h3>Nog geen projecten</h3>Tik op "Nieuw project" en vul adres, werknummer en klant in.</div><div class="pad"></div>`
-    : `<h2 class="fh2">Lopende projecten</h2>` + backupHerinnering() + `<div class="pad flijst" style="padding-top:0"><div class="fproj-l">` + projecten.map(p => {
+    : `<h2 class="fh2">Lopende projecten</h2>` + `<div class="pad flijst" style="padding-top:0"><div class="fproj-l">` + projecten.map(p => {
         const a = p.submappen.length, fid = projectOmslag(p), m2 = [p.werknummer && 'Werknr. ' + p.werknummer, p.klant].filter(Boolean).join(' · ');
         return `<button class="ftegel fproj${fid ? '' : ' leeg'}" data-open="${p.id}">${fid ? `<img class="fbg" data-omslag="${fid}" alt="">` : `<span class="fleeg">${ic('folder')}</span>`}<span class="fsh"></span>
           <span class="flab"><span><b>${esc(p.adres)}</b>${m2 ? `<small>${esc(m2)}</small>` : ''}<small class="s">${projectStand(p, a)}</small></span>${FT_PIJL}</span></button>`;
@@ -969,7 +953,6 @@ function renderLijst(m) {
   m.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { stapel = [b.dataset.open]; render(); });
   $('#nieuwP').onclick = () => projectForm();
   $('#naarInm').onclick = () => { tab = 'inmeten'; render(); };
-  koppelHerinnering(m);
   $('#haalP').onclick = () => Native ? projectOphalen() : ophalenPc();
   pvTekenKaart(); pvVerversen();
   const st = document.createElement('div'); st.className = 'appstatus'; $('.pad', m).after(st); koppelAppStatus(st);
@@ -6593,7 +6576,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.28-5';
+const APP_VERSIE = '2026.12.29-1';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
