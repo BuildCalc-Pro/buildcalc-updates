@@ -4875,6 +4875,12 @@ function ondNaarTopcalc(s, f, o) {
     const eigen = Object.fromEntries(Object.keys(r.zelf || {}).filter(k => String(r[k] ?? '').trim()).map(k => [k, r[k]]));
     Object.assign(r, rij); if (rij.n == null && !eigen.n) r.n = String(d.aantal || 1); Object.assign(r, eigen); uit.push(r);
   });
+  // Onderkant van daklijst/boeideel: een eigen regel als je de breedte hebt ingevuld (leeg = geen regel).
+  for (const d of delen) { const sleutel = `${f.id}|${d.letter}|oz`, rij = tcOnderkant(f, d); let r = lijst.find(x => x.ond === sleutel);
+    if (!rij) { if (r) lijst.splice(lijst.indexOf(r), 1); continue; }
+    if (!r) { r = { id: nieuwId(), n: '1', ond: sleutel, foto: f.id }; lijst.push(r); }
+    const eigen = Object.fromEntries(Object.keys(r.zelf || {}).filter(k => String(r[k] ?? '').trim()).map(k => [k, r[k]]));
+    Object.assign(r, rij); if (!eigen.n) r.n = String(d.aantal || 1); Object.assign(r, eigen); uit.push(r); }
   bewaar(); return uit;
 }
 // Zelf aangepast in een regel van een foto: die waarde blijft staan (oranje rand). Vak leeg maken = weer de waarde van de foto.
@@ -5274,6 +5280,10 @@ function tekenUI2() {
         ongedaanToast(`De lijnen van ${o.letter} zijn nu referentielijnen. Tonen met de knop "Lasermaten".`, () => { f.lijnen = oud.lijnen; f.onderdelen = oud.ond; V.ond = o.letter; bewaar(); tekenUI(); }); }],
       ['plus', `Aantal keer (nu ${o.aantal || 1}×)`, async () => { const v = await vraagTekst(`Hoe vaak komt ${o.letter}${o.naam ? ' ' + esc(o.naam) : ''} voor?`, 'Aantal', 'Bijv. 9 (zelfde op elke verdieping)', String(o.aantal || 1)); if (v == null) return;
         const n = Math.max(1, Math.min(999, Math.round(+String(v).replace(',', '.') || 1))); o.aantal = n; bewaar(); tekenUI(); toast(`${o.letter}${o.naam ? ' ' + o.naam : ''} telt nu ${n}×. Druk op "+ Naar Topcalc" (of bijwerken) om de lijst aan te passen.`, 5000); }],
+      ...(isKantDeel(o) ? [['ruler', `Breedte onderkant (${o.onderkant > 0 ? 'nu ' + cmOp(o.onderkant) + ' cm' : 'leeg: geen regel'})`, async () => {
+        const v = await vraagTekst(`Hoe breed is de onderkant van ${o.letter}${o.naam ? ' ' + esc(o.naam) : ''}?`, 'Breedte in cm', 'Tot 30 cm per m1 (025 A1/A2/A3), vanaf 30 cm per m² (025 OZ). Leeg = geen regel.', o.onderkant > 0 ? String(cmOp(o.onderkant)) : ''); if (v == null) return;
+        const cm = +String(v).replace(',', '.'); if (cm > 0) o.onderkant = Math.round(cm) / 100; else delete o.onderkant; bewaar(); tekenUI();
+        toast(o.onderkant ? `Onderkant ${cmOp(o.onderkant)} cm: ${o.onderkant < .30 ? 'per m1' : 'per m² (025 OZ)'}. Druk op "+ Naar Topcalc" om de lijst bij te werken.` : 'Geen onderkant meer.', 4000); }]] : []),
       ['plus', 'Soort wijzigen (kozijn, deur…)', () => menu(SOORT_WIJZIG.map(sn => ['plus', sn, () => zetSoort(f, o, sn)]))],
       ...(!isWand(o) && ['ONB', 'ONI'].includes(ob) ? [['ruler', ob === 'ONI' ? 'Omzetten naar buiten (ONB)' : 'Omzetten naar binnen (ONI)', async () => { const nb = ob === 'ONI' ? 'ONB' : 'ONI';
         for (const x of [o, ...ondKinderen(f, o.letter)]) { const sd = String(x.naam || '').replace(/ in [A-Z]+\b.*$/, '').replace(/ \d+$/, '');
@@ -6610,7 +6620,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.29-5';
+const APP_VERSIE = '2026.12.29-6';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -9352,6 +9362,15 @@ function tcKantCode(f, o) {
   const k = kozijnMaten(f, o.letter), H = k?.H > 0 ? k.H : null, m2 = TC_KANT[soortDeel(o).replace(/\s+\d+$/, '')] || '025 A';
   if (H == null) return { code: '', noot: 'meet de hoogte van de voorkant' };
   return { code: H < .10 ? '025 A1' : H < .20 ? '025 A2' : H < .30 ? '025 A3' : m2, m2: H >= .30, H, B: k.B };
+}
+// Onderkant (o.onderkant = breedte in m, zelf ingevuld): tot 30 cm per m1 (025 A1/A2/A3), vanaf 30 cm 025 OZ per m² (lengte × breedte).
+const isKantDeel = o => !!TC_KANT[soortDeel(o).replace(/\s+\d+$/, '')];
+function tcOnderkant(f, o) {
+  const W = +o.onderkant; if (!(W > 0) || !isKantDeel(o)) return null;
+  const k = kozijnMaten(f, o.letter), L = k?.B > 0 ? k.B : null, code = W < .10 ? '025 A1' : W < .20 ? '025 A2' : W < .30 ? '025 A3' : '025 OZ', [c, t] = code.split(' ');
+  const oms = `${ondKortNaam(o) || soortDeel(o)} onderkant${L == null ? ' (meet de lengte)' : ''}`, l = L == null ? '' : String(cmOp(L));
+  return W >= .30 ? { code: c, type: t, oms, b: l, h: String(cmOp(W)), st: '', stAuto: false, bestek: bestekVan(o, {}), dikte: 0 }
+    : { code: c, type: t, oms, b: l, h: '', st: l, stAuto: false, bestek: bestekVan(o, {}), dikte: 0 };
 }
 function tcVanOnderdeel(f, o, c) {
   // Daklijst/boeideel zonder zelf gekozen code: de code volgt de hoogte van de voorkant.
