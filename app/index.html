@@ -3483,7 +3483,8 @@ function mpVierKlaar(pts) {
 // Na de 4 hoeken van het stel tik je één keer op elke stijl (staand) en regel (liggend). De vakken ontstaan vanzelf als
 // delen (A1, A2…). Daarna kies je een soort (Draairaam, Deur…) en tik je de vakken die zo zijn, net als met een kwast.
 // De lijnen staan in de maat van het stel (0..1, perspectief via de 4 hoeken): st.indeling.d = [{ r: 'v'|'h', at, a, b }].
-const ID_SOORTEN = ['Vast raam', 'Draairaam', 'Dichte klep', 'Paneel', 'Deur'];
+// Glas = glas direct in het kozijn (geen eigen raamhout): geen eigen regel, de stijlen en dorpels tellen bij het kozijn.
+const ID_SOORTEN = ['Glas', 'Vast raam', 'Draairaam', 'Dichte klep', 'Paneel', 'Deur'];
 const idAan = () => !!(MP?.indeel && MP.indeel.fid === MP.f?.id && mpOndOp(MP.f, MP.indeel.L));
 const idIsStel = o => !!o && !o.in && !isWand(o) && /^(Deurstel|Raamstel|Kozijn)\b/.test(o.naam || '');
 const idStandaard = st => /^Deurstel\b/.test(st.naam || '') ? 'Deur' : 'Vast raam';
@@ -3577,6 +3578,7 @@ function idMaakVak(s, f, st, soort, H) {
   return o;
 }
 function idZetCode(o, soort) {
+  if (soort === 'Glas') { delete o.codes; return; }
   const bt = bestekVan(o) || 'ONB', c = typeof vorigeDeelCode === 'function' ? vorigeDeelCode(soort, bt, o) : '';
   if (c) o.codes = [{ code: c, bestek: bt }]; else delete o.codes;
 }
@@ -3658,7 +3660,7 @@ function idSvg(W, H0, zs) {
   let uit = '';
   for (const o of ondVan(f)) { if (o.in !== st.letter || !o.vak) continue; const [u0, v0, u1, v1] = o.vak, sd = soortDeel(o);
     const hk = [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], m = P((u0 + u1) / 2, (v0 + v1) / 2);
-    const kl = sd === 'Deur' ? 'rgba(160,100,60,.45)' : sd === 'Paneel' ? 'rgba(200,200,200,.4)' : sd === 'Vast raam' ? 'rgba(120,180,230,.18)' : 'rgba(255,213,79,.28)';
+    const kl = sd === 'Deur' ? 'rgba(160,100,60,.45)' : sd === 'Paneel' ? 'rgba(200,200,200,.4)' : sd === 'Vast raam' || sd === 'Glas' ? 'rgba(120,180,230,.18)' : 'rgba(255,213,79,.28)';
     uit += `<polygon points="${pts(hk)}" fill="${kl}" stroke="rgba(255,255,255,.6)" stroke-width="${1 / zs}" pointer-events="none"/>`;
     if ((/raam/i.test(sd) && sd !== 'Vast raam') || sd === 'Dichte klep') { const tip = sd === 'Klepraam' || sd === 'Dichte klep' ? [hk[0], P((u0 + u1) / 2, v1), hk[1]] : sd === 'Valraam' ? [hk[3], P((u0 + u1) / 2, v0), hk[2]] : [hk[0], P(u1, (v0 + v1) / 2), hk[3]];
       uit += `<polyline points="${pts(tip)}" fill="none" stroke="#fff" stroke-width="${1.6 / zs}" stroke-dasharray="${6 / zs} ${4 / zs}" pointer-events="none"/>`; }
@@ -3946,7 +3948,7 @@ const astraAanw = () => { const t = JSON.stringify(ASTRA_EXTRA); let h = 5381; f
 const ASTRA_TWIJFEL = .6;
 const ASTRA_STEL = { raamstel: 'Raamstel', deurstel: 'Deurstel', pui: 'Kozijn', dakkapel: 'Dakkapel', paneel: 'Paneel', overig: 'Kozijn' };
 const ASTRA_LANG = { latei: 'Latei', waterslag: 'Waterslag', boeideel: 'Boeideel', daklijst: 'Daklijst' };
-const ASTRA_VAK = { 'vast glas': 'Vast raam', bovenlicht: 'Vast raam', schuifraam: 'Vast raam', draairaam: 'Draairaam', klepraam: 'Klepraam', valraam: 'Valraam', 'dichte klep': 'Dichte klep',
+const ASTRA_VAK = { 'vast glas': 'Glas', bovenlicht: 'Glas', schuifraam: 'Vast raam', draairaam: 'Draairaam', klepraam: 'Klepraam', valraam: 'Valraam', 'dichte klep': 'Dichte klep',
   deur: 'Deur', paneel: 'Paneel', borstwering: 'Paneel', ventilatierooster: 'Paneel' };
 // Code als er op deze gevel nog geen gelijk onderdeel met een code is (zelfde als het prototype).
 const ASTRA_CODE = { Raamstel: '001 N', Deurstel: '001 N', Kozijn: '001 N', Dakkapel: '001 N', Paneel: '012 A', Latei: '240 A2', Waterslag: '246 W3', Boeideel: '025 A2', Daklijst: '025 A2' };
@@ -4862,9 +4864,12 @@ function gmBeeldVan(img, id) {
 
 // Onderdeel (kozijn) met zijn delen naar de Topcalc-lijst, alleen op de knop "+ Naar Topcalc".
 // Eén regel per deel (vast raam, draairaam…), aantal = aantal kozijnen × aantal van dat deel. Opnieuw drukken werkt de regels bij.
+const isGlasDeel = o => !!o?.in && soortDeel(o) === 'Glas';
 function ondNaarTopcalc(s, f, o) {
   const lijst = tcLijst(s), delen = [o, ...ondKinderen(f, o.letter)], uit = [];
-  for (const d of delen) ((d.codes || []).some(c => c?.code) ? d.codes.filter(c => c?.code) : [{ code: '' }]).forEach((c, ci) => {
+  // Glas in het kozijn: geen eigen regel (een oude regel van dat vak gaat weg).
+  for (const d of delen.filter(isGlasDeel)) for (let i = lijst.length - 1; i >= 0; i--) if (String(lijst[i].ond || '').startsWith(`${f.id}|${d.letter}|`)) lijst.splice(i, 1);
+  for (const d of delen.filter(d => !isGlasDeel(d))) ((d.codes || []).some(c => c?.code) ? d.codes.filter(c => c?.code) : [{ code: '' }]).forEach((c, ci) => {
     const sleutel = `${f.id}|${d.letter}|${ci}`, rij = tcVanOnderdeel(f, d, c);
     if (d === o && delen.length > 1 && !rij.b && !rij.h && !c.code) return;   // kozijn zonder maten en code: alleen de delen
     let r = lijst.find(x => x.ond === sleutel);
@@ -4963,7 +4968,7 @@ function anderDelenHtml(g, o, key, kort) {
   const delen = ondKinderen(g, o.letter); if (!delen.length || V?.anderOpen !== key) return '';
   const ka = o.aantal > 1 ? o.aantal : 1;
   return `<div class="lgdet" style="padding:2px 8px 8px 28px;font-size:13px">${delen.map(d => { const n = (d.aantal || 1) * ka, c = d.codes?.[0]?.code;
-    return `<div style="display:flex;gap:8px;justify-content:space-between;padding:2px 0"><span><b>${esc(ondKortNaam(d) || soortDeel(d))}</b>${c ? ` <small style="color:${bestekKleur(bestekVan(d, d.codes[0]))}">${bestekVan(d, d.codes[0])} ${esc(c)}</small>` : ' <small style="color:var(--muted)">geen code</small>'}</span><span style="white-space:nowrap">${kort(g, d)} · ${n}×</span></div>`; }).join('')}</div>`;
+    return `<div style="display:flex;gap:8px;justify-content:space-between;padding:2px 0"><span><b>${esc(ondKortNaam(d) || soortDeel(d))}</b>${c ? ` <small style="color:${bestekKleur(bestekVan(d, d.codes[0]))}">${bestekVan(d, d.codes[0])} ${esc(c)}</small>` : ` <small style="color:var(--muted)">${isGlasDeel(d) ? 'telt bij kozijn' : 'geen code'}</small>`}</span><span style="white-space:nowrap">${kort(g, d)} · ${n}×</span></div>`; }).join('')}</div>`;
 }
 const anderDelenTeller = (g, o, key) => { const n = ondKinderen(g, o.letter).length; return n ? ` · <span data-anderopen="${key}" style="color:var(--gold);cursor:pointer;text-decoration:underline">${V?.anderOpen === key ? '▾' : '▸'} ${n} ${n === 1 ? 'deel' : 'delen'}</span>` : ''; };
 function anderKoppel(vx) {
@@ -5900,7 +5905,7 @@ function mapLijstHtml(f, metMaten = false, vTop = null) {
   // Delen (draairaam, vast raam…) staan als eigen onderdeel in de lijst, met een eigen code-knop, direct na hun kozijn.
   const alle = tops.flatMap(o => [o, ...ondKinderen(f, o.letter)]);
   const hier = alle.map(o => { const aan = o.in ? o.letter === V.ond : o.letter === vTop && !ondVan(f).some(x => x.letter === V.ond && x.in), delen = [o.letter];
-    const codeKnop = o.in ? `<button class="ondchip" data-deelcode="${o.letter}" style="width:auto;padding:2px 10px;font-size:12px;margin-left:4px">${o.codes?.[0]?.code ? `${bestekVan(o, o.codes[0])} ${esc(o.codes[0].code)}` : '＋ Code'}</button>` : '';
+    const codeKnop = isGlasDeel(o) ? `<small style="color:var(--muted);margin-left:4px;white-space:nowrap">telt bij kozijn</small>` : o.in ? `<button class="ondchip" data-deelcode="${o.letter}" style="width:auto;padding:2px 10px;font-size:12px;margin-left:4px">${o.codes?.[0]?.code ? `${bestekVan(o, o.codes[0])} ${esc(o.codes[0].code)}` : '＋ Code'}</button>` : '';
     return `<button class="ghost lgit${o.in ? ' lgdeel' : ''}" data-ond="${o.letter}">${dot(o)}<span class="lgnaam"><b class="lgl" data-l="${o.in ? '' : o.letter}">${esc(ondKortNaam(o) || (isWand(o) ? 'Wand' : o.letter))}</b> <small>${o.in ? '' : code(o)}</small></span>
       <small class="lgmaat">${aan && mo ? '' : kort(f, o) === 'nog geen maten' && !isWand(o) ? `<span data-ondmaat="${o.letter}" style="color:var(--gold);text-decoration:underline;cursor:pointer">nog geen maten: invullen</span>` : kort(f, o)}${(o.aantal || 1) > 1 ? ` · ${o.aantal}×` : ''}</small>${codeKnop}<span class="lgchev">${aan ? '▾' : '›'}</span></button>
       ${aan && mo ? `<div class="lgdet">${delen.filter(L => mo.groepen.includes(L)).map(mo.blok).join('') || '<small style="color:var(--muted)">Nog geen maten: tik op Lijn en trek een lijn.</small>'}${!o.in && !isWand(o) && ondBox(f, o) ? `<button class="ghost" data-deelin="${o.letter}" style="color:var(--gold);padding:6px 4px;font-size:13px">＋ Deel in ${o.letter}: vast raam, draairaam…</button>` : ''}</div>` : ''}`; }).join('');
@@ -6620,7 +6625,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2026.12.29-6';
+const APP_VERSIE = '2027.01.01-1';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -8862,7 +8867,7 @@ function telLagen(P, t) {
 // Tik binnen een kozijn twee hoeken van een raam aan: dat wordt een deel van het kozijn ("Draairaam in A").
 // De maat komt uit de maat van het kozijn: zoveel keer zo breed en hoog als het stuk op de foto. Met + en − per cm bij te stellen.
 const f0deel = () => { const l = V && foto()?.lijnen.find(x => x.id === V.sel); return l?.bron === 'deel'; };
-const DEEL_SOORTEN = ['Vast raam', 'Draairaam', 'Klepraam', 'Valraam', 'Dichte klep', 'Paneel', 'Deur'];
+const DEEL_SOORTEN = ['Glas', 'Vast raam', 'Draairaam', 'Klepraam', 'Valraam', 'Dichte klep', 'Paneel', 'Deur'];
 // Rechthoek van een onderdeel op de foto (0..1): het aangetikte kader, anders de breedte- en hoogtelijn.
 function ondBox(f, o) {
   if (o.kader) { const xs = o.kader.map(p => p[0]), ys = o.kader.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
@@ -8921,7 +8926,7 @@ function deelPaneel(f, st, o) {
   st.querySelectorAll('[data-dnum]').forEach(k => k.onchange = () => { const l = f.lijnen.find(x => x.id === k.dataset.dnum); if (l) zet(l, k.value); });
   st.querySelectorAll('[data-dsoort]').forEach(k => k.onclick = async () => { let n = k.dataset.dsoort;
     if (!n) { n = await vraagTekst(`Deel ${o.letter} in ${o.in}`, 'Omschrijving', 'Bijv. Bovenlicht', soort, onderdeelNamen()); if (!n) return; }
-    o.naam = `${n} in ${o.in}`; V.deelSoort = n; bewaar(); tekenUI(); });
+    o.naam = `${n} in ${o.in}`; if (n === 'Glas') delete o.codes; V.deelSoort = n; bewaar(); tekenUI(); });
   $('#tvolg', st).onclick = () => deelLijnStart(o.in);
   $('#tklaar', st).onclick = () => { V.telNu = null; V.telDeel = null; V.modus = 'bekijken'; tekenUI(); };
   $('#dcode', st).onclick = async () => { const b = bestekVan(o), c = await kiesBestekCode(b, `${b}-code voor ${soort} in ${o.in}`, o.codes?.[0]?.code || vorigeDeelCode(soort, b, o));
