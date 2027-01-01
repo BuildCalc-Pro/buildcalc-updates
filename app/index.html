@@ -5932,7 +5932,10 @@ function mapLijstHtml(f, metMaten = false, vTop = null) {
   const tops = ondVan(f).filter(o => !o.in), mo = metMaten ? maatOverzicht(f, true) : null;
   const los = mo && mo.groepen.includes(null);
   const kort = (g, o) => { if (isWand(o)) return wandMaten(g, o.letter) ? 'wand' : 'nog geen maten';
-    const k = kozijnMaten(g, o.letter); return k ? (k.lengte ? maatLabel(k.B) : `${maatLabel(k.B).replace(' cm', '')} × ${maatLabel(k.H)}`) : 'nog geen maten'; };
+    const k = kozijnMaten(g, o.letter); if (!k) return 'nog geen maten'; if (k.lengte) return maatLabel(k.B);
+    // Kozijn met delen (raamstel, deurstel): het kozijnhout telt zelf mee. Laat dat zien met zijn m1, naast de buitenmaat.
+    const kz = !o.in && ondKinderen(g, o.letter).length && !(o.codes || []).some(c => zoekCode(String(c.code || ''))?.[1]?.eenheid === 'M2') ? ` · kozijn ${getalNL(k.totaal)} m1` : '';
+    return `${maatLabel(k.B).replace(' cm', '')} × ${maatLabel(k.H)}${kz}`; };
   const dot = o => `<span class="lgdot" style="background:${bestekKleur(bestekVan(o))}"></span>`;
   const code = o => o.codes?.length ? o.codes.map(c => `${bestekVan(o, c)} ${esc(c.code)}`).join(' · ') : '';
   // Op deze foto: tik = kiezen en openklappen (lijnen lichten op), nog eens tikken = code en meer.
@@ -6664,7 +6667,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2027.01.01-4';
+const APP_VERSIE = '2027.01.01-5';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -9452,7 +9455,7 @@ function tcVanOnderdeel0(f, o, c) {
   const ouder = o.in ? ondVan(f).find(x => x.letter === o.in) : null, n = ouder?.aantal != null ? (o.aantal || 1) * ouder.aantal : o.aantal;
   // In Topcalc moet je zien bij welk kozijn een raam hoort: "Draairaam kozijn 1", "Paneel in Voordeur".
   const on = ouder ? (ondKortNaam(ouder) || `Kozijn ${fotoLetter(ouder.letter)}`) : '';
-  const oms = !ouder ? ondKortNaam(o) || `Onderdeel ${o.letter}` : `${soortDeel(o)} ${/^(kozijn|raamstel|deurstel)\b/i.test(on) ? on.replace(/^./, c => c.toLowerCase()) : 'in ' + on}`;
+  const oms = !ouder ? (/^(raamstel|deurstel)\b/i.test(ondKortNaam(o)) && ondKinderen(f, o.letter).length ? `Kozijn ${ondKortNaam(o).replace(/^./, c => c.toLowerCase())}` : ondKortNaam(o) || `Onderdeel ${o.letter}`) : `${soortDeel(o)} ${/^(kozijn|raamstel|deurstel)\b/i.test(on) ? on.replace(/^./, c => c.toLowerCase()) : 'in ' + on}`;
   return { code, type, oms, b: k?.lengte ? String(cmOp(k.B)) : hor?.maat != null ? String(cmOp(hor.maat) + dk) : '', h: k?.lengte ? '' : cm(ver?.maat), st, stAuto: false, bestek, dikte: k?.lengte ? 0 : dk, ...(n != null ? { n: String(n) } : {}) };
 }
 function tcLijst(s) {
