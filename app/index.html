@@ -490,6 +490,10 @@ table.form td[data-ncode] { cursor: pointer; text-decoration: underline dotted v
 /*mppil*/.mped .gmzoom > [data-z] { display: none; }
 /* Vaste kleuren, los van licht/donker/zon: de pil staat altijd op een foto of de zwarte rand en moet daar altijd leesbaar zijn. */
 .mped #mpknop { --pt: #F3EFE6; --pg: #D9C07A; --pl: rgba(217,192,122,.38); position: relative; display: flex; flex-direction: column; background: #16140F; border: 1px solid #B39D5E; border-radius: 21px; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 2px 10px rgba(0,0,0,.55); }
+/* Bekijken: ✦ Astra en Recht rechtsonder op de foto, zelfde pil als in Maatpijlen. Tik = Maatpijlen open en meteen die knop. */
+#vknop { position: absolute; right: 10px; bottom: 10px; z-index: 5; display: flex; background: #16140F; border: 1px solid #B39D5E; border-radius: 21px; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 2px 10px rgba(0,0,0,.55); overflow: hidden; }
+#vknop button { height: 40px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 0; background: transparent; color: #F3EFE6; font: inherit; font-size: 13px; font-weight: 700; }
+#vknop button + button { border-left: 1px solid rgba(217,192,122,.38); } #vknop[hidden] { display: none; }
 .mped #mpknop > button { width: 40px; height: 40px; border: 0; border-radius: 0; background: transparent; color: var(--pt); opacity: 1; position: relative; }
 .mped #mpknop > button:first-child { border-radius: 20px 20px 0 0; } .mped #mpknop > button:last-child { border-radius: 0 0 20px 20px; }
 .mped #mpknop > button + button { border-top: 1px solid var(--pl); }
@@ -2657,7 +2661,7 @@ function mpKnoppen() {
     + `<button id="mphd" class="${MP.f.scherp ? 'aan' : ''}" title="${MP.f.scherp ? 'Scherpe foto staat klaar: dubbeltik op een kozijn' : 'Scherpe foto (origineel) erbij zetten'}"><span class="mpmi">HD</span><span class="mpmt">Scherpe foto (HD)</span><small>${MP.f.scherp ? 'aanwezig' : 'ontbreekt'}</small></button>`
     + `<button id="mpraster" class="${rZien ? 'aan' : ''}" title="${!r ? 'Gevelraster zetten' : !mpRasterZien() ? 'Raster tonen en de maat geven' : MP.sel === 'raster' ? 'Raster verbergen' : 'Raster een maat geven (breedte en/of hoogte in cm)'}"><span class="mpmi">${rZien ? '▦' : '◌'}</span><span class="mpmt">Gevelraster</span><small>${!r ? 'zetten' : !mpRasterZien() ? 'verborgen' : MP.sel === 'raster' ? 'verbergen' : 'aan'}</small></button>`
     + `</div>` : '';
-  const html = meer + `${opKantoorNu() ? `<button id="mpastra" title="Astra: kozijnen op deze gevel laten voorstellen" class="${MP.astra ? 'aan' : ''}" style="font-size:15px;font-weight:700">✦</button>` : ''}<button id="mprecht" title="${r ? 'Gevel rechttrekken' : 'Gevel rechttrekken: de app zoekt zelf de lijnen van de gevel (lukt dat niet, dan tik je de 4 hoeken)'}" class="${MP.R ? 'aan' : ''}" style="font-size:11px;font-weight:700">Recht</button>${mpLijnViaKnop() ? `<button id="mplijn" title="Zelf een lijn trekken. In een kozijn telt hij op bij de maat." class="${MP.lijnAan ? 'aan' : ''}" style="font-size:11px;font-weight:700">Lijn</button>` : ''}<button id="mppas" aria-label="Passend" title="Wissel: gevel vullend of hele foto" style="font-size:18px">⤢</button><button id="mpmeerk" aria-label="Meer" aria-expanded="${!!MP.meer}" title="Alle maten, scherpe foto (HD) en gevelraster" class="${MP.meer ? 'aan' : ''}${stip ? ' stip' : ''}" style="font-size:20px;font-weight:700">⋯</button>`;
+  const html = meer + `${`<button id="mpastra" title="Astra: kozijnen op deze gevel laten voorstellen" class="${MP.astra ? 'aan' : ''}" style="font-size:15px;font-weight:700">✦</button>`}<button id="mprecht" title="${r ? 'Gevel rechttrekken' : 'Gevel rechttrekken: de app zoekt zelf de lijnen van de gevel (lukt dat niet, dan tik je de 4 hoeken)'}" class="${MP.R ? 'aan' : ''}" style="font-size:11px;font-weight:700">Recht</button>${mpLijnViaKnop() ? `<button id="mplijn" title="Zelf een lijn trekken. In een kozijn telt hij op bij de maat." class="${MP.lijnAan ? 'aan' : ''}" style="font-size:11px;font-weight:700">Lijn</button>` : ''}<button id="mppas" aria-label="Passend" title="Wissel: gevel vullend of hele foto" style="font-size:18px">⤢</button><button id="mpmeerk" aria-label="Meer" aria-expanded="${!!MP.meer}" title="Alle maten, scherpe foto (HD) en gevelraster" class="${MP.meer ? 'aan' : ''}${stip ? ' stip' : ''}" style="font-size:20px;font-weight:700">⋯</button>`;
   if (k.dataset.h === html) return; k.dataset.h = html; k.innerHTML = html;
   // Een keuze in het paneel sluit het paneel.
   const kies = f => () => { MP.meer = false; f(); mpKnoppen(); };
@@ -5162,7 +5166,7 @@ function losUit() { if (!V) return; V.los = false; V.el.classList.remove('los');
 function sluitViewer() { Laser.opMeting = null; window.removeEventListener('resize', schik); V?.el.remove(); V = null; render(); }
 async function naarFoto(i) {
   if (!V || i < 0 || i >= V.s.fotos.length) return;
-  V.i = i; V.sel = null; V.maat = null; V.w = 0; V.telNu = null; V.telDeel = null;
+  V.i = i; V.sel = null; V.open = null; V.maat = null; V.w = 0; V.telNu = null; V.telDeel = null;
   if (V.los && FS.win && !FS.win.closed && FS.i !== i && FS.fotos?.[i]?.s === V.s) { FS.i = i; toonFotoScherm(); }
   const img = $('#vimg', V.el), wegEl = $('#vweg2', V.el); img.removeAttribute('src'); wegEl.hidden = true; $('#vsvg', V.el).innerHTML = '';
   tekenUI();
@@ -5273,7 +5277,7 @@ function tekenUI2() {
     if (ln) try { localStorage.setItem('bc_lijnUitleg', '1'); } catch (e) {}
     let gezien = true; try { gezien = !!localStorage.getItem('bc_lijnUitleg'); } catch (e) {}
     if (!ln && !gezien) { st.className = 'status uitleg'; st.innerHTML = `<div class="vuitleg">Tik op Maatpijlen en trek een lijn over het kozijn.</div><div class="vst" hidden></div>`; }
-    (st.querySelector('.vst') || st).textContent = `${ln} ${ln === 1 ? 'lijn' : 'lijnen'}${open ? ` (${open} open)` : ''} • ` + (Laser.status === 'verbonden' && open ? 'Druk op de lasermeter voor de volgende open lijn' : { bekijken: 'Tik op een lijn om de maat in te vullen',
+    (st.querySelector('.vst') || st).textContent = `${ln} ${ln === 1 ? 'lijn' : 'lijnen'}${open ? ` (${open} open)` : ''} • ` + (Laser.status === 'verbonden' && open ? 'Druk op de lasermeter voor de volgende open lijn' : { bekijken: f.lijnen.some(rustigVerstopt) ? 'Tik op een kozijn voor de geschatte maten en de delen' : 'Tik op een lijn om de maat in te vullen',
       lijn: 'Sleep over de foto, of klik begin- en eindpunt: liggend = breedte, staand = hoogte', opmerking: 'Tik op de foto waar de opmerking moet komen' }[V.modus]);
     // Net een onderdeel gekozen (bijv. Deur): eerst de breedte, dan de hoogte. Of de maten zelf typen.
     const oNu = V.modus === 'lijn' && V.ond ? ondVan(f).find(x => x.letter === V.ond) : null;
@@ -5321,11 +5325,11 @@ function tekenUI2() {
   vx.querySelectorAll('[data-ondkop]').forEach(b => b.onclick = () => { const o = ondVan(f).find(x => x.letter === b.dataset.ondkop); if (!o) return;
     menu(SOORT_WIJZIG.map(sn => ['plus', sn, () => zetSoort(f, o, sn)])); });
   vx.querySelectorAll('[data-wandok]').forEach(b => b.onclick = () => { const o = ondVan(f).find(x => x.letter === b.dataset.wandok); if (!o) return; o.hoogtesOk = true; bewaar(); tekenUI(); });
-  vx.querySelectorAll('[data-lsel]').forEach(b => b.onclick = () => { const l = f.lijnen.find(x => x.id === b.dataset.lsel); if (!l) return; if (l.kozijn) V.ond = l.kozijn; V.sel = l.id; tekenUI(); });
+  vx.querySelectorAll('[data-lsel]').forEach(b => b.onclick = () => { const l = f.lijnen.find(x => x.id === b.dataset.lsel); if (!l) return; if (l.kozijn) { V.ond = l.kozijn; V.open = topLetter(f, l.kozijn); } V.sel = l.id; tekenUI(); });
   anderKoppel(vx);
   vx.querySelectorAll('[data-ondmaat]').forEach(x => x.onclick = e => { e.stopPropagation(); e.preventDefault(); const o = ondVan(f).find(y => y.letter === x.dataset.ondmaat); if (o) ondMatenTypen(f, o); });
   vx.querySelectorAll('[data-ond]').forEach(b => b.onclick = () => {
-    if (V.ond !== b.dataset.ond) { V.ond = b.dataset.ond; tekenUI(); return; }
+    if (V.ond !== b.dataset.ond || V.open !== topLetter(f, b.dataset.ond)) { V.ond = b.dataset.ond; V.open = topLetter(f, b.dataset.ond); tekenUI(); return; }
     const o = ond.find(x => x.letter === V.ond);
     const ob = bestekVan(o);
     const kiesCode = async (i = 0, b = bestekVan(o, o.codes?.[i])) => { const naam = `${o.letter}${o.naam ? ' ' + o.naam : ''}`, oud = o.codes?.[i]?.code || '';
@@ -6051,6 +6055,39 @@ const schoneFoto = f => !!f && ondVan(f).length > 0 && ondVan(f).every(o => !isW
 const verborgenLijn = l => { const f = V && foto(); if (!f || V.alles || !l.kozijn || !schoneFoto(f)) return false;
   const o = ondVan(f).find(x => x.letter === V.ond); if (!o) return false;
   const lo = ondVan(f).find(x => x.letter === l.kozijn); return (lo?.in || l.kozijn) !== (o.in || o.letter); };
+// Rustig kijken (Bekijken): van een kozijn staan standaard alleen een kader, de letter en je echte maten (laser, zelf getypt) op de foto.
+// Wat de app zelf schat (≈ uit de foto) en de lijnen van de delen, stijlen en dorpels komen pas als je dat kozijn aantikt,
+// op de foto of in de lijst. Zo staan er bij een kozijn met veel vakken geen tientallen pijlen met tekst door elkaar.
+const topLetter = (f, L) => ondVan(f).find(x => x.letter === L)?.in || L;
+const RUSTIG_GESCHAT = ['foto', 'stenen', 'deel', 'gevel', 'standaard', 'steenmaat', 'geen'];
+const echteMaat = l => l.maat != null ? !l.uitRef && !RUSTIG_GESCHAT.includes(l.bron) : !l.uitRef && l.bron !== 'deel';
+const rustigVerstopt = l => { if (!V || V.alles || V.modus !== 'bekijken' || !l.kozijn || l.ref || l.id === V.sel || echteMaat(l)) return false;
+  const f = foto(); if (!f) return false; const T = topLetter(f, l.kozijn), o = ondVan(f).find(x => x.letter === T);
+  return !!o && !isWand(o) && T !== V.open; };
+// Kaders van de kozijnen in Bekijken: rustig gestippeld; het aangetikte kozijn goud.
+function rustigKaders(f, W, H) {
+  if (!V || V.alles || V.modus !== 'bekijken') return '';
+  const k1 = 1 / Math.pow(V.zoom?.s || 1, .75);
+  return ondVan(f).filter(o => !o.in && !isWand(o) && f.lijnen.some(l => l.kozijn && !l.ref && topLetter(f, l.kozijn) === o.letter && (o.letter === V.open || rustigVerstopt(l)))).map(o => {
+    const b = ondBox(f, o); if (!b) return ''; const on = o.letter === V.open, x = b[0] * W, y = b[1] * H, w = (b[2] - b[0]) * W, h = (b[3] - b[1]) * H;
+    const r = (kl, dik, op) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${kl}" stroke-opacity="${op}" stroke-width="${dik * k1}"${on ? '' : ` stroke-dasharray="${7 * k1} ${5 * k1}"`}/>`;
+    let chip = '';
+    if (on) { const eig = f.lijnen.filter(l => !l.ref && l.kozijn === o.letter), hor = eig.find(l => l.richting === 'horizontaal'), ver = eig.find(l => l.richting === 'verticaal');
+      const cm = l => l?.maat != null ? String(Math.round(l.maat * 100)) : '?', gok = [hor, ver].some(l => l && !echteMaat(l));
+      const t = `${o.letter} · ${gok ? '≈' : ''}${cm(hor)} × ${cm(ver)} cm`, fs = 12 * k1, bw = t.length * 6.9 * k1 + 14 * k1, bh = 20 * k1;
+      const cx = Math.max(bw / 2 + 2, Math.min(W - bw / 2 - 2, x + w / 2)), cy = y + h + bh / 2 + 6 * k1 > H - 2 ? y - bh / 2 - 6 * k1 : y + h + bh / 2 + 6 * k1;
+      chip = `<rect x="${cx - bw / 2}" y="${cy - bh / 2}" width="${bw}" height="${bh}" rx="${bh / 2}" fill="rgba(0,0,0,.75)" stroke="#D4AF37" stroke-width="${1.2 * k1}"/>`
+        + `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="700" fill="#D4AF37">${esc(t)}</text>`; }
+    return `<g class="rkader" data-rk="${o.letter}" pointer-events="none">${r('#000', on ? 3.6 : 3, .45)}${r(on ? '#D4AF37' : '#FFFFFF', on ? 2 : 1.4, on ? .95 : .8)}${chip}</g>`; }).join('');
+}
+// Welk kozijn ligt op deze plek (px op de foto)? Het kleinste kader, met een kleine marge voor de letter in de hoek.
+function kozijnOpPlek(f, x, y) {
+  let beste = null, bo = Infinity;
+  for (const o of ondVan(f)) { if (o.in || isWand(o)) continue; const b = ondBox(f, o); if (!b) continue;
+    const m = 16, x0 = b[0] * V.w - m, y0 = b[1] * V.h - m, x1 = b[2] * V.w + m, y1 = b[3] * V.h + m;
+    if (x < x0 || x > x1 || y < y0 || y > y1) continue; const opp = (x1 - x0) * (y1 - y0); if (opp < bo) { bo = opp; beste = o; } }
+  return beste;
+}
 // Laseren op locatie (gevel, trap, plafond): de lijnen die nog gemeten moeten worden krijgen een nummer, in de volgorde van de gouden balk
 // ("1 van 6"). De lijn die nu aan de beurt is, is goud. Zo zie je meteen wat er nog komt.
 function sjNummers(f, W, H, nuId, rh) {
@@ -6073,10 +6110,13 @@ function tekenLijnen2() {
   // Bij Lijn trekken: de lijnen die er al staan (bijv. je lasermaten als referentie) vaag, zodat ze niet in de weg zitten.
   const vaag = l => V.modus === 'lijn' && l.id !== V.paar && l.id !== V.sel;
   // Referentielijnen (lasermaten) alleen met de knop "Lasermaten", in lichtblauw.
-  const zien = l => l.ref ? V.refTonen || l.id === V.sel || l.lagen10 || l.vlakRef : (!verborgenLijn(l) && !sjOverslaan(foto(), l)) || l.id === V.sel;
+  const zien = l => rustigVerstopt(l) ? false : l.ref ? V.refTonen || l.id === V.sel || l.lagen10 || l.vlakRef : (!verborgenLijn(l) && !sjOverslaan(foto(), l)) || l.id === V.sel;
   // Sjabloon: de lijn die nu aan de beurt is, is goud (net als een gekozen lijn).
   const nuId = !V.sel && V.modus === 'bekijken' ? sjNu(foto())?.id : null;
-  const lijnen = foto().lijnen.filter(zien).map(l => [l.x1 * W, l.y1 * H, l.x2 * W, l.y2 * H, l.id === V.sel || l.id === nuId, l.maat, (l.stenen && l.id === V.sel ? stenenTekst(l) + ' = ' : '') + lijnLabel(l), !l.ref && (ander(l) || vaag(l)), l.aftrek, vaag(l), l.ref, l.uitRef && l.maat == null, false, !!l.uitRef && l.maat != null && !l.ref]);
+  // Open kozijn in Bekijken: de lijnen van het kozijn en zijn delen zonder tekst; de maat staat als één label op het kader
+  // (en alle maten in de lijst). Tik een lijn aan om zijn eigen maat te zien. Zo vallen de teksten nooit over elkaar.
+  const stil = l => V.modus === 'bekijken' && !V.alles && l.kozijn && !l.ref && l.id !== V.sel && !echteMaat(l);
+  const lijnen = foto().lijnen.filter(zien).map(l => [l.x1 * W, l.y1 * H, l.x2 * W, l.y2 * H, l.id === V.sel || l.id === nuId, l.maat, stil(l) ? '' : (l.stenen && l.id === V.sel ? stenenTekst(l) + ' = ' : '') + lijnLabel(l), !l.ref && (ander(l) || vaag(l)), l.aftrek, vaag(l), l.ref, l.uitRef && l.maat == null, false, !!l.uitRef && l.maat != null && !l.ref]);
   if (V.nieuw) lijnen.push([...V.nieuw, true, null, '?']);
   // Fijn: ingezoomd worden lijnen en tekst niet mee dikker (wel iets, zodat het leesbaar blijft).
   const zm = V.zoom?.s || 1, sp = PIJL_FIJN / Math.pow(zm, .75), rh = 9 / Math.pow(zm, .8);
@@ -6086,12 +6126,26 @@ function tekenLijnen2() {
     const kl = sel ? '#D4AF37' : uitFoto ? '#9FE7FF' : maat == null ? '#FFA726' : nareken ? '#FF9800' : ref ? '#81D4FA' : af ? '#FF8A50' : geschat ? '#FFB74D' : '#FFFFFF';   // geschat (≈ uit de foto): oranje stippellijn
     return (dim ? `<g opacity="${heelVaag ? .2 : .45}">${svgPijl(x1, y1, x2, y2, label, kl, sp, geschat && !sel)}</g>` : svgPijl(x1, y1, x2, y2, label, kl, sp, geschat && !sel)) +
       (sel ? [[x1, y1], [x2, y2]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${rh}" fill="rgba(212,175,55,.2)" stroke="${kl}" stroke-width="${1.6 * rh / 9}"/>`).join('') : '');
-  }).join('') + sjNummers(foto(), W, H, nuId, rh) + refSvg(foto(), W, H) + tikSvg(foto(), W, H) + stenenStreepjes(W, H) + typeChip(foto(), W, H) + ballonnenSvg(foto(), W, H) + labelsSvg(foto(), W, H) + mpSvg(V.s, foto(), W, H);   /* geen referentiekaders of sjablonen meer over de foto */
+  }).join('') + rustigKaders(foto(), W, H) + sjNummers(foto(), W, H, nuId, rh) + refSvg(foto(), W, H) + tikSvg(foto(), W, H) + stenenStreepjes(W, H) + typeChip(foto(), W, H) + ballonnenSvg(foto(), W, H) + labelsSvg(foto(), W, H) + mpSvg(V.s, foto(), W, H);   /* geen referentiekaders of sjablonen meer over de foto */
+  bekijkKnoppen();
   // Alleen bij tekenen of een geselecteerde lijn vangen we het slepen af.
   const vrij = V.modus === 'bekijken' && !V.sel;
   // Knijpen en schuiven doet de app zelf (inzoomen op de foto), dus de browser mag hier niets.
   $('#surf', V.el).style.touchAction = 'none';
   $('#stage', V.el).style.touchAction = 'none';
+}
+// ✦ Astra en Recht ook direct vanuit Bekijken (ze horen bij Maatpijlen: die gaat open en de knop gaat meteen).
+function bekijkKnoppen() {
+  const st = $('#stage', V.el); if (!st) return;
+  let k = $('#vknop', st); if (!k) { k = document.createElement('div'); k.id = 'vknop';
+    k.innerHTML = '<button id="vastra" title="Astra: kozijnen op deze gevel laten voorstellen">✦ Astra</button><button id="vrecht" title="Gevel rechttrekken">Recht</button>';
+    st.appendChild(k);
+    const naarMp = async id => { if (!V || MP) return; await mpOpen(V.p, V.s, V.i); if (!MP) return;
+      if (id === 'mpastra') { if (!MP.astra) astraStart(); } else $('#' + id, MP.el)?.click(); };
+    k.querySelector('#vastra').onclick = e => { e.stopPropagation(); naarMp('mpastra'); };
+    k.querySelector('#vrecht').onclick = e => { e.stopPropagation(); naarMp('mprecht'); };
+    k.addEventListener('pointerdown', e => e.stopPropagation()); }
+  k.hidden = V.modus !== 'bekijken' || !!V.sel || !!V.los;
 }
 // Vegen naar de vorige of volgende foto, zoals in ImageMeter. Alleen bij Bekijken zonder geselecteerde lijn,
 // zodat het tekenen van lijnen er nooit last van heeft.
@@ -6389,10 +6443,14 @@ function koppelGebaren(surf) {
     } else if (!bewogen) {
       let beste = null, bd = 24;
       for (const l of foto().lijnen) {
-        if (verborgenLijn(l) || (l.ref && !V.refTonen)) continue;
+        if (verborgenLijn(l) || rustigVerstopt(l) || (l.ref && !V.refTonen)) continue;
         const d = afstandTotLijn(x, y, l.x1 * V.w, l.y1 * V.h, l.x2 * V.w, l.y2 * V.h);
         if (d < bd) { bd = d; beste = l; }
       }
+      // Geen lijn geraakt: tik in een kozijn = dat kozijn openen (geschatte maten en delen erbij); nog eens = weer rustig.
+      if (!beste && V.modus === 'bekijken' && !V.alles) { const o = kozijnOpPlek(foto(), x, y);
+        if (o && V.open !== o.letter) { V.open = o.letter; V.ond = o.letter; } else V.open = null; }
+      else if (beste?.kozijn) V.open = topLetter(foto(), beste.kozijn);
       V.sel = beste?.id ?? null; tekenUI();
     }
     start = null; V.greep = null;
@@ -6552,7 +6610,7 @@ function tikSvg(f, W, H) {
   // Fijn, ook ingezoomd: dunne stippellijn en een kleine letter.
   const z = (V.zoom?.s || 1), k1 = 1 / Math.pow(z, .75);
   const vorm = (k, kl, dik, streep) => `<polygon points="${k.map(([x, y]) => `${x * W},${y * H}`).join(' ')}" fill="none" stroke="${kl}" stroke-width="${dik * k1}" stroke-dasharray="${streep.split(' ').map(v => v * k1).join(' ')}"/>`;
-  let s = ondVan(f).filter(o => o.kader).map(o => { const on = o.letter === V.ond, kl = on ? '#D4AF37' : o.in ? '#9FE6A0' : '#57E0D2', [x, y] = o.kader[0];
+  let s = ondVan(f).filter(o => o.kader && (!o.in || V.alles || V.modus !== 'bekijken' || o.in === V.open)).map(o => { const on = o.letter === V.ond, kl = on ? '#D4AF37' : o.in ? '#9FE6A0' : '#57E0D2', [x, y] = o.kader[0];
     // Geen stippellijn meer om het onderdeel: alleen de letter in de hoek.
     return [o.kader, ...(o.zelfdeKaders || [])].filter(Boolean).map(([[x, y]]) => `<g opacity="${on || V.alles ? .9 : .5}"><text x="${x * W + 3 * k1}" y="${y * H + 10 * k1}" fill="${kl}" stroke="#000" stroke-width="${2 * k1}" paint-order="stroke" font-size="${10 * k1}" font-weight="700">${ondTonen(o)}</text></g>`).join(''); }).join('');
   // Onderdelen zonder kader (via ONB getrokken): de letter als gouden cirkel linksboven bij de lijnen.
@@ -6718,7 +6776,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2027.01.01-9';
+const APP_VERSIE = '2027.01.01-10';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
