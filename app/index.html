@@ -2993,7 +2993,7 @@ function mpGebaren(stage) {
       const [a, b] = [...vingers.values()]; knijp = { d: Math.hypot(b[0] - a[0], b[1] - a[1]), s: MP.z.s, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], tx: MP.z.tx, ty: MP.z.ty };
       sleep = null; $('#mploep', MP.el).hidden = true; mpTeken(); return; }
     // Astra-voorstel open: tik op een gestippeld kader kiest dat voorstel. Een tik op een lijn kiest de lijn (om te verwijderen).
-    if (MP.astra && !MP.astra.bezig && !e.target.closest('[data-romp],[data-punt]') && astraTik(mpNorm(e.clientX, e.clientY))) { sleep = { soort: 'tik' }; e.preventDefault(); return; }
+    if (MP.astra && !MP.astra.bezig && !e.target.closest('[data-punt]') && astraTik(mpNorm(e.clientX, e.clientY))) { sleep = { soort: 'tik' }; e.preventDefault(); return; }
     // Knop Lijn aan: altijd een nieuwe lijn, ook als je op een andere lijn begint.
     const vrij = !MP.lijnAan, punt = vrij && e.target.closest('[data-punt]'), romp = vrij && e.target.closest('[data-romp]'), rh = vrij && e.target.closest('[data-rhoek]'), rm = vrij && !MP.vier && e.target.closest('[data-rmaat]'), vh = vrij && !MP.vier && e.target.closest('[data-vhoek]');
     const lijn = id => mpLijnenOp(MP.s, MP.f.id).find(y => y.id === id);
@@ -4110,7 +4110,8 @@ function astraBuiten(s, f) {
   const r = mpRasterBeeld(s, f.id); let n = 0;
   for (const v of f.astra?.voorstel || []) {
     const c = [v.quad.reduce((a, p) => a + p[0], 0) / 4, v.quad.reduce((a, p) => a + p[1], 0) / 4], u = r && mpOpGevel(r, c);
-    const buiten = !!u && r.B > 0 && (u[0] < -.03 * r.B || u[0] > 1.03 * r.B);
+    // Links, rechts, boven of onder het gevelraster (buurhuis, dakopbouw): telt niet mee. Daklijsten liggen net op de bovenrand: marge 5%.
+    const buiten = !!u && r.B > 0 && (u[0] < -.03 * r.B || u[0] > 1.03 * r.B || (r.H > 0 && (u[1] < -.05 * r.H || u[1] > 1.05 * r.H)));
     if (buiten && v.status === 'open') { v.status = 'weg'; v.buiten = true; }
     else if (!buiten && v.buiten) { v.status = 'open'; delete v.buiten; }
     if (v.buiten) n++; }
@@ -4295,7 +4296,7 @@ function astraNeem(v, stil = false) {
     if (o && q && idIsStel(o) && v.indeel) {
       astraZetIndeel(s, f, o, q, v.indeel); f.astraKoz ??= {}; f.astraKoz[L] = { pf: v.indeel, voor: q.p.map(p => [...p]), na: q.p.map(p => [...p]) };
       v.status = 'over'; v.L = L; mpSpiegelAlles(s, f.id); bewaar();
-      if (!stil) { const a = f.astra.voorstel; MP.astra.i = a.findIndex(x => x.status === 'open'); mpTeken(); if (typeof V !== 'undefined' && V) tekenUI(); toast(`${L} ${o.naam}: indeling van Astra erop gezet.`, 2500); }
+      if (!stil) { MP.astra.i = -1; mpTeken(); if (typeof V !== 'undefined' && V) tekenUI(); toast(`${L} ${o.naam}: indeling van Astra erop gezet.`, 2500); }
       return o; }
     if (o) { if (!stil) toast('Astra heeft dit kozijn nog niet ingezoomd. Wacht even of tik Inzoomen.', 4000); return null; }
     delete v.vervang; }
@@ -4325,8 +4326,8 @@ function astraNeem(v, stil = false) {
     }
   }
   v.status = 'over'; v.L = L; mpSpiegelAlles(s, f.id); bewaar();
-  if (!stil) { const a = f.astra.voorstel; MP.astra.i = a.findIndex((x, k) => k > a.indexOf(v) && x.status === 'open'); if (MP.astra.i < 0) MP.astra.i = a.findIndex(x => x.status === 'open');
-    mpTeken(); if (typeof V !== 'undefined' && V) tekenUI(); toast(`${L} ${o.naam} staat erin${o.codes ? ` (${o.codes[0].code})` : ''}.`, 2500); }
+  // Na Overnemen blijft alles staan (geen sprong naar het volgende voorstel): je tikt zelf het volgende kader aan.
+  if (!stil) { MP.astra.i = -1; mpTeken(); if (typeof V !== 'undefined' && V) tekenUI(); toast(`${L} ${o.naam} staat erin${o.codes ? ` (${o.codes[0].code})` : ''}.`, 2500); }
   return o;
 }
 // Gelijke kozijnen: zelfde soort, hooguit 4 cm verschil in breedte en hoogte en dezelfde of gespiegelde indeling.
@@ -4378,21 +4379,40 @@ async function astraWijs(st) {
   finally { delete bezig.wijsBezig; delete bezig.status; if (MP?.astra === bezig) mpTeken(); }
 }
 function astraWeg(v) { v.status = 'weg'; bewaar(); const a = MP.s && MP.f.astra.voorstel; MP.astra.i = a.findIndex(x => x.status === 'open'); mpTeken(); }
+// Wat er in een voorstel zit, zonder glas: "2× deur, 1× draairaam".
+function astraDelenTekst(v) {
+  const t = {}; for (const k of v.indeel?.vakken || v.vakken || []) { const n = ASTRA_VAK[k.type] || 'Glas'; if (n !== 'Glas') t[n] = (t[n] || 0) + 1; }
+  return Object.entries(t).map(([n, c]) => `${c}× ${n.toLowerCase()}`).join(', ');
+}
 function astraAlles() {
   const s = MP.s, f = MP.f, zeker = astraOpen(f).filter(v => !astraTwijfel(s, f, v).length);
   if (!zeker.length) return toast('Er zijn geen zekere voorstellen meer. Controleer de twijfelgevallen één voor één.');
-  for (const v of zeker) astraNeem(v, true);
-  MP.astra.i = f.astra.voorstel.findIndex(x => x.status === 'open'); mpTeken(); if (typeof V !== 'undefined' && V) tekenUI();
-  toast(`${zeker.length} overgenomen.${astraOpen(f).length ? ` Nog ${astraOpen(f).length} om te controleren.` : ''}`, 4000);
+  astraNeemSnel(zeker);
+}
+// Overnemen met Ongedaan maken: alles van deze foto (onderdelen, lijnen, hoeken, voorstellen) gaat terug zoals het was.
+function astraSnap(s, f) { return JSON.stringify({ vier: s.mp?.vier || [], lijn: s.mp?.lijn || [], lijnen: f.lijnen, ond: f.onderdelen || [], vs: f.astra?.voorstel || [], koz: f.astraKoz || null }); }
+function astraTerug(s, f, snap) {
+  const o = JSON.parse(snap); s.mp ??= {}; s.mp.vier = o.vier; s.mp.lijn = o.lijn; f.lijnen = o.lijnen; f.onderdelen = o.ond; if (f.astra) f.astra.voorstel = o.vs;
+  if (o.koz) f.astraKoz = o.koz; else delete f.astraKoz; bewaar(); if (MP?.f === f) { MP.astra && (MP.astra.i = -1); mpTeken(); } if (typeof V !== 'undefined' && V) tekenUI();
+}
+function astraNeemSnel(vs) {
+  const s = MP.s, f = MP.f, snap = astraSnap(s, f), uit = vs.map(v => astraNeem(v, true)).filter(Boolean);
+  MP.astra.i = -1; mpTeken(); if (typeof V !== 'undefined' && V) tekenUI();
+  const rest = astraOpen(f).length;
+  ongedaanToast(`${uit.length === 1 ? `${uit[0].letter} ${uit[0].naam} staat erin` : `${uit.length} overgenomen`}.${rest ? ` Nog ${rest} gestippeld: tik erop.` : ''}`, () => astraTerug(s, f, snap));
+  return uit;
 }
 // Tik op de foto terwijl het voorstel open staat: welk voorstel ligt eronder?
+// Zeker voorstel: meteen overnemen (met Ongedaan maken). Twijfel: eerst kiezen en nakijken.
 function astraTik(st) {
   const f = MP.f; if (!MP.astra || !f.astra) return false;
   if (MP.astra.wijs) { astraWijs(st); return true; }
   const binnen = (p, q) => { let in_ = false; for (let i = 0, j = 3; i < 4; j = i++) { const a = q[i], b = q[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) in_ = !in_; } return in_; };
   const k = f.astra.voorstel.map((v, i) => ({ v, i })).filter(({ v }) => v.status === 'open' && binnen(st, v.quad.map(mpNaarBeeld)))
     .sort((a, b) => { const o = q => { const p = q.map(mpNaarBeeld); return Math.abs((p[2][0] - p[0][0]) * (p[2][1] - p[0][1])); }; return o(a.v.quad) - o(b.v.quad); })[0];
-  if (!k) return false; MP.astra.i = k.i; MP.astra.ok = false; if (mpNu()) MP.sel = null; mpTeken(); return true;
+  if (!k) return false; if (mpNu()) MP.sel = null;
+  if (!astraTwijfel(MP.s, f, k.v).length && (!k.v.vervang || k.v.indeel)) { astraNeemSnel([k.v]); return true; }
+  MP.astra.i = k.i; MP.astra.ok = false; mpTeken(); return true;
 }
 function astraSvg(W, H, zs) {
   const f = MP.f; if (!MP.astra || !f.astra) return '';
@@ -4439,8 +4459,8 @@ function astraBalk(bk) {
   const a = f.astra?.voorstel || [], open = astraOpen(f), v = a[A.i];
   const kop = `${open.length ? `${open.length} van ${a.filter(x => x.status !== 'weg').length} nog te controleren` : 'Alles nagelopen'}${astraZoomTekst(f)}${f.astra?.kosten ? ` · ± $${String(f.astra.kosten.toFixed(2)).replace('.', ',')}` : ''}`;
   if (!v || v.status !== 'open') {
-    bk.innerHTML = `<div class="idwrap"><div class="mphint">✦ Astra: ${esc(kop)}.${open.length ? ' Tik een gestippeld kader.' : ' Aanpassen kan zoals altijd (hoeken slepen, ▥ Indelen).'}</div>
-      ${open.some(x => !astraTwijfel(s, f, x).length) ? '<button class="mptc klaar" id="astraalles">Zekere overnemen</button>' : ''}${open.length ? '<button class="mptc" id="astravolg">Volgende</button>' : ''}
+    bk.innerHTML = `<div class="idwrap"><div class="mphint">✦ Astra: ${esc(kop)}.${open.length ? ' Tik een gestippeld kader: dan staat het er meteen in.' : ' Aanpassen kan zoals altijd (hoeken slepen, ▥ Indelen).'}</div>
+      ${open.length ? '<button class="mptc" id="astravolg">Volgende</button>' : ''}
       ${astraZoomKnop(f)}${astraZoomStand(f)?.fout && !ASTRA_ZOOM.loopt ? '<button class="mptc" id="astrazoomfout" title="De kozijnen waar inzoomen mislukte nog eens proberen">Mislukte opnieuw</button>' : ''}${astraKlaar() ? '<button class="mptc" id="astrawijs" title="Mist Astra een kozijn? Tik erop en Astra zoomt daar in">+ Gemist kozijn</button>' : ''}<button class="mptc" id="astraopnieuw" title="Astra opnieuw laten kijken naar wat je nu ziet (kost weer een vraag)">↻</button><button class="mptc" id="astradicht">Klaar</button></div>`;
     if ($('#astraalles', bk)) $('#astraalles', bk).onclick = astraAlles;
     if ($('#astrawijs', bk)) $('#astrawijs', bk).onclick = () => { MP.astra.wijs = true; MP.astra.i = -1; mpTeken(); };
@@ -5335,6 +5355,12 @@ function tekenUI2() {
     toast(`Trek de breedte en de hoogte van ${L}${n ? ' ' + n : ''}${c ? ` (${b} ${c})` : ` (${b})`}. Lasermaten blijven referentie.`);
   };
   vx.querySelectorAll('[data-deelin]').forEach(k => k.onclick = e => { e.stopPropagation(); deelLijnStart(k.dataset.deelin); });
+  // Voorstel van Astra in de lijst: tik = op de foto kiezen, Overnemen = meteen overnemen.
+  const astraKies = i => { if (typeof MP === 'undefined' || !MP?.f?.astra) return; MP.astra ??= { i: -1 }; MP.astra.i = i; MP.astra.ok = false; mpTeken(); };
+  vx.querySelectorAll('[data-lgastra]').forEach(k => k.onclick = e => { e.stopPropagation(); astraKies(+k.dataset.lgastra); });
+  vx.querySelectorAll('[data-lgastraneem]').forEach(k => k.onclick = e => { e.stopPropagation(); const v = MP?.f?.astra?.voorstel?.[+k.dataset.lgastraneem]; if (!v || v.status !== 'open') return;
+    MP.astra ??= { i: -1 }; astraNeemSnel([v]); });
+  if ($('#lgastraalles', vx)) $('#lgastraalles', vx).onclick = e => { e.stopPropagation(); MP.astra ??= { i: -1 }; astraAlles(); };
   vx.querySelectorAll('[data-deelcode]').forEach(k => k.onclick = async e => { e.stopPropagation(); const f = V.s.fotos[V.i], d = ondVan(f).find(x => x.letter === k.dataset.deelcode); if (!d) return;
     const b = bestekVan(d), c = await kiesBestekCode(b, `${b}-code voor ${soortDeel(d)} in ${d.in}`, d.codes?.[0]?.code || vorigeDeelCode(soortDeel(d), b, d));
     if (c) { d.codes = [{ code: c, bestek: b }]; bewaar(); tekenUI(); } });
@@ -5888,7 +5914,12 @@ function kozijnSomHtml(o, k) {
   const m2 = `${getalNL(k.B * k.H)} m²`, m1 = `Strekkend ${getalNL(k.totaal)} m1`;
   const delen = eh.size ? [eh.has('M2') ? m2 : '', eh.has('M1') ? m1 : ''].filter(Boolean) : [m1];
   // Wat er geschilderd wordt naast de buitenkant: de stijlen en dorpels (glas telt nooit).
-  if (!k.lengte && (k.st > 0 || k.dp > 0)) delen.unshift([k.st > 0 ? `Stijlen ${k.st}× ${getalNL(k.st * k.H)} m1` : '', k.dp > 0 ? `Dorpels ${k.dp}× ${getalNL(k.dp * k.B)} m1` : ''].filter(Boolean).join(' · '));
+  // Korte stijlen en dorpels (niet over de hele hoogte of breedte) tellen mee, zodat omtrek + stijlen + dorpels = strekkend.
+  if (!k.lengte) { const kort = re => (k.extra || []).filter(x => re.test(x.naam)), som = l => l.reduce((a, x) => a + x.aantal * x.m, 0);
+    const ks = kort(/stijl/i), kd = kort(/dorpel/i), ns = k.st + ks.reduce((a, x) => a + x.aantal, 0), nd = k.dp + kd.reduce((a, x) => a + x.aantal, 0);
+    const ms = k.st * k.H + som(ks), md = k.dp * k.B + som(kd), rest = k.totaal - 2 * k.B - 2 * k.H - ms - md;
+    const t = [`Omtrek ${getalNL(2 * k.B + 2 * k.H)} m1`, ns ? `Stijlen ${ns}× ${getalNL(ms)} m1` : '', nd ? `Dorpels ${nd}× ${getalNL(md)} m1` : '', rest > .005 ? `Extra ${getalNL(rest)} m1` : ''].filter(Boolean);
+    if (ns || nd) delen.unshift(t.join(' + ')); }
   const vk = k.verstopt, vt = vk ? `<div style="${st}">${vk.uit ? 'Zonder' : 'Met'} deel achter muur/waterslag${vk.b ? ` ↔ +${vk.b}` : ''}${vk.h ? ` ↕ +${vk.h}` : ''} cm (uit je lasermaten${vk.v.foto ? ` op foto ${vk.v.foto}` : ''}) <button class="ghost" data-verstopt="${esc(o?.letter || '')}" style="padding:2px 6px;font-size:12px;color:var(--gold)">${vk.uit ? 'wel erbij' : 'niet erbij'}</button></div>` : '';
   return `${vt}${delen.length ? `<div style="${st}">${delen.join(' · ')}</div>` : ''}${o ? aantalRij(o, eh.has('M2') && !eh.has('M1') ? [k.B * k.H, 'm²'] : eh.size && !eh.has('M1') ? null : [k.totaal, 'm1']) : ''}`;
 }
@@ -5917,6 +5948,11 @@ function mapLijstHtml(f, metMaten = false, vTop = null) {
       <small>${kort(g, o)} · ${o.aantal || 1}× · <button class="ghost" data-ooknaar="${gi}" style="padding:0;font-size:inherit;color:inherit;text-decoration:underline">foto ${gi + 1}</button>${anderDelenTeller(g, o, key)}</small></span>
       ${n ? `<button class="lgrond min" data-ookmin="${key}" aria-label="Eén minder">−</button><b style="min-width:2.6em;text-align:center;font-size:12px">hier ${n}×</b>` : ''}
       <button class="lgrond" data-ookplus="${key}" aria-label="Ook hier">+</button></div>${anderDelenHtml(g, o, key, kort)}`; }).join('\u0001');
+  // Voorstellen van Astra die nog niet zijn overgenomen: wel in de lijst (met hun delen), maar ze tellen pas na Overnemen.
+  const av = typeof MP !== 'undefined' && MP?.f === f && !V.los ? astraOpen(f) : [];
+  const astraBlok = av.length ? `<div class="lgkop"><span>NOG OVERNEMEN (ASTRA) · TELT NOG NIET</span><small>tik = overnemen</small></div><div class="lggrp">${av.map(v => { const i = f.astra.voorstel.indexOf(v), tw = astraTwijfel(MP.s, f, v), d = astraDelenTekst(v);
+    return `<div class="lgit" style="opacity:.85"><span class="lgnaam" data-lgastra="${i}" style="cursor:pointer"><b style="border-bottom:1px dashed currentColor">${esc(astraNaam(v))}</b>${d ? ` <small>met ${esc(d)}</small>` : ''}${tw.length ? `<br><small style="color:#FF8A50">twijfel: ${esc(tw.join(', '))}</small>` : ''}</span>
+      <button class="ondchip" data-lgastra${tw.length ? '' : 'neem'}="${i}" style="width:auto;padding:2px 10px;font-size:12px">${tw.length ? 'Bekijken' : 'Overnemen'}</button></div>`; }).join('')}</div>` : '';
   const hierBlok = `<div class="lgkop${V.los ? ' nu' : ''}"><span>${V.los ? `FOTO ${V.i + 1} · OP JE ANDERE SCHERM` : 'OP DEZE FOTO'}</span><button class="ghost" id="vplusond" title="Nieuw onderdeel of wand">＋ Onderdeel</button></div>
     <div class="lggrp${V.los ? ' nu' : ''}">${hier || '<div class="lgit" style="cursor:default"><small style="color:var(--muted)">Nog geen onderdelen. Tik op ＋ Onderdeel.</small></div>'}</div>`;
   if (V.los) {
@@ -5927,7 +5963,7 @@ function mapLijstHtml(f, metMaten = false, vTop = null) {
     return `${voor.length ? `<div class="lgkop"><span>EERDER IN ${esc((s.naam || 'DEZE MAP').toUpperCase())}</span><small>ook hier? tik +</small></div><div class="lggrp">${perFoto(voor)}</div>` : ''}
       ${hierBlok}${na.length ? `<div class="lgkop"><span>VERDER IN DEZE MAP</span></div><div class="lggrp">${perFoto(na)}</div>` : ''}`;
   }
-  return `${hierBlok}
+  return `${hierBlok}${astraBlok}
     ${rijen.length ? `<div class="lgkop"><span>ANDERE FOTO'S IN DEZE MAP</span><small>ook hier? tik +</small></div><div class="lggrp">${ander.split('\u0001').join('')}</div>` : ''}`;
 }
 // Overzicht van alle maten op de foto, per onderdeel. Klik op een maat om die lijn te kiezen.
@@ -6628,7 +6664,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2027.01.01-3';
+const APP_VERSIE = '2027.01.01-4';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
