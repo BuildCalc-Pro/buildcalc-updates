@@ -472,19 +472,20 @@ table.form td[data-ncode] { cursor: pointer; text-decoration: underline dotted v
 @media (max-width: 520px) { .mpbalk .mpwoord { display: none; } }
 .mpbalk .mpijk { flex: none; padding: 7px 6px; border-radius: 8px; border: 1px solid #57E0D2; background: transparent; color: #57E0D2; font: inherit; font-size: 13px; white-space: nowrap; }
 /*mppil*/.mped .gmzoom > [data-z] { display: none; }
-.mped #mpknop { position: relative; display: flex; flex-direction: column; background: rgba(22,20,16,.9); border: 1px solid var(--gold-dark); border-radius: 21px; }
-.mped #mpknop > button { width: 40px; height: 40px; border: 0; border-radius: 0; background: transparent; color: var(--text); position: relative; }
+/* Vaste kleuren, los van licht/donker/zon: de pil staat altijd op een foto of de zwarte rand en moet daar altijd leesbaar zijn. */
+.mped #mpknop { --pt: #F3EFE6; --pg: #D9C07A; --pl: rgba(217,192,122,.38); position: relative; display: flex; flex-direction: column; background: #16140F; border: 1px solid #B39D5E; border-radius: 21px; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 2px 10px rgba(0,0,0,.55); }
+.mped #mpknop > button { width: 40px; height: 40px; border: 0; border-radius: 0; background: transparent; color: var(--pt); opacity: 1; position: relative; }
 .mped #mpknop > button:first-child { border-radius: 20px 20px 0 0; } .mped #mpknop > button:last-child { border-radius: 0 0 20px 20px; }
-.mped #mpknop > button + button { border-top: 1px solid rgba(194,173,110,.28); }
-.mped #mpknop button.aan { color: var(--gold); background: rgba(194,173,110,.14); }
-.mped #mpmeerk.stip::after { content: ''; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 4px; background: var(--gold); }
-.mped #mpmeer { position: absolute; right: calc(100% + 8px); bottom: 0; min-width: 230px; display: flex; flex-direction: column; background: rgba(22,20,16,.96); border: 1px solid var(--gold-dark); border-radius: 12px; overflow: hidden; }
-.mped #mpmeer button { width: auto; height: auto; display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 0; border-radius: 0; background: transparent; color: var(--text); font: inherit; font-size: 15px; text-align: left; }
-.mped #mpmeer button + button { border-top: 1px solid rgba(194,173,110,.2); }
-.mped #mpmeer .mpmi { width: 20px; text-align: center; color: var(--gold); font-weight: 700; font-size: 13px; flex: none; }
-.mped #mpmeer .mpmt { flex: 1; white-space: nowrap; } .mped #mpmeer small { color: var(--muted); font-size: 12px; white-space: nowrap; } .mped #mpmeer button.aan small { color: var(--gold); }
+.mped #mpknop > button + button { border-top: 1px solid var(--pl); }
+.mped #mpknop button.aan { color: var(--pg); background: rgba(217,192,122,.18); }
+.mped #mpmeerk.stip::after { content: ''; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 4px; background: var(--pg); }
+.mped #mpmeer { position: absolute; right: calc(100% + 8px); bottom: 0; min-width: 230px; display: flex; flex-direction: column; background: #16140F; border: 1px solid #B39D5E; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 4px 14px rgba(0,0,0,.55); }
+.mped #mpmeer button { width: auto; height: auto; display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 0; border-radius: 0; background: transparent; color: var(--pt); font: inherit; font-size: 15px; text-align: left; }
+.mped #mpmeer button + button { border-top: 1px solid var(--pl); }
+.mped #mpmeer .mpmi { width: 20px; text-align: center; color: var(--pg); font-weight: 700; font-size: 13px; flex: none; }
+.mped #mpmeer .mpmt { flex: 1; white-space: nowrap; } .mped #mpmeer small { color: #BDB6A6; font-size: 12px; white-space: nowrap; } .mped #mpmeer button.aan small { color: var(--pg); }
 /* Telefoon liggend (weinig hoogte): de knoppen Alle, HD, Astra, Recht en raster naast elkaar, anders vallen ze bovenaan weg. */
-@media (max-height: 520px) { .mped #mpknop { flex-direction: row; } .mped #mpknop > button + button { border-top: 0; border-left: 1px solid rgba(194,173,110,.28); }
+@media (max-height: 520px) { .mped #mpknop { flex-direction: row; } .mped #mpknop > button + button { border-top: 0; border-left: 1px solid var(--pl); }
   .mped #mpknop > button:first-child { border-radius: 20px 0 0 20px; } .mped #mpknop > button:last-child { border-radius: 0 20px 20px 0; } .mped #mpmeer { right: 0; bottom: calc(100% + 8px); } }
 .mped .gmbar .iconbtn:disabled { opacity: .3; }
 .gmloep { width: 170px !important; height: 170px !important; image-rendering: pixelated; }
@@ -6627,7 +6628,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2027.01.01-2';
+const APP_VERSIE = '2027.01.01-3';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
