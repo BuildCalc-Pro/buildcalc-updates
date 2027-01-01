@@ -3524,6 +3524,14 @@ function idNetjes(d) {
     if (!anders) break; }
 }
 // Tussenstijlen en -regels voor de m1: over de hele hoogte/breedte telt als stijl/dorpel, korter als kort stuk.
+// Twee deuren die direct op elkaar aansluiten: de naad ertussen is geen kozijnstijl (geen eigen schilderwerk).
+// Een stijl tussen een deur en een zijlicht of paneel telt wel.
+function idZonderNaad(f, st) {
+  const delen = ondVan(f).filter(o => o.in === st.letter && o.vak), deur = o => soortDeel(o) === 'Deur';
+  return st.indeling.d.filter(x => { if (x.r !== 'v') return true;
+    const raak = o => o.vak[1] < x.b - .01 && o.vak[3] > x.a + .01, l = delen.filter(o => raak(o) && Math.abs(o.vak[2] - x.at) < .02), r = delen.filter(o => raak(o) && Math.abs(o.vak[0] - x.at) < .02);
+    return !(l.length && r.length && l.every(deur) && r.every(deur)); });
+}
 function idTel(d) {
   const t = { st: 0, dp: 0, kort: [] };
   for (const x of d) { if (x.b - x.a >= .97) t[x.r === 'v' ? 'st' : 'dp']++; else if (x.b - x.a > .01) t.kort.push({ r: x.r, l: x.b - x.a }); }
@@ -4029,7 +4037,7 @@ async function astraStart(opnieuw = false) {
     const anders = f.astra.key !== key ? ' Je kijkt nu naar een andere weergave (of een nieuwere Astra), dus opnieuw rekenen past beter.' : '';
     if (astraKlaar() && await bevestig('Astra opnieuw laten rekenen?', `Er staat een voorstel van Astra van ${wanneer}.${anders} Opnieuw rekenen vervangt de voorstellen die je nog niet overnam; wat je al overnam of zelf tekende blijft staan. Kost ± $0,10 plus het inzoomen.`, { ja: 'Opnieuw rekenen', nee: 'Bewaarde tonen', klasse: 'primary' })) return astraStart(true);
     if (!MP || MP.f !== f) return;
-    astraBuiten(s, f); MP.astra = { i: f.astra.voorstel.findIndex(v => v.status === 'open') }; astraZoomAuto(f); mpTeken();
+    astraBuiten(s, f); MP.astra = { i: -1 }; astraZoomAuto(f); mpTeken();
     return toast(f.astra.key === key ? 'Bewaard voorstel van Astra.' : 'Bewaard voorstel van Astra (van een andere weergave).', 3000); }
   if (!astraKlaar()) return toast('Astra is nog niet gekoppeld. Ga naar Instellingen > Astra.', 6000);
   const bezig = MP.astra = { bezig: true, status: 'Astra bekijkt de gevel…', i: -1 }; mpTeken();
@@ -4057,7 +4065,7 @@ async function astraStart(opnieuw = false) {
       kosten: Math.round(((j.gebruik?.input_tokens || 0) * 8 + (j.gebruik?.output_tokens || 0) * 40) / 1e4) / 100, zoomJa };
     bewaar();
     if (!nogHier()) { if (MP?.astra === bezig) { MP.astra = null; mpTeken(); } return toast(`Astra is klaar: het voorstel staat bij ${s.naam}, foto ${s.fotos.indexOf(f) + 1}.`, 5000); }
-    MP.astra = { i: voorstel.findIndex(v => v.status === 'open') }; astraZoomAuto(f); mpTeken();
+    MP.astra = { i: -1 }; astraZoomAuto(f); mpTeken();
     const nieuw = voorstel.length - al - buiten;
     toast(!voorstel.length ? 'Astra vond geen kozijnen op deze foto.' : !nieuw ? `Astra vond ${voorstel.length} ${voorstel.length === 1 ? 'onderdeel' : 'onderdelen'}; die staan er al allemaal.`
       : `Astra vond ${voorstel.length} ${voorstel.length === 1 ? 'onderdeel' : 'onderdelen'}${al ? ` (${al} stond${al === 1 ? '' : 'en'} er al)` : ''}${buiten ? `; ${buiten} naast het raster (buurpand) laat ik weg` : ''}. Controleer ze en tik Overnemen.`, 6000);
@@ -4215,7 +4223,8 @@ function astraZetIndeel(s, f, st, q, pf) {
   // Geen stijlen of regels genoemd, wel meerdere vakken: dan uit de vakken afleiden.
   // Ook uit de vakken: waar twee vakken tegen elkaar liggen zit een stijl of regel (vangnet als Astra er een vergat).
   const uitVak = pf.vakken.length > 1 ? astraLijnen(H, pf.vakken) : [];
-  st.indeling = { d: astraVoeg([...d0, ...uitVak]) }; idPas(s, f, st); astraVakSoorten(f, st, H, pf.vakken);
+  // Eén vak (bijv. een raamstel dat helemaal draairaam is): toch één deel maken, anders valt het draairaam weg.
+  const dd = astraVoeg([...d0, ...uitVak]); st.indeling = dd.length || pf.vakken.length !== 1 ? { d: dd } : { d: [], heel: true }; idPas(s, f, st); astraVakSoorten(f, st, H, pf.vakken);
   return H;
 }
 // Voorstellen die meer dan de helft overlappen met een onderdeel dat al op de foto staat: meteen 'over' (met die letter).
@@ -4320,8 +4329,8 @@ function astraNeem(v, stil = false) {
       astraZetIndeel(s, f, o, q, v.indeel); f.astraKoz ??= {}; f.astraKoz[L] = { pf: v.indeel, voor: q.p.map(p => [...p]), na: q.p.map(p => [...p]) };
       astraZelfde(s, f, o);
     } else {
-      const H = idIsStel(o) && v.vakken.length > 1 && idH(q);
-      if (H) { o.indeling = { d: astraLijnen(H, v.vakken) }; idPas(s, f, o); astraVakSoorten(f, o, H, v.vakken); }
+      const H = idIsStel(o) && v.vakken.length >= 1 && idH(q);
+      if (H) { o.indeling = v.vakken.length > 1 ? { d: astraLijnen(H, v.vakken) } : { d: [], heel: true }; idPas(s, f, o); astraVakSoorten(f, o, H, v.vakken); }
       if (idIsStel(o)) { astraZelfde(s, f, o); if (astraKlaar()) astraRijStart(f, L); }
     }
   }
@@ -4408,10 +4417,21 @@ function astraTik(st) {
   const f = MP.f; if (!MP.astra || !f.astra) return false;
   if (MP.astra.wijs) { astraWijs(st); return true; }
   const binnen = (p, q) => { let in_ = false; for (let i = 0, j = 3; i < 4; j = i++) { const a = q[i], b = q[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) in_ = !in_; } return in_; };
-  const k = f.astra.voorstel.map((v, i) => ({ v, i })).filter(({ v }) => v.status === 'open' && binnen(st, v.quad.map(mpNaarBeeld)))
-    .sort((a, b) => { const o = q => { const p = q.map(mpNaarBeeld); return Math.abs((p[2][0] - p[0][0]) * (p[2][1] - p[0][1])); }; return o(a.v.quad) - o(b.v.quad); })[0];
+  // Ook een tik op het naamlabel boven het kader of net naast de rand (binnen ± 14 px) telt: kleine kozijnen zijn lastig te raken.
+  const R = $('#mpsurf', MP.el).getBoundingClientRect(), mx = 14 / Math.max(1, R.width), my = 14 / Math.max(1, R.height), lab = 20 / Math.max(1, R.height);
+  const opp = q => { const p = q.map(mpNaarBeeld); return Math.abs((p[2][0] - p[0][0]) * (p[2][1] - p[0][1])); };
+  const kand = f.astra.voorstel.map((v, i) => ({ v, i })).filter(({ v }) => v.status === 'open');
+  const bij = ({ v }) => { const p = v.quad.map(mpNaarBeeld), xs = p.map(a => a[0]), ys = p.map(a => a[1]);
+    return st[0] >= Math.min(...xs) - mx && st[0] <= Math.max(Math.max(...xs) + mx, Math.min(...xs) + 90 / Math.max(1, R.width)) && st[1] >= Math.min(...ys) - my - lab && st[1] <= Math.max(...ys) + my; };
+  // Afstand (in beeldpunten) tot het kader; in de labelstrook boven het kader telt als 0, zodat je label het wint van een buur.
+  const afst = v => { const p = v.quad.map(mpNaarBeeld), xs = p.map(a => a[0]), ys = p.map(a => a[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    if (st[0] >= x0 && st[0] <= x0 + Math.max(x1 - x0, 90 / R.width) && st[1] >= y0 - lab && st[1] <= y0) return 0;
+    const dx = Math.max(x0 - st[0], 0, st[0] - x1) * R.width, dy = Math.max(y0 - st[1], 0, st[1] - y1) * R.height; return Math.hypot(dx, dy); };
+  const k = kand.filter(({ v }) => binnen(st, v.quad.map(mpNaarBeeld))).sort((a, b) => opp(a.v.quad) - opp(b.v.quad))[0]
+    || kand.filter(bij).map(k => ({ ...k, d: afst(k.v) })).sort((a, b) => a.d - b.d || opp(a.v.quad) - opp(b.v.quad))[0];
   if (!k) return false; if (mpNu()) MP.sel = null;
   if (!astraTwijfel(MP.s, f, k.v).length && (!k.v.vervang || k.v.indeel)) { astraNeemSnel([k.v]); return true; }
+  if (MP.astra.i === k.i) toast(astraTwijfel(MP.s, f, k.v).length ? 'Twijfel: kijk het na, vink "Gecontroleerd" aan en tik op Overnemen.' : 'Astra zoomt hier nog in. Even wachten.', 3000);
   MP.astra.i = k.i; MP.astra.ok = false; mpTeken(); return true;
 }
 function astraSvg(W, H, zs) {
@@ -4459,7 +4479,7 @@ function astraBalk(bk) {
   const a = f.astra?.voorstel || [], open = astraOpen(f), v = a[A.i];
   const kop = `${open.length ? `${open.length} van ${a.filter(x => x.status !== 'weg').length} nog te controleren` : 'Alles nagelopen'}${astraZoomTekst(f)}${f.astra?.kosten ? ` · ± $${String(f.astra.kosten.toFixed(2)).replace('.', ',')}` : ''}`;
   if (!v || v.status !== 'open') {
-    bk.innerHTML = `<div class="idwrap"><div class="mphint">✦ Astra: ${esc(kop)}.${open.length ? ' Tik een gestippeld kader: dan staat het er meteen in.' : ' Aanpassen kan zoals altijd (hoeken slepen, ▥ Indelen).'}</div>
+    bk.innerHTML = `<div class="idwrap"><div class="mphint">✦ Astra: ${esc(kop)}.${open.length ? ' <b>Volgende stap: tik op een gestippeld kader</b>, dan staat het er meteen in. Oranje ? = eerst nakijken.' : ' Aanpassen kan zoals altijd (hoeken slepen, ▥ Indelen).'}</div>
       ${open.length ? '<button class="mptc" id="astravolg">Volgende</button>' : ''}
       ${astraZoomKnop(f)}${astraZoomStand(f)?.fout && !ASTRA_ZOOM.loopt ? '<button class="mptc" id="astrazoomfout" title="De kozijnen waar inzoomen mislukte nog eens proberen">Mislukte opnieuw</button>' : ''}${astraKlaar() ? '<button class="mptc" id="astrawijs" title="Mist Astra een kozijn? Tik erop en Astra zoomt daar in">+ Gemist kozijn</button>' : ''}<button class="mptc" id="astraopnieuw" title="Astra opnieuw laten kijken naar wat je nu ziet (kost weer een vraag)">↻</button><button class="mptc" id="astradicht">Klaar</button></div>`;
     if ($('#astraalles', bk)) $('#astraalles', bk).onclick = astraAlles;
@@ -4477,7 +4497,7 @@ function astraBalk(bk) {
   const zk = !ASTRA_ZOOMSOORT[v.type] || ASTRA_ZOOM.loopt || !astraKlaar() ? '' : I && v.indeelVan ? `<button class="mptc" id="astraapart" title="Klopt de overgenomen indeling niet? Astra bekijkt dit kozijn apart">Apart bekijken (± ${astraGeld(astraZoomSchatting(f).prijs)})</button>`
     : !I && !v.zoomFout && astraZoomKnop(f) ? astraZoomKnop(f) : !I ? `<button class="mptc" id="astraapart">${v.zoomFout ? 'Opnieuw inzoomen' : 'Inzoomen'} (± ${astraGeld(astraZoomSchatting(f).prijs)})</button>` : '';
   bk.innerHTML = `<div class="idwrap"><div class="mphint">${astraZoomTekst(f) ? `<span style="color:var(--muted)">✦ ${esc(astraZoomTekst(f).slice(3))}</span><br>` : ''}<b>✦ ${esc(astraNaam(v))}</b> <span style="color:var(--muted)">${Math.round(v.conf * 100)}%${vk}</span>${v.opm ? ` · ${esc(v.opm)}` : ''}
-      ${tw.length ? `<br><span style="color:#FF8A50">Twijfel: ${esc(tw.join(', '))}.</span> <label style="white-space:nowrap"><input type="checkbox" id="astraok" ${A.ok ? 'checked' : ''} style="width:auto;margin:0 4px 0 0;vertical-align:middle"> Gecontroleerd</label>` : ''}</div>
+      ${!tw.length ? '<br><b>Volgende stap:</b> tik op Overnemen (of nog eens op het kader).' : ''}${tw.length ? `<br><span style="color:#FF8A50">Twijfel: ${esc(tw.join(', '))}.</span> <label style="white-space:nowrap"><input type="checkbox" id="astraok" ${A.ok ? 'checked' : ''} style="width:auto;margin:0 4px 0 0;vertical-align:middle"> Gecontroleerd</label>` : ''}</div>
     <button class="mptc klaar" id="astraneem" ${magNeem ? '' : 'disabled'}>${v.vervang ? `Indeling op ${esc(v.vervang)} zetten` : 'Overnemen'}</button>${zk}<button class="mptc" id="astraweg">Geen onderdeel</button><button class="mptc" id="astraterug">Lijst</button></div>`;
   if ($('#astrazoomja', bk)) $('#astrazoomja', bk).onclick = () => { f.astra.zoomJa = true; bewaar(); astraZoomRij(f); };
   if ($('#astraapart', bk)) $('#astraapart', bk).onclick = () => { if (v.indeelVan) { v.apart = true; delete v.indeel; delete v.indeelVan; } astraZoomRij(f, false, v); };
@@ -6667,7 +6687,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2027.01.01-5';
+const APP_VERSIE = '2027.01.01-6';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -9113,7 +9133,7 @@ function kozijnMaten(f, letter = null) {
   }
   if (!hor || !ver) return null;
   // Tussenstijlen en -dorpels die je niet zelf met − en + hebt gezet: uit de delen (ramen, panelen) in het kozijn.
-  const ind = og?.indeling?.d?.length ? idTel(og.indeling.d) : null;
+  const ind = og?.indeling?.d?.length ? idTel(idZonderNaad(f, og)) : null;
   if (letter) { const auto = ind || kozijnAutoTel(f, letter); for (const [l, n] of [[ver, auto.st], [hor, auto.dp]]) { if (n) l.autoN = n; else delete l.autoN; } }
   // Kozijn boven: deel achter het metselwerk en de waterslag (geleerd uit je lasermaten beneden) erbij.
   const vk = letter ? kozijnVerstopt(f, letter) : null, mee = vk && !vk.uit;
