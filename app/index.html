@@ -3548,18 +3548,19 @@ function idZonderNaad(f, st) {
     const raak = o => o.vak[1] < x.b - .01 && o.vak[3] > x.a + .01, l = delen.filter(o => raak(o) && Math.abs(o.vak[2] - x.at) < .02), r = delen.filter(o => raak(o) && Math.abs(o.vak[0] - x.at) < .02);
     return !(l.length && r.length && l.every(deur) && r.every(deur)); });
 }
-// Kozijnhout (cm) om van de deurmaten af te trekken: per kozijn (o.hout) of per project (p.kozijnHout). Standaard 7 (nieuw kozijn), oude panden vaak 12.
-const kozijnHout = (f, st) => +(st?.hout || (typeof projecten !== 'undefined' ? projecten : []).find(p => p.submappen?.some(s => s.fotos?.includes(f)))?.kozijnHout || 7);
-// Deur in een deurstel: de vakken lopen tot de buitenkant van het kozijn (of het midden van een stijl). Het kozijnhout gaat eraf:
-// links, rechts en boven heel, onder alleen als er een onderdorpel is, bij een stijl of dorpel de helft, bij de naad tussen twee deuren niets.
-function deurAftrek(f, o) {
-  if (!o?.in || !o.vak || soortDeel(o) !== 'Deur') return null;
+// Kozijnhout: één vaste maat voor alles (besloten met de gebruiker: de paar cm verschil tussen nieuw en oud maakt niet uit).
+const KOZIJN_HOUT = .07;
+// Deel in een kozijn (deur, draairaam, paneel…): de vakken lopen tot de buitenkant van het kozijn of het midden van een stijl.
+// Het kozijnhout gaat eraf: aan de buitenkant heel (onder alleen met onderdorpel), bij een stijl of dorpel de helft,
+// bij de naad tussen twee deuren niets. Glas telt niet, dus daar niets.
+function deelAftrek(f, o) {
+  if (!o?.in || !o.vak || soortDeel(o) === 'Glas') return null;
   const st = ondVan(f).find(x => x.letter === o.in); if (!st?.indeling) return null;
-  const h = kozijnHout(f, st) / 100, d = idZonderNaad(f, st), [u0, v0, u1, v1] = o.vak;
+  const h = KOZIJN_HOUT, d = idZonderNaad(f, st), [u0, v0, u1, v1] = o.vak;
   const raak = (r, at, a, b) => d.some(x => x.r === r && Math.abs(x.at - at) < .02 && x.a < b - .01 && x.b > a + .01);
   const hor = f.lijnen.find(l => !l.ref && !l.zelfde && l.kozijn === st.letter && l.richting === 'horizontaal' && l.maat != null), onder = !hor || lijnAantal(hor) >= 0;
   const kant = (rand, r, at, a, b, mag = true) => rand ? (mag ? h : 0) : raak(r, at, a, b) ? h / 2 : 0;
-  return { b: kant(u0 < .01, 'v', u0, v0, v1) + kant(u1 > .99, 'v', u1, v0, v1), h: kant(v0 < .01, 'h', v0, u0, u1) + kant(v1 > .99, 'h', v1, u0, u1, onder), hout: Math.round(h * 1000) / 10, onder };
+  return { b: kant(u0 < .01, 'v', u0, v0, v1) + kant(u1 > .99, 'v', u1, v0, v1), h: kant(v0 < .01, 'h', v0, u0, u1) + kant(v1 > .99, 'h', v1, u0, u1, onder), hout: 7, onder };
 }
 function idTel(d) {
   const t = { st: 0, dp: 0, kort: [] };
@@ -5359,10 +5360,6 @@ function tekenUI2() {
         const v = await vraagTekst(`Hoe breed is de onderkant van ${o.letter}${o.naam ? ' ' + esc(o.naam) : ''}?`, 'Breedte in cm', 'Tot 30 cm per m1 (025 A1/A2/A3), vanaf 30 cm per m² (025 OZ). Leeg = geen regel.', o.onderkant > 0 ? String(cmOp(o.onderkant)) : ''); if (v == null) return;
         const cm = +String(v).replace(',', '.'); if (cm > 0) o.onderkant = Math.round(cm) / 100; else delete o.onderkant; bewaar(); tekenUI();
         toast(o.onderkant ? `Onderkant ${cmOp(o.onderkant)} cm: ${o.onderkant < .30 ? 'per m1' : 'per m² (025 OZ)'}. Druk op "+ Naar Topcalc" om de lijst bij te werken.` : 'Geen onderkant meer.', 4000); }]] : []),
-      ...(!o.in && ondKinderen(f, o.letter).some(d => soortDeel(d) === 'Deur') ? [['ruler', `Kozijnhout van de deuren (nu ${kozijnHout(f, o)} cm)`, () => { const zet = (n, heel) => { if (heel) { const p = projecten.find(p => p.submappen?.some(s => s.fotos?.includes(f))); if (p) p.kozijnHout = n; delete o.hout; } else o.hout = n; bewaar(); tekenUI();
-          toast(`Deuren ${heel ? 'in dit project' : 'in ' + o.letter}: ${n} cm kozijnhout eraf. Druk op "+ Naar Topcalc" om de lijst bij te werken.`, 4000); };
-        menu([['plus', `7 cm · nieuw kozijn (${o.letter})`, () => zet(7)], ['plus', `12 cm · oud pand (${o.letter})`, () => zet(12)], ['plus', '7 cm voor het hele project', () => zet(7, true)], ['plus', '12 cm voor het hele project', () => zet(12, true)],
-          ['edit', 'Zelf invullen…', async () => { const v = await vraagTekst('Kozijnhout', 'Breedte in cm', 'Bijv. 9', String(kozijnHout(f, o))); const n = Math.round(+String(v || '').replace(',', '.')); if (n > 0 && n < 40) zet(n); }]]); }]] : []),
       ['plus', 'Soort wijzigen (kozijn, deur…)', () => menu(SOORT_WIJZIG.map(sn => ['plus', sn, () => zetSoort(f, o, sn)]))],
       ...(!isWand(o) && ['ONB', 'ONI'].includes(ob) ? [['ruler', ob === 'ONI' ? 'Omzetten naar buiten (ONB)' : 'Omzetten naar binnen (ONI)', async () => { const nb = ob === 'ONI' ? 'ONB' : 'ONI';
         for (const x of [o, ...ondKinderen(f, o.letter)]) { const sd = String(x.naam || '').replace(/ in [A-Z]+\b.*$/, '').replace(/ \d+$/, '');
@@ -5986,7 +5983,7 @@ function mapLijstHtml(f, metMaten = false, vTop = null) {
   const los = mo && mo.groepen.includes(null);
   const kort = (g, o) => { if (isWand(o)) return wandMaten(g, o.letter) ? 'wand' : 'nog geen maten';
     const k = kozijnMaten(g, o.letter); if (!k) return 'nog geen maten'; if (k.lengte) return maatLabel(k.B);
-    const da = deurAftrek(g, o); if (da) return `${maatLabel(k.B - da.b).replace(' cm', '')} × ${maatLabel(k.H - da.h)} · zonder ${da.hout} cm kozijnhout`;
+    if (k.hout) return `${maatLabel(k.B).replace(' cm', '')} × ${maatLabel(k.H)} · zonder ${k.hout} cm kozijnhout`;
     // Kozijn met delen (raamstel, deurstel): het kozijnhout telt zelf mee. Laat dat zien met zijn m1, naast de buitenmaat.
     const kz = !o.in && ondKinderen(g, o.letter).length && !(o.codes || []).some(c => zoekCode(String(c.code || ''))?.[1]?.eenheid === 'M2') ? ` · kozijn ${getalNL(k.totaal)} m1` : '';
     return `${maatLabel(k.B).replace(' cm', '')} × ${maatLabel(k.H)}${kz}`; };
@@ -6721,7 +6718,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2027.01.01-8';
+const APP_VERSIE = '2027.01.01-9';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -9171,7 +9168,9 @@ function kozijnMaten(f, letter = null) {
   if (letter) { const auto = ind || kozijnAutoTel(f, letter); for (const [l, n] of [[ver, auto.st], [hor, auto.dp]]) { if (n) l.autoN = n; else delete l.autoN; } }
   // Kozijn boven: deel achter het metselwerk en de waterslag (geleerd uit je lasermaten beneden) erbij.
   const vk = letter ? kozijnVerstopt(f, letter) : null, mee = vk && !vk.uit;
-  const B = Math.round((hor.maat + (mee ? vk.b / 100 : 0)) * 1000) / 1000, H = Math.round((ver.maat + (mee ? vk.h / 100 : 0)) * 1000) / 1000, st = lijnAantal(ver), dp = lijnAantal(hor);
+  // Deel in een kozijn: zonder het kozijnhout (zie deelAftrek).
+  const da = og?.in ? deelAftrek(f, og) : null;
+  const B = Math.round((hor.maat + (mee ? vk.b / 100 : 0) - (da ? da.b : 0)) * 1000) / 1000, H = Math.round((ver.maat + (mee ? vk.h / 100 : 0) - (da ? da.h : 0)) * 1000) / 1000, st = lijnAantal(ver), dp = lijnAantal(hor);
   // Bij een kozijn met letter: extra stijlen en dorpels uit de notitie, wel meegeteld maar niet op de foto getekend.
   const lb = letter && (f.labels || []).find(l => l.tekst === letter);
   const extra = lb ? extraDelen(lb.notitie || '', B, H) : [];
@@ -9180,7 +9179,7 @@ function kozijnMaten(f, letter = null) {
   // Elke volgende lijn bij dit onderdeel is een los extra stuk (bijv. een korte stijl of dorpel die niet de hele maat loopt).
   for (const l of eigen) if (l !== hor && l !== ver && l.maat != null && stukAantal(l) > 0) extra.push({ naam: stukSoort(l) === 'dorpel' ? 'Kort stuk dorpel' : 'Korte stijl', aantal: stukAantal(l), m: l.maat, lijn: true });
   const ex = extra.reduce((a, d) => a + d.aantal * d.m, 0);
-  return { B, H, st, dp, extra, ex, totaal: 2 * B + 2 * H + st * H + dp * B + ex, verstopt: vk };
+  return { B, H, st, dp, extra, ex, totaal: 2 * B + 2 * H + st * H + dp * B + ex, verstopt: vk, hout: da ? da.hout : 0 };
 }
 // Foto's voor de PDF: verkleind tot max. 1000 px en als JPEG (kwaliteit 0,65) opgeslagen, met lijnen en
 // opmerkingen er al op getekend. Zo blijft de PDF klein en loopt de telefoon niet vast.
@@ -9510,7 +9509,7 @@ function tcVanOnderdeel0(f, o, c) {
   // In Topcalc moet je zien bij welk kozijn een raam hoort: "Draairaam kozijn 1", "Paneel in Voordeur".
   const on = ouder ? (ondKortNaam(ouder) || `Kozijn ${fotoLetter(ouder.letter)}`) : '';
   const oms = !ouder ? (/^(raamstel|deurstel)\b/i.test(ondKortNaam(o)) && ondKinderen(f, o.letter).length ? `Kozijn ${ondKortNaam(o).replace(/^./, c => c.toLowerCase())}` : ondKortNaam(o) || `Onderdeel ${o.letter}`) : `${soortDeel(o)} ${/^(kozijn|raamstel|deurstel)\b/i.test(on) ? on.replace(/^./, c => c.toLowerCase()) : 'in ' + on}`;
-  const da = !k?.lengte && deurAftrek(f, o);   // deur: zonder het kozijnhout
+  const da = !k?.lengte && deelAftrek(f, o);   // deel in een kozijn: zonder het kozijnhout
   return { code, type, oms, b: k?.lengte ? String(cmOp(k.B)) : hor?.maat != null ? String(cmOp(hor.maat - (da ? da.b : 0)) + dk) : '', h: k?.lengte ? '' : cm(ver?.maat != null ? ver.maat - (da ? da.h : 0) : null), st, stAuto: false, bestek, dikte: k?.lengte ? 0 : dk, ...(n != null ? { n: String(n) } : {}) };
 }
 function tcLijst(s) {
