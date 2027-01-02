@@ -4020,18 +4020,19 @@ const ASTRA_VERSIE = 'astra-2';
 // Kenmerk van de aanwijzingen (ASTRA_EXTRA): verandert een aanwijzing, dan gebruikt de app geen oude (bewaarde) antwoorden meer.
 const astraAanw = () => { const t = JSON.stringify(ASTRA_EXTRA); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) >>> 0; return h.toString(36); };
 const ASTRA_TWIJFEL = .6;
-const ASTRA_STEL = { raamstel: 'Raamstel', deurstel: 'Deurstel', pui: 'Kozijn', dakkapel: 'Dakkapel', paneel: 'Paneel', overig: 'Kozijn' };
+const ASTRA_STEL = { raamstel: 'Raamstel', deurstel: 'Deurstel', pui: 'Kozijn', dakkapel: 'Dakkapel', paneel: 'Paneel', hekwerk: 'Hekwerk', overig: 'Kozijn' };
 const ASTRA_LANG = { latei: 'Latei', waterslag: 'Waterslag', boeideel: 'Boeideel', daklijst: 'Daklijst' };
 const ASTRA_VAK = { 'vast raam': 'Vast raam', 'vast glas': 'Glas', bovenlicht: 'Glas', schuifraam: 'Vast raam', draairaam: 'Draairaam', klepraam: 'Klepraam', valraam: 'Valraam', 'dichte klep': 'Dichte klep',
   deur: 'Deur', paneel: 'Paneel', borstwering: 'Paneel', ventilatierooster: 'Paneel' };
 // Code als er op deze gevel nog geen gelijk onderdeel met een code is (zelfde als het prototype).
-const ASTRA_CODE = { Raamstel: '001 N', Deurstel: '001 N', Kozijn: '001 N', Dakkapel: '001 N', Paneel: '012 A', Latei: '240 A2', Waterslag: '246 W3', Boeideel: '025 A2', Daklijst: '025 A2' };
+const ASTRA_CODE = { Raamstel: '001 N', Deurstel: '001 N', Kozijn: '001 N', Dakkapel: '001 N', Paneel: '012 A', Hekwerk: '135 A', Latei: '240 A2', Waterslag: '246 W3', Boeideel: '025 A2', Daklijst: '025 A2' };
 const astraDenk = () => ['low', 'medium', 'high'].includes(localStorage.getItem('bc_astra_denk')) ? localStorage.getItem('bc_astra_denk') : 'medium';
 const astraKlaar = () => INM.cfg.soort === 'supabase' && /^https:\/\//.test(String(INM.cfg.url || '').trim()) && !!INM.cfg.key && !!INM.cfg.sleutel;
 
 // Extra aanwijzingen die de app meestuurt (de functie astra-2 plakt ze achter zijn eigen opdracht; astra-1 negeert ze).
 const ASTRA_EXTRA = {
-  gevel: `Balcony brackets or consoles, balcony slabs or floors, balcony railings and balustrades are NOT frames and NOT boeideel: leave them out.
+  gevel: `Balcony brackets or consoles and balcony slabs or floors are NOT frames and NOT boeideel: leave them out.
+Railings (hekwerk): every metal or wooden railing or balustrade in front of a balcony, French balcony or window is painted work. Give each railing as its own part with type overig and an opmerking that starts with HEKWERK, with the box tight around the railing itself (its full width and height, not the frame behind it). Also give the frame behind it, as usual.
 Roof edge boards: the painted board or trim along a flat roof (the horizontal top edge of the facade) is a daklijst. Along a sloped roof edge or around a dormer it is a boeideel. Only give one if there is a painted board, with the box tight around that board, not around the sky or the roof.
 French balconies (a small railing in front of a door or window) do not change the frame: give the frame behind it as one raamstel or deurstel.
 A boeideel, daklijst, latei or waterslag that runs on is ONE part, also where it has a joint: give it as one box over its full length.
@@ -4116,7 +4117,7 @@ async function astraStart(opnieuw = false) {
     // Het antwoord is betaald: altijd bij deze foto bewaren, ook als Maatpijlen intussen dicht is of op een andere foto staat.
     const uit = [0, 0, 1, 1], voorstel = [], quad = b => astraQuad(uit, b, R0);
     for (const o of d.onderdelen || []) { const b = astraBox(o.box_2d); if (!b) continue;
-      voorstel.push({ id: nieuwId(), type: o.type, conf: Math.max(0, Math.min(1, +o.confidence || 0)), opm: String(o.opmerking || '').slice(0, 200), quad: quad(b), box: b,
+      voorstel.push({ id: nieuwId(), type: o.type === 'overig' && /^\s*HEKWERK/i.test(o.opmerking || '') ? 'hekwerk' : o.type, conf: Math.max(0, Math.min(1, +o.confidence || 0)), opm: String(o.opmerking || '').slice(0, 200), quad: quad(b), box: b,
         vakken: (o.vakken || []).map(v => ({ type: v.type, b: astraBox(v.box_2d) })).filter(v => v.b).map(v => ({ type: v.type, quad: quad(v.b) })), status: 'open' }); }
     astraOntdubbel(voorstel); astraVoegLang(voorstel, quad);
     // Opnieuw rekenen: een kozijn dat al ingezoomd was (zelfde soort, grotendeels dezelfde plek) houdt die indeling; dat kost niets.
@@ -4157,7 +4158,7 @@ function astraOntdubbel(voorstel) {
   const opp = b => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]), stel = v => !ASTRA_LANG[v.type];
   const iou = (a, b) => { const x = [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])], i = opp(x); return i / Math.min(opp(a), opp(b)); };
   const weg = new Set();
-  for (const a of voorstel) for (const b of voorstel) { if (a === b || weg.has(a) || weg.has(b) || stel(a) !== stel(b) || (!stel(a) && a.type !== b.type)) continue;
+  for (const a of voorstel) for (const b of voorstel) { if (a === b || weg.has(a) || weg.has(b) || stel(a) !== stel(b) || (!stel(a) && a.type !== b.type) || ((a.type === 'hekwerk') !== (b.type === 'hekwerk'))) continue;
     if (iou(a.box, b.box) > .6) weg.add(a.conf >= b.conf ? b : a); }
   for (let i = voorstel.length - 1; i >= 0; i--) if (weg.has(voorstel[i])) voorstel.splice(i, 1);
 }
@@ -4317,7 +4318,7 @@ function astraBinnen(f) {
   const vs = f?.astra?.voorstel; if (!vs?.length) return;
   const koz = ondVan(f).filter(o => !o.in && !isWand(o) && ondKinderen(f, o.letter).length).map(o => [o.letter, ondBox(f, o)]).filter(x => x[1]);
   for (const v of vs) {
-    if (ASTRA_LANG[v.type] || ASTRA_ZOOMSOORT[v.type] || !v.quad?.length) continue;
+    if (ASTRA_LANG[v.type] || ASTRA_ZOOMSOORT[v.type] || v.type === 'hekwerk' || !v.quad?.length) continue;
     const xs = v.quad.map(p => p[0]), ys = v.quad.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
     const k = koz.find(([, b]) => cx > b[0] && cx < b[2] && cy > b[1] && cy < b[3]);
     if (k && v.status === 'open') { v.status = 'weg'; v.binnen = k[0]; }
@@ -4329,9 +4330,9 @@ const astraOpen = f => { astraBinnen(f); return (f.astra?.voorstel || []).filter
 function astraTwijfel(s, f, v) {
   const w = [];
   if (v.conf < ASTRA_TWIJFEL) w.push(`Astra is niet zeker (${Math.round(v.conf * 100)}%)`);
-  if (!ASTRA_LANG[v.type]) { const bb = q => { const b = q.map(mpNaarBeeld), xs = b.map(p => p[0]), ys = b.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+  if (!ASTRA_LANG[v.type] && v.type !== 'hekwerk') { const bb = q => { const b = q.map(mpNaarBeeld), xs = b.map(p => p[0]), ys = b.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
     const a = bb(v.quad), opp = r => (r[2] - r[0]) * (r[3] - r[1]);
-    for (const o of f.astra.voorstel) { if (o === v || o.status === 'weg' || ASTRA_LANG[o.type]) continue; const b = bb(o.quad), x = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), y = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+    for (const o of f.astra.voorstel) { if (o === v || o.status === 'weg' || ASTRA_LANG[o.type] || o.type === 'hekwerk') continue; const b = bb(o.quad), x = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), y = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
       if (x > 0 && y > 0 && x * y / Math.min(opp(a), opp(b)) > .15) { w.push('overlapt met een ander voorstel'); break; } } }
   const mist = ['h', 'v'].filter(r => !mpHeeftSchaal(s, f.id, r)); if (mist.length) w.push(`nog geen ${mist.length === 2 ? 'lasermaat' : mist[0] === 'h' ? 'breedte-lasermaat' : 'hoogte-lasermaat'} op deze foto`);
   return w;
@@ -4526,7 +4527,8 @@ function astraSvg(W, H, zs) {
   const vrij = b => !geplaatst.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]);
   const labelPlek = (v, t) => { const p = v.quad.map(mpNaarBeeld).map(q => [q[0] * W, q[1] * H]), xs = p.map(a => a[0]), ys = p.map(a => a[1]);
     const x0 = Math.min(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = t.length * fs * .62 + 8 / zs, h = fs + 4 / zs;
-    const kand = [[x0, y0 - h - 1 / zs], [x0, y1 + 2 / zs], [x0, y0 + 2 / zs]];
+    // Hekwerk staat voor een kozijn: label in zijn eigen kader, anders ligt het over het midden van de deur en pak je bij een tik het hekwerk.
+    const kand = v.type === 'hekwerk' ? [[x0, y0 + 2 / zs], [x0, y1 + 2 / zs]] : [[x0, y0 - h - 1 / zs], [x0, y1 + 2 / zs], [x0, y0 + 2 / zs]];
     for (let n = 1; n <= 4; n++) kand.push([x0 + n * w * .55, y0 - h - 1 / zs], [x0, y0 - h - 1 / zs - n * h]);
     const k = kand.map(([x, y]) => [x, y, x + w, y + h]).find(vrij) || [x0, y0 - h - 1 / zs, x0 + w, y0 - 1 / zs];
     geplaatst.push(k); return k; };
@@ -4629,10 +4631,17 @@ function astraRoeden(d) {
       if (Math.abs(e1 - c) < t) l.push(v); else if (Math.abs(e0 - c) < t) r.push(v); }
     return [l, r]; };
   const isRoede = (staand, c, p0, p1) => { const [l, r] = kanten(staand, c, p0, p1); return l.length && r.length && [...l, ...r].every(klein) ? [l, r] : null; };
-  const paren = [], stijlen = [], dorpels = [];
-  for (const t of d.stijlen || []) { const k = isRoede(true, t.x, t.y1, t.y2); if (k) paren.push(k); else stijlen.push(t); }
-  for (const t of d.dorpels || []) { const k = isRoede(false, t.y, t.x1, t.x2); if (k) paren.push(k); else dorpels.push(t); }
-  if (!paren.length) return d;
+  // Ook: een lijn die dwars door één vak loopt (Astra gaf het bovenraam als één vak, maar de roeden er toch als stijl bij) is een roede.
+  const door = (staand, c, p0, p1) => { const t = staand ? tx : ty; let lang = 0; const vs = [];
+    for (const v of vk) { const b = v.b, [a0, a1, q0, q1] = staand ? [b[0], b[2], b[1], b[3]] : [b[1], b[3], b[0], b[2]];
+      if (c > a0 + t && c < a1 - t) { const o = Math.min(p1, q1) - Math.max(p0, q0); if (o > 0) { lang += o; vs.push(v); } } }
+    return vs.length && lang > (p1 - p0) * .6 ? vs : null; };
+  const paren = [], stijlen = [], dorpels = [], metRoede = new Set();
+  for (const t of d.stijlen || []) { const k = isRoede(true, t.x, t.y1, t.y2), dw = !k && door(true, t.x, t.y1, t.y2); if (k) paren.push(k); else if (dw) dw.forEach(v => metRoede.add(v)); else stijlen.push(t); }
+  for (const t of d.dorpels || []) { const k = isRoede(false, t.y, t.x1, t.x2), dw = !k && door(false, t.y, t.x1, t.x2); if (k) paren.push(k); else if (dw) dw.forEach(v => metRoede.add(v)); else dorpels.push(t); }
+  if (!paren.length && !metRoede.size) return d;
+  // Glas met roeden erin is een vast raam (schilderwerk), geen los glas.
+  for (const v of metRoede) if (/vast glas|bovenlicht/.test(v.type)) v.type = 'vast raam';
   // Samenvoegen: ruitjes die via een roede aan elkaar grenzen worden één raam.
   const ouder = new Map(vk.map(v => [v, v])), wortel = v => { while (ouder.get(v) !== v) v = ouder.get(v); return v; };
   for (const [l, r] of paren) for (const a of l) for (const b of r) { const x = wortel(a), y = wortel(b); if (x !== y) ouder.set(x, y); }
@@ -6877,7 +6886,7 @@ const formatMeter = m => m.toFixed(2).replace('.', ',') + ' m';
 // ---------- Android-app (Capacitor) ----------
 // In de app draait deze pagina in een WebView. Bluetooth en bestanden lopen daar via de
 // ingebouwde plug-ins; in de browser blijft alles zoals het was.
-const APP_VERSIE = '2027.01.02-1';
+const APP_VERSIE = '2027.01.02-2';
 const UPDATE_URL = 'https://buildcalc-pro.github.io/buildcalc-updates/'; // alleen de updatebestanden; de broncode-repo is privé
 const Native = window.Capacitor?.isNativePlatform?.() ? window.Capacitor : null;
 // Op de vaste internetlink (pc): als app te installeren in Chrome en ook zonder internet te openen.
@@ -9645,8 +9654,12 @@ function tcVanOnderdeel(f, o, c) {
   // Lengte = de liggende maat. Per m1: strekkend = die lengte. Per m²: lengte × hoogte van de voorkant.
   if (kant?.code) Object.assign(r, kant.m2 ? { b: String(cmOp(kant.B)), h: String(cmOp(kant.H)), st: '' } : { b: String(cmOp(kant.B)), h: '', st: String(cmOp(kant.B)) });
   if (kant?.noot) r.oms = `${r.oms} (${kant.noot})`;
+  // Hekwerk wordt altijd aan twee kanten geschilderd: aantal × 2. Niet bij een code die zelf al 2-zijdig is (dan werd het × 4).
+  if (isHekwerk(o) && !hekwerk2Zijdig(c.code)) { r.n = String((+r.n || 1) * 2); r.oms = `${r.oms} (2 zijden)`; }
   return r;
 }
+const isHekwerk = o => !!o && !o.in && /^hekwerk/i.test(ondKortNaam(o) || o.naam || '');
+const hekwerk2Zijdig = code => { const z = code && zoekCode(String(code).trim().toUpperCase()); return !!z && /2[\s-]*zijdig|beide zijden|binnen.{0,3}buiten/i.test(z[1]?.naam || ''); };
 function tcVanOnderdeel0(f, o, c) {
   const [code = '', type = ''] = String(c.code || '').trim().toUpperCase().split(/\s+/);
   const eigen = f.lijnen.filter(l => !l.ref && !l.zelfde && (l.kozijn || null) === o.letter);
